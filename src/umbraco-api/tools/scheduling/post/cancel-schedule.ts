@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page whose scheduled publish should be cancelled"),
+  id: z.guid().describe("The ID of the page whose scheduled publish should be cancelled"),
   culture: z.string().optional().describe("Culture code to check for a scheduled variant (e.g. 'en-US'). Omit for invariant content."),
 };
 

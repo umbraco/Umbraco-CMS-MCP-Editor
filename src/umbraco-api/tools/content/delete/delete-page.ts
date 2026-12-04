@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPublishedUrls, publishedUrlsSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to delete"),
+  id: z.guid().describe("The ID of the page to delete"),
 };
 
 const outputSchema = z.object({

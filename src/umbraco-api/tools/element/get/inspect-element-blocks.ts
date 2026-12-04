@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { blockPropertiesSchema, collectBlockProperties } from "../../helpers/block-inspector.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the Library element to inspect"),
+  id: z.guid().describe("The ID of the Library element to inspect"),
   propertyAlias: z.string().optional().describe("Specific property alias to inspect. If omitted, all block-based properties are shown."),
 };
 

@@ -8,8 +8,8 @@ import { resolvePageCulture } from "../helpers/resolve-page-culture.js";
 
 const inputSchema = {
   name: z.string().describe("The name of the page to create"),
-  documentTypeId: z.string().uuid().describe("The ID of the document type to use. Call list-document-types first to find available types."),
-  parentId: z.string().uuid().optional().describe("The ID of the parent page. If omitted, the page is created at the root"),
+  documentTypeId: z.guid().describe("The ID of the document type to use. Call list-document-types first to find available types."),
+  parentId: z.guid().optional().describe("The ID of the parent page. If omitted, the page is created at the root"),
   culture: z.string().optional().describe("Culture (ISO code, e.g. en-US) to create the page in. Only used when the document type varies by culture; defaults to the site's default language. Call list-languages for the available cultures. Add further languages afterwards with create-variant or copy-variant."),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),

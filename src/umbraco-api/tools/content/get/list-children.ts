@@ -6,7 +6,7 @@ import { buildPreviewUrl, fetchPublishedUrlsBatch, previewUrlSchema, publishedUr
 
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("Parent page ID. Omit to get root-level pages."),
+  parentId: z.guid().optional().describe("Parent page ID. Omit to get root-level pages."),
   take: z.number().optional().default(20).describe("Number of results to return"),
   skip: z.number().optional().default(0).describe("Number of results to skip"),
 };

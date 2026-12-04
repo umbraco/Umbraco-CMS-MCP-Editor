@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("UUID of the parent folder to check allowed child types, or omit to list types allowed at root"),
+  parentId: z.guid().optional().describe("UUID of the parent folder to check allowed child types, or omit to list types allowed at root"),
 };
 
 const outputSchema = z.object({

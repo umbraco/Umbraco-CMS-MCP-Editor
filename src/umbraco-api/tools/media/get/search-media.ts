@@ -5,7 +5,7 @@ import { buildChainedCursor } from "../../helpers/tree-walker.js";
 
 const inputSchema = {
   query: z.string().describe("Filter term to search for media items by name"),
-  parentId: z.string().uuid().optional().describe("Scope search to a specific folder by its UUID"),
+  parentId: z.guid().optional().describe("Scope search to a specific folder by its UUID"),
   take: z.number().optional().default(10).describe("Number of results to return (default 10)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination"),
 };
