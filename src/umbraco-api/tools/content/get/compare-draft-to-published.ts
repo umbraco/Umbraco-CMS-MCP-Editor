@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, createToolResultError, ToolDe
 import { mcpClientManager } from "../../../mcp-client.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The unique ID of the page to compare"),
+  id: z.guid().describe("The unique ID of the page to compare"),
 };
 
 const changeTypeSchema = z.enum(["added", "modified", "removed"]);

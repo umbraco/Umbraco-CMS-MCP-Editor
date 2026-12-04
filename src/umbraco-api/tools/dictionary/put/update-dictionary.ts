@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the dictionary item to update"),
+  id: z.guid().describe("UUID of the dictionary item to update"),
   translations: z.array(
     z.object({
       isoCode: z.string().describe("ISO language code (e.g. en-US)"),

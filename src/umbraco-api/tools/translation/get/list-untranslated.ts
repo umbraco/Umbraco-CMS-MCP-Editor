@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
   culture: z.string().describe("The language ISO code to check for (e.g. 'da-DK'). Pages missing this variant will be returned. Call list-languages to find valid culture codes."),
-  parentId: z.string().uuid().optional().describe("Parent page ID to search under. Omit to search root-level pages."),
+  parentId: z.guid().optional().describe("Parent page ID to search under. Omit to search root-level pages."),
   take: z.number().optional().default(20).describe("Number of results to return"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination"),
 };

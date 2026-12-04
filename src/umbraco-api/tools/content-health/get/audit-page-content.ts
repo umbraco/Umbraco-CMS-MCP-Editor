@@ -8,7 +8,7 @@ const META_DESC_ALIASES = ["metaDescription", "seoMetaDescription", "description
 const BODY_CONTENT_MAX = 2000;
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the content page to audit"),
+  id: z.guid().describe("The ID of the content page to audit"),
 };
 
 const outputSchema = z.object({

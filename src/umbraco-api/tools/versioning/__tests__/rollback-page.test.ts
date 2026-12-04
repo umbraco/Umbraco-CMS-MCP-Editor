@@ -49,7 +49,7 @@ describe("rollback-page", () => {
   it("input schema accepts Umbraco sequential GUID versionId format", async () => {
     // Umbraco emits version IDs like "000005e3-0000-0000-0000-000000000000" —
     // permissive GUIDs without RFC 4122 version/variant nibbles. rollback-page's
-    // schema must use z.guid() not z.uuid() to accept them.
+    // schema must use z.guid() not z.string().uuid() to accept them.
     const inputSchema = z.object({
       id: rollbackPageTool.inputSchema!.id,
       versionId: rollbackPageTool.inputSchema!.versionId,
@@ -58,7 +58,8 @@ describe("rollback-page", () => {
 
     const sampleVersionId = "000005e3-0000-0000-0000-000000000000";
     const result = inputSchema.safeParse({
-      id: "11111111-1111-4111-8111-111111111111",
+      // Page key with non-RFC version/variant nibbles (#360) — must also pass.
+      id: "42d9a83d-5d30-5407-d6d2-be57b1161476",
       versionId: sampleVersionId,
     });
     expect(result.success).toBe(true);

@@ -4,9 +4,9 @@ import { chainCms } from "../../../cms-chain.js";
 import { blockPropertyAliasSchema, classifyBlockUpdateResults, findSettingsKey, isRteWithBlocks } from "../../helpers/block-inspector.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the Library element containing the block"),
+  id: z.guid().describe("The ID of the Library element containing the block"),
   propertyAlias: z.string().describe("The element property alias containing the blocks (e.g. 'mainContent'). Use inspect-element-blocks to find this."),
-  contentKey: z.string().uuid().describe("The unique key of the block to edit — always the block's contentKey as reported by inspect-element-blocks, including when blockType is 'settings'."),
+  contentKey: z.guid().describe("The unique key of the block to edit — always the block's contentKey as reported by inspect-element-blocks, including when blockType is 'settings'."),
   values: z.array(z.object({
     alias: blockPropertyAliasSchema.describe("The property alias within the block"),
     value: z.any().describe("The new value for the property"),

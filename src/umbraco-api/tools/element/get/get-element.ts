@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The unique ID of the element to retrieve"),
+  id: z.guid().describe("The unique ID of the element to retrieve"),
 };
 
 const outputSchema = z.object({

@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { buildChainedCursor } from "../../helpers/tree-walker.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("Parent folder ID in the Library. Omit to list the root of the Library (top-level folders and elements)."),
+  parentId: z.guid().optional().describe("Parent folder ID in the Library. Omit to list the root of the Library (top-level folders and elements)."),
   take: z.number().optional().default(20).describe("Number of results to return"),
   skip: z.number().optional().default(0).describe("Number of results to skip"),
 };

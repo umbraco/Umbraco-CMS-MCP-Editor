@@ -3,8 +3,8 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the media item or folder to move"),
-  targetParentId: z.string().uuid().describe("The ID of the destination folder"),
+  id: z.guid().describe("The ID of the media item or folder to move"),
+  targetParentId: z.guid().describe("The ID of the destination folder"),
 };
 
 const outputSchema = z.object({
