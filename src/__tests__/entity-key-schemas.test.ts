@@ -9,10 +9,12 @@
  * Umbraco key with `uuid()` rejects legitimate IDs (copied from a prior
  * list/get result) with `-32602` before the request ever reaches Umbraco.
  *
- * The rule is: any schema field holding an Umbraco key — input or output —
- * uses `z.guid()`. This suite walks every tool's input and output schema
- * (registered collections plus the built-but-unregistered ones) and fails if
- * any GUID-typed field would reject a valid non-RFC Umbraco key.
+ * The rule: a field that IS typed `guid()`/`uuid()` must use `z.guid()`,
+ * never `z.string().uuid()`. This suite walks every tool's input and output
+ * schema (registered collections plus the built-but-unregistered ones) and
+ * fails if any such field would reject a valid non-RFC Umbraco key. It
+ * doesn't require a key-bearing field to be GUID-typed in the first place —
+ * today every output key field is a plain, untyped `z.string()`.
  */
 
 import { describe, it, expect } from "@jest/globals";

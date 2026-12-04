@@ -8,6 +8,7 @@ import {
   createElicitation,
   expectElicitationCancel,
 } from "./setup.js";
+import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import listVersionsTool from "../get/list-versions.js";
 import rollbackPageTool from "../post/rollback-page.js";
 
@@ -28,13 +29,14 @@ describe("rollback-page", () => {
   beforeEach(() => { elicitation.reset(); });
 
   it("should rollback to a previous version", async () => {
-    const versionsResult = await listVersionsTool.handler({ id: testPageId }, extra);
+    const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
     const versionsData = getStructuredContent(versionsResult) as any;
 
     if (!versionsData?.versions?.length || versionsData.versions.length < 2) {    }
 
     const targetVersion = versionsData.versions[1];
-    const result = await rollbackPageTool.handler(
+    const result = await callTool(
+      rollbackPageTool,
       { id: testPageId, versionId: targetVersion.versionId, culture: undefined },
       extra,
     );
@@ -80,14 +82,15 @@ describe("rollback-page", () => {
   });
 
   it("should cancel rollback when elicitation is rejected", async () => {
-    const versionsResult = await listVersionsTool.handler({ id: testPageId }, extra);
+    const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
     const versionsData = getStructuredContent(versionsResult) as any;
 
     elicitation.rejectAll();
 
     const targetVersion = versionsData.versions[0];
     await expectElicitationCancel(() =>
-      rollbackPageTool.handler(
+      callTool(
+        rollbackPageTool,
         { id: testPageId, versionId: targetVersion.versionId, culture: undefined },
         extra,
       ),
