@@ -1,35 +1,58 @@
-import { describe, it, expect, beforeAll } from "@jest/globals";
+import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  createSnapshotResult,
-  initMediaTestState,
+  getStructuredContent,
+  MediaBuilder,
 } from "./setup.js";
+import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { MediaManagementBuilder } from "../../media-management/__tests__/helpers/media-management-builder.js";
+import { MediaManagementTestHelper } from "../../media-management/__tests__/helpers/media-management-test-helper.js";
 
 import getMediaTool from "../get/get-media.js";
+
+const TEST_FOLDER_NAME = "_Test Get Media Folder";
+const TEST_IMAGE_NAME = "_Test Get Media Image";
 
 describe("get-media", () => {
   setupTestEnvironment();
 
   const extra = createMockRequestHandlerExtra();
-  let testMediaId: string;
 
-  beforeAll(async () => {
-    const state = await initMediaTestState(extra);
-    testMediaId = state.testMediaId;
-  }, 60000);
+  it("should resolve the real media type alias for an Image", async () => {
+    const image = await new MediaManagementBuilder()
+      .withName(TEST_IMAGE_NAME)
+      .asFile(undefined, "Image")
+      .create();
 
-  it("should get media item details by ID", async () => {
-    const result = await getMediaTool.handler(
-      { id: testMediaId },
-      extra,
-    );
+    try {
+      const result = await callTool(getMediaTool, { id: image.getId() }, extra);
 
-    expect(createSnapshotResult(result, testMediaId)).toMatchSnapshot();
+      expect(result.isError).toBeFalsy();
+      const data = getStructuredContent(result) as { mediaType: string };
+      expect(data.mediaType).toBe("Image");
+    } finally {
+      await MediaManagementTestHelper.cleanup(image.getId());
+    }
+  }, 30000);
+
+  it("should resolve the real media type alias for a Folder", async () => {
+    const folder = await new MediaBuilder().withName(TEST_FOLDER_NAME).create();
+
+    try {
+      const result = await callTool(getMediaTool, { id: folder.getId() }, extra);
+
+      expect(result.isError).toBeFalsy();
+      const data = getStructuredContent(result) as { mediaType: string };
+      expect(data.mediaType).toBe("Folder");
+    } finally {
+      await folder.delete();
+    }
   }, 30000);
 
   it("should return error for non-existent media item", async () => {
-    const result = await getMediaTool.handler(
+    const result = await callTool(
+      getMediaTool,
       { id: "00000000-0000-0000-0000-000000000000" },
       extra,
     );
