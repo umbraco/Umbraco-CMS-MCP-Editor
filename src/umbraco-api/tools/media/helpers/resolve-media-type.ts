@@ -47,7 +47,20 @@ export async function resolveMediaTypeAliases(ids: (string | undefined)[]): Prom
   await Promise.all(
     uniqueIds.map(async (id) => {
       const result = await chainCms("get-media-type-by-id", { id });
-      aliasesById.set(id, result.ok ? result.data.alias ?? "" : "");
+      if (!result.ok) {
+        console.warn(
+          `resolveMediaTypeAliases: get-media-type-by-id failed for id=${id}, falling back to empty alias:`,
+          result.errorResult,
+        );
+        aliasesById.set(id, "");
+        return;
+      }
+      if (!result.data.alias) {
+        console.warn(
+          `resolveMediaTypeAliases: get-media-type-by-id returned no alias for id=${id}, falling back to empty alias`,
+        );
+      }
+      aliasesById.set(id, result.data.alias ?? "");
     }),
   );
 

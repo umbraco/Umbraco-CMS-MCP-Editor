@@ -7,6 +7,7 @@ import {
 } from "./setup.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { MediaManagementBuilder } from "../../media-management/__tests__/helpers/media-management-builder.js";
+import { MediaManagementTestHelper } from "../../media-management/__tests__/helpers/media-management-test-helper.js";
 
 import listMediaChildrenTool from "../get/list-media-children.js";
 
@@ -59,6 +60,7 @@ describe("list-media-children", () => {
 
   it("should resolve the real media type alias and isFolder for an Image inside a folder", async () => {
     const folder = await new MediaBuilder().withName(TEST_FOLDER_NAME).create();
+    let imageId: string | undefined;
 
     try {
       const image = await new MediaManagementBuilder()
@@ -66,6 +68,7 @@ describe("list-media-children", () => {
         .withParent(folder.getId())
         .asFile(undefined, "Image")
         .create();
+      imageId = image.getId();
 
       const result = await callTool(listMediaChildrenTool, { parentId: folder.getId(), take: 100 }, extra);
 
@@ -75,6 +78,43 @@ describe("list-media-children", () => {
       const imageItem = data.items.find((item) => item.id === image.getId());
       expect(imageItem).toMatchObject({ mediaType: "Image", isFolder: false });
     } finally {
+      if (imageId) await MediaManagementTestHelper.cleanup(imageId);
+      await folder.delete();
+    }
+  }, 30000);
+
+  it("resolves the real media type alias for multiple items sharing the same type in one listing", async () => {
+    const folder = await new MediaBuilder().withName(TEST_FOLDER_NAME).create();
+    let firstImageId: string | undefined;
+    let secondImageId: string | undefined;
+
+    try {
+      const firstImage = await new MediaManagementBuilder()
+        .withName(`${TEST_IMAGE_NAME} 1`)
+        .withParent(folder.getId())
+        .asFile(undefined, "Image")
+        .create();
+      firstImageId = firstImage.getId();
+
+      const secondImage = await new MediaManagementBuilder()
+        .withName(`${TEST_IMAGE_NAME} 2`)
+        .withParent(folder.getId())
+        .asFile(undefined, "Image")
+        .create();
+      secondImageId = secondImage.getId();
+
+      const result = await callTool(listMediaChildrenTool, { parentId: folder.getId(), take: 100 }, extra);
+
+      expect(result.isError).toBeFalsy();
+      const data = getStructuredContent(result) as { items: ListedMediaItem[] };
+
+      const firstItem = data.items.find((item) => item.id === firstImage.getId());
+      const secondItem = data.items.find((item) => item.id === secondImage.getId());
+      expect(firstItem).toMatchObject({ mediaType: "Image", isFolder: false });
+      expect(secondItem).toMatchObject({ mediaType: "Image", isFolder: false });
+    } finally {
+      if (firstImageId) await MediaManagementTestHelper.cleanup(firstImageId);
+      if (secondImageId) await MediaManagementTestHelper.cleanup(secondImageId);
       await folder.delete();
     }
   }, 30000);
