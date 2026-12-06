@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
-import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
+import { validateDocumentState, validationResultSchema, describeValidationOutcome } from "../../helpers/validate-document.js";
 import { resolveEditorAliases } from "../helpers/resolve-editor-aliases.js";
 import { resolvePageCulture } from "../helpers/resolve-page-culture.js";
 
@@ -65,9 +65,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       ? await validateDocumentState(createdId)
       : { valid: true, errors: [] };
     const baseMessage = `Created draft page "${name}"`;
-    const message = validation.valid
-      ? baseMessage
-      : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
+    const message = describeValidationOutcome(baseMessage, validation);
 
     return createToolResult({
       message,

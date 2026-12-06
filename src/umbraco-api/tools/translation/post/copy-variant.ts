@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 import { checkVariesByCulture } from "../helpers/check-varies-by-culture.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
-import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
+import { validateDocumentState, validationResultSchema, describeValidationOutcome } from "../../helpers/validate-document.js";
 
 const inputSchema = {
   id: z.guid().describe("The ID of the page to copy a variant on"),
@@ -89,9 +89,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     const validation = await validateDocumentState(id);
     const baseMessage = `Copied ${sourceCulture} content to ${targetCulture} for "${pageName}" (${copiedFields.length} field(s))`;
-    const message = validation.valid
-      ? baseMessage
-      : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
+    const message = describeValidationOutcome(baseMessage, validation);
 
     return createToolResult({
       message,

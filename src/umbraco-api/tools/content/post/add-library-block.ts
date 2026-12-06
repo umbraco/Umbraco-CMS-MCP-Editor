@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { toPlacement } from "../../helpers/block-builder.js";
 import { elementVariantStates, unpublishedCulturesOf } from "../../helpers/library-blocks.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
-import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
+import { validateDocumentState, validationResultSchema, describeValidationOutcome } from "../../helpers/validate-document.js";
 
 const positionSchema = z.object({
   mode: z.enum(["append", "prepend", "before", "after"]).describe("Where to place the block relative to existing blocks (within a BlockGrid area when areaKey is given)"),
@@ -108,9 +108,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
         : `${added} — the Element is not published yet, so the block won't render until it is (publish-element)`;
     }
     const validation = await validateDocumentState(id);
-    const message = validation.valid
-      ? baseMessage
-      : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
+    const message = describeValidationOutcome(baseMessage, validation);
 
     return createToolResult({
       message,
