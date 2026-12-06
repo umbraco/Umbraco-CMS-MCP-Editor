@@ -371,6 +371,38 @@ describe("add-blocklist-block", () => {
       expect(values[p.toggleAlias]).toBe(true);
     }, 60000);
 
+    it("applies presets to settings when settingsTypeKey is the block's configured settings type", async () => {
+      const p = presets!;
+      const pageId = await p.createPage("_Test add-blocklist-block presets settings");
+
+      const result = await callTool(addBlocklistBlockTool,
+        {
+          id: pageId,
+          propertyAlias: p.blocksAlias,
+          contentTypeKey: p.elementTypeId,
+          values: [{ alias: p.titleAlias, value: "_settings block" }],
+          position: undefined,
+          settingsTypeKey: p.elementTypeId,
+          settingsValues: [{ alias: p.titleAlias, value: "_settings title" }],
+          culture: undefined,
+          segment: undefined,
+        },
+        extra,
+      );
+      expect(result.isError).toBeFalsy();
+      const contentKey = (getStructuredContent(result) as any).contentKey as string;
+
+      const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId }));
+      const value = (doc.values ?? []).find((v: any) => v.alias === p.blocksAlias)?.value;
+      const layoutEntry = (value?.layout?.["Umbraco.BlockList"] ?? []).find((l: any) => l.contentKey === contentKey);
+      const settings = (value?.settingsData ?? []).find((s: any) => s.key === layoutEntry?.settingsKey);
+      expect(settings).toBeDefined();
+      const settingsValues = Object.fromEntries((settings.values ?? []).map((v: any) => [v.alias, v.value]));
+      expect(settingsValues[p.titleAlias]).toBe("_settings title");
+      expect(settingsValues[p.sliderAlias]).toEqual(SLIDER_PRESET);
+      expect(settingsValues[p.toggleAlias]).toBe(true);
+    }, 60000);
+
     it("leaves explicitly supplied values untouched, including 0 and false", async () => {
       const p = presets!;
       const pageId = await p.createPage("_Test add-blocklist-block presets explicit");

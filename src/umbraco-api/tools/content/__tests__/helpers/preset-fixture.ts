@@ -109,7 +109,9 @@ export async function createPresetFixture(): Promise<PresetFixture> {
     docTypeIds.push(elementTypeId);
 
     const blockListId = await createDataType("_Preset blocklist", "Umbraco.BlockList", "Umb.PropertyEditorUi.BlockList", [
-      { alias: "blocks", value: [{ contentElementTypeKey: elementTypeId }] },
+      // The element type doubles as the configured settings type, so settings
+      // presets can be exercised too.
+      { alias: "blocks", value: [{ contentElementTypeKey: elementTypeId, settingsElementTypeKey: elementTypeId }] },
     ]);
 
     const docType = await cms("create-document-type", {
