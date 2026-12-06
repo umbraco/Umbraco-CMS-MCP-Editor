@@ -9,7 +9,14 @@
 import { z } from "zod";
 import type { MoveDocumentBlockInput } from "@umbraco-cms/mcp-dev/tool-types";
 import { chainCms } from "../../cms-chain.js";
-import { isBlockListOrGridValue, isRteWithBlocks, type WalkableValue } from "./block-inspector.js";
+import {
+  extractBlocks,
+  isBlockListOrGridValue,
+  isRteWithBlocks,
+  type InspectedBlock,
+  type WalkableValue,
+} from "./block-inspector.js";
+import { describeChainError } from "./preview-url.js";
 
 export const movePositionSchema = z.enum(["first", "last", "before", "after"]);
 export type MovePosition = z.infer<typeof movePositionSchema>;
@@ -17,7 +24,9 @@ export type MovePosition = z.infer<typeof movePositionSchema>;
 /** One block in the container's new order. */
 export const movedBlockOrderSchema = z.array(z.object({
   contentKey: z.string(),
-  elementType: z.string().describe("The block's element type name, or its ID when the name can't be resolved"),
+  elementType: z.string().describe(
+    "The block's element type name; its element type ID when the name lookup fails; or \"Unknown\" when the block's own type can't be determined (it wasn't found in the property's block data)",
+  ),
   label: z.string().nullable().describe("The block's first text property value, shortened; null when it has none"),
 }));
 
@@ -35,12 +44,6 @@ export function toMoveTarget(
   return { position, relativeToContentKey };
 }
 
-interface RawBlock {
-  key?: unknown;
-  contentTypeKey?: unknown;
-  values?: Array<{ value?: unknown }>;
-}
-
 interface VariantValue extends WalkableValue {
   culture?: string | null;
   segment?: string | null;
@@ -49,8 +52,8 @@ interface VariantValue extends WalkableValue {
 const LABEL_MAX_LENGTH = 60;
 
 /** First non-empty string property value, HTML stripped, whitespace collapsed, shortened. */
-function blockLabel(block: RawBlock | undefined): string | null {
-  for (const v of block?.values ?? []) {
+export function blockLabel(block: InspectedBlock | undefined): string | null {
+  for (const v of block?.properties ?? []) {
     if (typeof v?.value !== "string") continue;
     const text = v.value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     if (!text) continue;
@@ -79,21 +82,31 @@ export async function describeBlockOrder(
   )?.value;
   const container = isRteWithBlocks(raw) ? (raw as { blocks: unknown }).blocks : raw;
   const contentData = isBlockListOrGridValue(container)
-    ? ((container as { contentData: RawBlock[] }).contentData)
+    ? (container as { contentData: unknown[] }).contentData
     : [];
-  const byKey = new Map(contentData.filter((b) => typeof b?.key === "string").map((b) => [b.key as string, b]));
+  // extractBlocks defaults a missing key/type to "". A block with no key can't
+  // be one of blockOrder's keys, so it is left out of the lookup, and an empty
+  // type is treated as unknown rather than looked up.
+  const byKey = new Map(extractBlocks(contentData).filter((b) => b.contentKey).map((b) => [b.contentKey, b]));
 
   const typeKeys = [...new Set(blockOrder
     .map((k) => byKey.get(k)?.contentTypeKey)
-    .filter((t): t is string => typeof t === "string"))];
+    .filter((t): t is string => typeof t === "string" && t.length > 0))];
   const typeNames = new Map(await Promise.all(typeKeys.map(async (id) => {
     const result = await chainCms("get-document-type-by-id", { id });
-    return [id, result.ok && result.data.name ? result.data.name : id] as const;
+    if (!result.ok) {
+      console.warn(`describeBlockOrder: get-document-type-by-id failed for type ${id} — showing raw ID instead of name: ${describeChainError(result.errorResult)}`);
+      return [id, id] as const;
+    }
+    return [id, result.data.name || id] as const;
   })));
 
   return blockOrder.map((contentKey) => {
     const block = byKey.get(contentKey);
-    const typeKey = typeof block?.contentTypeKey === "string" ? block.contentTypeKey : undefined;
+    const typeKey = block?.contentTypeKey || undefined;
+    if (!typeKey) {
+      console.warn(`describeBlockOrder: block ${contentKey} ${block ? "has no element type" : "not found"} in property '${propertyAlias}' — reporting its element type as "Unknown"`);
+    }
     return {
       contentKey,
       elementType: (typeKey && typeNames.get(typeKey)) || "Unknown",

@@ -313,6 +313,33 @@ describe("move-block", () => {
       // The blocks the root block *can* be moved next to.
       expect(problem.availableBlocks.map((b: any) => b.key)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY]);
     }, 60000);
+
+    it("moves a block after another within its area", async () => {
+      // Order is B, A after the first test.
+      const result = await move(extra, {
+        id: gridPageId,
+        propertyAlias: gridFixture!.propertyAlias,
+        contentKey: KEY_B,
+        position: "after",
+        relativeToContentKey: KEY_A,
+      });
+      expect(result.isError).toBeFalsy();
+      const data = getStructuredContent(result) as any;
+      expect(data.moved).toBe(true);
+      expect(orderOf(result)).toEqual([KEY_A, KEY_B]);
+      expect(data.areaKey).toBe(GRID_AREA_KEY);
+    }, 60000);
+
+    it("moves a root-level block last among the root blocks, leaving the area alone", async () => {
+      const result = await move(extra, { id: gridPageId, propertyAlias: gridFixture!.propertyAlias, contentKey: GRID_ROOT_KEY, position: "last" });
+      expect(result.isError).toBeFalsy();
+      expect(orderOf(result)).toEqual([GRID_PARENT_KEY, GRID_ROOT_KEY]);
+
+      const value = await getPropValue(gridPageId, gridFixture!.propertyAlias);
+      const root = value.layout["Umbraco.BlockGrid"];
+      expect(root.map((e: any) => e.contentKey)).toEqual([GRID_PARENT_KEY, GRID_ROOT_KEY]);
+      expect(root[0].areas[0].items.map((i: any) => i.contentKey)).toEqual([KEY_A, KEY_B]);
+    }, 60000);
   });
 
   describe("RTE", () => {
@@ -327,6 +354,23 @@ describe("move-block", () => {
 
       const value = await getPropValue(rtePageId, rteFixture!.propertyAlias);
       expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf("intro paragraph"));
+    }, 60000);
+
+    it("moves a block after another in the markup", async () => {
+      // Order is B, A after the first test.
+      const result = await move(extra, {
+        id: rtePageId,
+        propertyAlias: rteFixture!.propertyAlias,
+        contentKey: KEY_B,
+        position: "after",
+        relativeToContentKey: KEY_A,
+      });
+      expect(result.isError).toBeFalsy();
+      expect((getStructuredContent(result) as any).moved).toBe(true);
+      expect(orderOf(result)).toEqual([KEY_A, KEY_B]);
+
+      const value = await getPropValue(rtePageId, rteFixture!.propertyAlias);
+      expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf(KEY_B));
     }, 60000);
   });
 });
