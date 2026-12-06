@@ -1,0 +1,29 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`move-element-block moves a block first, reporting the new order with labels, and keeps settings paired 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      {
+        "contentKey": "55555555-5555-4555-8555-555555555555",
+        "elementType": "<element-type>",
+        "label": "_seeded element block value (no settings)",
+      },
+      {
+        "contentKey": "33333333-3333-4333-8333-333333333333",
+        "elementType": "<element-type>",
+        "label": "_seeded element block value",
+      },
+    ],
+    "contentKey": "55555555-5555-4555-8555-555555555555",
+    "id": "00000000-0000-0000-0000-000000000000",
+    "message": "Moved block to the start on element "_Test Move Element Block" (saved, not published)",
+    "moved": true,
+    "name": "_Test Move Element Block",
+    "parentContentKey": null,
+    "propertyAlias": "mainContent",
+  },
+}
+`;

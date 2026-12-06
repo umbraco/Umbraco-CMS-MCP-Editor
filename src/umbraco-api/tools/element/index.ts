@@ -10,6 +10,7 @@ import publishElementTool from "./post/publish-element.js";
 import unpublishElementTool from "./post/unpublish-element.js";
 import editElementTool from "./put/edit-element.js";
 import editElementBlockTool from "./put/edit-element-block.js";
+import moveElementBlockTool from "./put/move-element-block.js";
 import deleteElementTool from "./delete/delete-element.js";
 
 const collection: ToolCollectionExport = {
@@ -28,6 +29,7 @@ const collection: ToolCollectionExport = {
     createElementFolderTool,
     editElementTool,
     editElementBlockTool,
+    moveElementBlockTool,
     publishElementTool,
     unpublishElementTool,
     deleteElementTool,
