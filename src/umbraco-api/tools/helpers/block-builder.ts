@@ -31,6 +31,7 @@ async function toBlockProperties(
   values: ReadonlyArray<BlockValue>,
   culture: string | null,
   segment: string | null,
+  applyPresets: boolean,
 ): Promise<BlockPropertiesResult> {
   const docTypeResult = await chainCms("get-document-type-by-id", { id: elementTypeKey });
   if (!docTypeResult.ok) return { ok: false, errorResult: docTypeResult.errorResult };
@@ -51,16 +52,45 @@ async function toBlockProperties(
     };
   };
 
-  const presetResult = await fetchPresetValues(allProperties, new Set(values.map(v => v.alias)));
-  if (!presetResult.ok) return presetResult;
+  const presets = applyPresets
+    ? await fetchPresetValues(allProperties, new Set(values.map(v => v.alias)), { culture })
+    : [];
 
   return {
     ok: true,
     properties: [
       ...values.map(v => toProperty(v.alias, v.value)),
-      ...presetResult.presets.map(p => toProperty(p.alias, p.value)),
+      ...presets.map(p => toProperty(p.alias, p.value)),
     ],
   };
+}
+
+/** The document property a new block is being added to. */
+export interface BlockHost {
+  documentTypeId: string;
+  propertyAlias: string;
+}
+
+/**
+ * The settings element type the block editor on `host` configures for blocks of
+ * `contentTypeKey` (the `blocks[].settingsElementTypeKey` of its BlockList /
+ * BlockGrid / Rich Text data type), or `undefined` when there is none or it
+ * can't be read.
+ */
+async function fetchConfiguredSettingsTypeKey(host: BlockHost, contentTypeKey: string): Promise<string | undefined> {
+  const docType = await resolveDocumentTypeProperties(host.documentTypeId);
+  if (!docType.ok) return undefined;
+  const dataTypeId = docType.properties.find(p => p.alias === host.propertyAlias)?.dataType?.id;
+  if (!dataTypeId) return undefined;
+  const batch = await chainCms("get-data-type-batch", { id: [dataTypeId] });
+  if (!batch.ok) return undefined;
+  const blocks = batch.data.items[0]?.values?.find(v => v.alias === "blocks")?.value;
+  if (!Array.isArray(blocks)) return undefined;
+  const block = blocks.find(
+    (b): b is { settingsElementTypeKey?: unknown } =>
+      typeof b === "object" && b !== null && (b as { contentElementTypeKey?: unknown }).contentElementTypeKey === contentTypeKey,
+  );
+  return typeof block?.settingsElementTypeKey === "string" ? block.settingsElementTypeKey : undefined;
 }
 
 type NewBlockPropertiesResult =
@@ -72,6 +102,12 @@ type NewBlockPropertiesResult =
  * tools' values/settingsValues. The settings element type itself comes from the
  * data type configuration on the CMS side; settingsTypeKey is only used to
  * resolve which settings properties vary by culture/segment.
+ *
+ * Settings get presets only when `settingsTypeKey` is the settings element type
+ * the block editor on `host` actually configures for `contentTypeKey` — a
+ * mistaken settingsTypeKey must not pull another element type's preset aliases
+ * into the block's settings. Without `host`, or when the configuration can't be
+ * read, settings get no presets and are sent exactly as supplied.
  */
 export async function toNewBlockProperties(
   contentTypeKey: string,
@@ -80,11 +116,13 @@ export async function toNewBlockProperties(
   settingsValues: ReadonlyArray<BlockValue> | undefined,
   culture: string | null,
   segment: string | null,
+  host?: BlockHost,
 ): Promise<NewBlockPropertiesResult> {
-  const content = await toBlockProperties(contentTypeKey, values, culture, segment);
+  const content = await toBlockProperties(contentTypeKey, values, culture, segment, true);
   if (!content.ok) return content;
   if (!settingsTypeKey) return { ok: true, properties: content.properties };
-  const settings = await toBlockProperties(settingsTypeKey, settingsValues ?? [], culture, segment);
+  const settingsPresets = host !== undefined && (await fetchConfiguredSettingsTypeKey(host, contentTypeKey)) === settingsTypeKey;
+  const settings = await toBlockProperties(settingsTypeKey, settingsValues ?? [], culture, segment, settingsPresets);
   if (!settings.ok) return settings;
   return { ok: true, properties: content.properties, settings: { properties: settings.properties } };
 }
