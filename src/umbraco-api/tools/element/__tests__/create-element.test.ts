@@ -20,6 +20,10 @@ import {
 import createElementTool from "../post/create-element.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { CompositionDoctypeFixture } from "../../content/__tests__/helpers/composition-doctype-fixture.js";
+import { randomUUID } from "node:crypto";
+import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import { mcpClientManager } from "../../../mcp-client.js";
+import { SLIDER_CONFIG, SLIDER_PRESET } from "../../content/__tests__/helpers/preset-fixture.js";
 
 const TEST_ELEMENT_NAME = "_Test Create Element";
 const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
@@ -122,6 +126,51 @@ describe("create-element", () => {
       // No element should have been created — searching for it should find nothing.
       const found = await ElementTestHelper.findByName("_Test Create Element Bogus Alias");
       expect(found).toBeUndefined();
+    }, 30000);
+  });
+
+  describe("property value presets (#303)", () => {
+    let sliderDataTypeId: string | undefined;
+    let presetElementTypeId: string | undefined;
+
+    beforeAll(async () => {
+      const suffix = randomUUID().slice(0, 8);
+      const slider = await mcpClientManager.callTool("cms", "create-data-type", {
+        name: `_Preset element slider ${suffix}`,
+        editorAlias: "Umbraco.Slider",
+        editorUiAlias: "Umb.PropertyEditorUi.Slider",
+        values: SLIDER_CONFIG,
+      });
+      sliderDataTypeId = extractChainedResult(slider)?.id;
+      const elementType = await mcpClientManager.callTool("cms", "create-element-type", {
+        name: `_Preset library element ${suffix}`,
+        alias: `presetLibraryElement${suffix}`,
+        icon: "icon-plugin",
+        compositions: [],
+        allowedInLibrary: true,
+        properties: [{ name: "Preset slider", alias: "presetSlider", dataTypeId: sliderDataTypeId, group: "Content" }],
+      });
+      presetElementTypeId = extractChainedResult(elementType)?.id;
+    }, 60000);
+
+    afterAll(async () => {
+      if (presetElementTypeId) await ElementTestHelper.cleanupElementType(presetElementTypeId);
+      if (sliderDataTypeId) await mcpClientManager.callTool("cms", "delete-data-type", { id: sliderDataTypeId }).catch(() => undefined);
+    }, 30000);
+
+    it("applies the Slider preset when the property is left out", async () => {
+      expect(presetElementTypeId).toBeTruthy();
+      const result = await callTool(
+        createElementTool,
+        { name: "_Test Create Element Presets", elementTypeId: presetElementTypeId!, parentId: undefined, values: undefined },
+        extra,
+      );
+      expect(result.isError).toBeFalsy();
+      lastCreatedId = (getStructuredContent(result) as any).id;
+
+      const element = extractChainedResult(await mcpClientManager.callTool("cms", "get-element-by-id", { id: lastCreatedId }));
+      const slider = (element.values ?? []).find((v: any) => v.alias === "presetSlider")?.value;
+      expect(slider).toEqual(SLIDER_PRESET);
     }, 30000);
   });
 });
