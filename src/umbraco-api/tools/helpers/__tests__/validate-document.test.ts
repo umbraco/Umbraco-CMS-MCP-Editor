@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
-import { validateDocumentState } from "../validate-document.js";
+import { validateDocumentState, describeValidationOutcome } from "../validate-document.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 
 const FAKE_DOC = {
@@ -150,6 +150,8 @@ describe("validateDocumentState", () => {
     );
     // No __document__ fallback when the parser can resolve at least one alias.
     expect(result.errors.find((e) => e.propertyAlias === "__document__")).toBeUndefined();
+    // A real validation failure must never also read as "couldn't check".
+    expect(result.available).toBeUndefined();
   });
 
   it("falls back to __document__ when the ProblemDetails has no errors map", async () => {
@@ -176,6 +178,8 @@ describe("validateDocumentState", () => {
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].propertyAlias).toBe("__document__");
     expect(result.errors[0].message).toBe("The document could not be found");
+    // A real validation failure must never also read as "couldn't check".
+    expect(result.available).toBeUndefined();
   });
 
   it.each([401, 403])(
@@ -206,4 +210,27 @@ describe("validateDocumentState", () => {
       expect(result.errors).toEqual([]);
     },
   );
+});
+
+describe("describeValidationOutcome", () => {
+  const BASE = `Updated 2 field(s) on "Test Page" (saved, not published)`;
+
+  it("returns the base message unchanged when validation passed", () => {
+    expect(describeValidationOutcome(BASE, { valid: true, errors: [] })).toBe(BASE);
+  });
+
+  it("appends the error count when validation failed", () => {
+    const message = describeValidationOutcome(BASE, {
+      valid: false,
+      errors: [{ propertyAlias: "pageTitle", message: "Required" }],
+    });
+    expect(message).toBe(`${BASE} — but 1 validation error(s) must be resolved before this page can be published`);
+  });
+
+  it("reports 'could not be run' — not a pass — when available is false, even though valid is true", () => {
+    const message = describeValidationOutcome(BASE, { valid: true, available: false, errors: [] });
+    expect(message).toContain(BASE);
+    expect(message).toContain("validation could not be run");
+    expect(message).not.toBe(BASE);
+  });
 });

@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { findSettingsKey, isRteWithBlocks } from "../../helpers/block-builder.js";
 import { blockPropertyAliasSchema, classifyBlockUpdateResults, enrichBlockNotFoundError } from "../../helpers/block-inspector.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
-import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
+import { validateDocumentState, validationResultSchema, describeValidationOutcome } from "../../helpers/validate-document.js";
 
 const inputSchema = {
   id: z.guid().describe("The ID of the page containing the block"),
@@ -32,7 +32,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "edit-block",
-  description: "Update properties within a specific block (BlockList, BlockGrid, or Rich Text block). Use inspect-blocks first to find the propertyAlias and contentKey. Pass blockType='settings' to edit a block's settings instead of its content. For non-block page properties, use edit-page instead. For structured property values inside the block (media pickers, content pickers, image cropper, slider, color, date, etc.) call get-property-value-template with the editor alias first to see the expected JSON shape. Culture/segment applies to the document property level — use separate calls for mixed-variant blocks. Changes are saved but NOT published. The response includes a `validation` field — if `validation.valid` is false the changes were saved but the parent page cannot be published until the listed errors are resolved.",
+  description: "Update properties within a specific block (BlockList, BlockGrid, or Rich Text block). Use inspect-blocks first to find the propertyAlias and contentKey. Pass blockType='settings' to edit a block's settings instead of its content. For non-block page properties, use edit-page instead. For structured property values inside the block (media pickers, content pickers, image cropper, slider, color, date, etc.) call get-property-value-template with the editor alias first to see the expected JSON shape. Culture/segment applies to the document property level — use separate calls for mixed-variant blocks. Changes are saved but NOT published. The response includes a `validation` field — if `validation.valid` is false the changes were saved but the parent page cannot be published until the listed errors are resolved; if `validation.available` is false, validation itself could not be run (e.g. a permission/auth problem) and publishability is unconfirmed, not failed.",
   inputSchema,
   outputSchema,
   slices: ["update"],
@@ -127,9 +127,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const validation = await validateDocumentState(id);
     const target = resolvedBlockType === "settings" ? "settings" : "content";
     const baseMessage = `Updated ${fieldNames.length} field(s) in block ${target} on "${pageName}" (saved, not published)`;
-    const message = validation.valid
-      ? baseMessage
-      : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
+    const message = describeValidationOutcome(baseMessage, validation);
 
     return createToolResult({
       message,

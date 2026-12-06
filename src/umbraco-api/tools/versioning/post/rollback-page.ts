@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withStandardDecorators, createToolResult, createToolResultError, ToolDefinition, encodeCursor, requestApproval } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
-import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
+import { validateDocumentState, validationResultSchema, VALIDATION_UNAVAILABLE_NOTE } from "../../helpers/validate-document.js";
 import { resolveUserName } from "../../helpers/resolve-user-names.js";
 
 const inputSchema = {
@@ -91,9 +91,12 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     const validation = await validateDocumentState(id);
     const baseMessage = `Rolled back "${pageName}" to a previous version. The draft has been updated. Publish the page to make this version live.`;
-    const message = validation.valid
-      ? baseMessage
-      : `${baseMessage} However, ${validation.errors.length} validation error(s) must be resolved before this version can be published — the doc-type schema may have changed since this version was saved.`;
+    const message =
+      validation.available === false
+        ? `${baseMessage} — ${VALIDATION_UNAVAILABLE_NOTE}`
+        : validation.valid
+          ? baseMessage
+          : `${baseMessage} However, ${validation.errors.length} validation error(s) must be resolved before this version can be published — the doc-type schema may have changed since this version was saved.`;
 
     return createToolResult({
       message,
