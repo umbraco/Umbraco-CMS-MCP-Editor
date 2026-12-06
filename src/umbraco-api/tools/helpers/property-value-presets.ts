@@ -32,7 +32,6 @@
  * Editor MCP can't see, so an editor without a rule below stays unset.
  */
 
-import type { createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../cms-chain.js";
 
 export type DataTypeConfig = ReadonlyArray<{ alias: string; value?: unknown }>;
@@ -111,6 +110,7 @@ export function presetValueFor(editorAlias: string, config: DataTypeConfig): unk
 export interface PresetPropertyDefinition {
   alias?: string | null;
   dataType?: { id?: string | null } | null;
+  variesByCulture?: boolean | null;
 }
 
 export interface PresetValue {
@@ -119,9 +119,15 @@ export interface PresetValue {
   editorAlias: string;
 }
 
-export type PresetValuesResult =
-  | { ok: true; presets: PresetValue[] }
-  | { ok: false; errorResult: ReturnType<typeof createToolResultError> };
+export interface PresetOptions {
+  /**
+   * The culture the values are being created in, or `null` when none is
+   * known. With `null`, culture-variant properties get no preset: the
+   * backoffice only presets a variant property for a specific culture, and
+   * Umbraco rejects a `culture: null` value on one.
+   */
+  culture: string | null;
+}
 
 /**
  * Preset values for every property in `properties` whose alias isn't in
@@ -129,20 +135,28 @@ export type PresetValuesResult =
  * properties in one `get-data-type-batch` call (the lightweight
  * `get-data-types-by-id-array` item shape has no config `values`); makes no
  * call at all when nothing was left out.
+ *
+ * Presets are a convenience, never a reason to fail the create they ride on:
+ * if the configuration can't be read (permissions, a transient CMS error) this
+ * returns no presets, and the caller's own values are sent exactly as before.
  */
 export async function fetchPresetValues(
   properties: ReadonlyArray<PresetPropertyDefinition>,
   suppliedAliases: ReadonlySet<string>,
-): Promise<PresetValuesResult> {
+  { culture }: PresetOptions,
+): Promise<PresetValue[]> {
   const omitted = properties.filter(
     (p): p is { alias: string; dataType: { id: string } } =>
-      typeof p.alias === "string" && typeof p.dataType?.id === "string" && !suppliedAliases.has(p.alias),
+      typeof p.alias === "string" &&
+      typeof p.dataType?.id === "string" &&
+      !suppliedAliases.has(p.alias) &&
+      !(p.variesByCulture && culture === null),
   );
-  if (omitted.length === 0) return { ok: true, presets: [] };
+  if (omitted.length === 0) return [];
 
   const dataTypeIds = Array.from(new Set(omitted.map((p) => p.dataType.id)));
   const batchResult = await chainCms("get-data-type-batch", { id: dataTypeIds });
-  if (!batchResult.ok) return { ok: false, errorResult: batchResult.errorResult };
+  if (!batchResult.ok) return [];
   const dataTypes = new Map(batchResult.data.items.map((dt) => [dt.id, dt]));
 
   const presets: PresetValue[] = [];
@@ -152,5 +166,5 @@ export async function fetchPresetValues(
     const value = presetValueFor(dataType.editorAlias, dataType.values ?? []);
     if (value !== undefined) presets.push({ alias: prop.alias, value, editorAlias: dataType.editorAlias });
   }
-  return { ok: true, presets };
+  return presets;
 }

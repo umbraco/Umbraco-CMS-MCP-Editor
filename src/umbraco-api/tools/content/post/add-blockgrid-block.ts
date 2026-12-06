@@ -86,7 +86,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const cultureValue = culture ?? null;
     const segmentValue = segment ?? null;
 
-    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue);
+    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
     if (!blockProperties.ok) return blockProperties.errorResult;
 
     const createResult = await chainCms("create-document-block", {

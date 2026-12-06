@@ -189,9 +189,12 @@ export async function resolveEditorAliases(
     };
   }
 
-  const presetResult = await fetchPresetValues(docTypeResult.properties, new Set(values.map((v) => v.alias)));
-  if (!presetResult.ok) return presetResult;
-  const presets: ResolvedPageValue[] = presetResult.presets.map((p) => ({
+  // With no defaultCulture (e.g. create-element), culture-variant properties
+  // get no preset — see fetchPresetValues.
+  const presetValues = await fetchPresetValues(docTypeResult.properties, new Set(values.map((v) => v.alias)), {
+    culture: defaultCulture,
+  });
+  const presets: ResolvedPageValue[] = presetValues.map((p) => ({
     alias: p.alias,
     value: p.value,
     culture: cultureVariantAliases.has(p.alias) ? defaultCulture : null,

@@ -137,26 +137,25 @@ describe("fetchPresetValues", () => {
     }));
   }
 
+  const invariant = { culture: null };
+
   it("returns presets only for omitted properties whose editor has one", async () => {
     stubBatch();
-    const result = await fetchPresetValues(properties, new Set(["toggle"]));
-    expect(result).toEqual({
-      ok: true,
-      presets: [{ alias: "slider", value: { from: 4, to: 4 }, editorAlias: "Umbraco.Slider" }],
-    });
+    const result = await fetchPresetValues(properties, new Set(["toggle"]), invariant);
+    expect(result).toEqual([{ alias: "slider", value: { from: 4, to: 4 }, editorAlias: "Umbraco.Slider" }]);
   });
 
   it("never overrides a supplied property, even one supplied with 0 or false", async () => {
     stubBatch();
     // The caller's value isn't seen here at all — only its alias. Supplying the
     // alias is what keeps the preset away, whatever the value.
-    const result = await fetchPresetValues(properties, new Set(["slider", "toggle"]));
-    expect(result).toEqual({ ok: true, presets: [] });
+    const result = await fetchPresetValues(properties, new Set(["slider", "toggle"]), invariant);
+    expect(result).toEqual([]);
   });
 
   it("fetches the omitted properties' data types in one batch call", async () => {
     const spy = stubBatch();
-    await fetchPresetValues(properties, new Set());
+    await fetchPresetValues(properties, new Set(), invariant);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][1]).toBe("get-data-type-batch");
     expect(spy.mock.calls[0][2]).toEqual({ id: ["dt-slider", "dt-toggle", "dt-textbox"] });
@@ -164,8 +163,37 @@ describe("fetchPresetValues", () => {
 
   it("makes no call when every property was supplied", async () => {
     const spy = stubBatch();
-    const result = await fetchPresetValues(properties, new Set(["slider", "toggle", "title"]));
-    expect(result).toEqual({ ok: true, presets: [] });
+    const result = await fetchPresetValues(properties, new Set(["slider", "toggle", "title"]), invariant);
+    expect(result).toEqual([]);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("returns no presets, instead of failing, when the configuration can't be read", async () => {
+    jest.spyOn(mcpClientManager, "callTool").mockImplementation(async () => ({
+      isError: true,
+      content: [{ type: "text" as const, text: JSON.stringify({ title: "Forbidden", status: 403 }) }],
+    }));
+    const result = await fetchPresetValues(properties, new Set(), invariant);
+    expect(result).toEqual([]);
+  });
+
+  describe("culture-variant properties", () => {
+    const variantProperties = [
+      { alias: "slider", dataType: { id: "dt-slider" }, variesByCulture: true },
+      { alias: "toggle", dataType: { id: "dt-toggle" } },
+    ];
+
+    it("get no preset when no culture is known — Umbraco rejects culture: null on them", async () => {
+      const spy = stubBatch();
+      const result = await fetchPresetValues(variantProperties, new Set(), invariant);
+      expect(result).toEqual([{ alias: "toggle", value: true, editorAlias: "Umbraco.TrueFalse" }]);
+      expect(spy.mock.calls[0][2]).toEqual({ id: ["dt-toggle"] });
+    });
+
+    it("get their preset when a culture is known", async () => {
+      stubBatch();
+      const result = await fetchPresetValues(variantProperties, new Set(), { culture: "en-US" });
+      expect(result.map((p) => p.alias)).toEqual(["slider", "toggle"]);
+    });
   });
 });
