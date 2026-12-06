@@ -5,7 +5,7 @@ import { formatDate } from "../../helpers/format-date.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to schedule for publish"),
+  id: z.guid().describe("The ID of the page to schedule for publish"),
   publishDate: z.string().datetime().describe("The date and time to publish the page (ISO 8601 format, must be in the future)"),
   culture: z.string().optional().describe("Culture code for variant-specific scheduling (e.g. 'en-US'). Omit for invariant content."),
 };

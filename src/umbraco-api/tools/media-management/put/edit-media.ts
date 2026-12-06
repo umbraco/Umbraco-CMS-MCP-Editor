@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, createToolResultError, ToolDe
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the media item to edit"),
+  id: z.guid().describe("The ID of the media item to edit"),
   name: z.string().optional().describe("Optional new display name for the media item"),
   values: z.array(z.object({
     alias: z.string().describe("The property alias (e.g. 'altText' for image alt text on the default Image media type)"),

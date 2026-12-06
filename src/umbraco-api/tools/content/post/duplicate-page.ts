@@ -4,8 +4,8 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to duplicate"),
-  targetParentId: z.string().uuid().optional().describe("Destination parent page ID. Omit to duplicate at the content root."),
+  id: z.guid().describe("The ID of the page to duplicate"),
+  targetParentId: z.guid().optional().describe("Destination parent page ID. Omit to duplicate at the content root."),
   includeDescendants: z.boolean().optional().default(false).describe("Whether to also duplicate all child pages"),
   relateToOriginal: z.boolean().optional().default(false).describe("Record an Umbraco relation linking the copy back to the source page (visible under Info → Relations). Rarely needed for editorial copies — only set true if the user explicitly wants to track which page the copy originated from. Default false."),
 };

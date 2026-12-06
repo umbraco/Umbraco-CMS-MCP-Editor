@@ -12,7 +12,7 @@ import {
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the pages to schedule for publishing (max 10)"),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the pages to schedule for publishing (max 10)"),
   publishDate: z.string().datetime().describe("The future date and time to publish the pages, in ISO 8601 format (e.g. 2026-06-01T09:00:00Z). Must be in the future."),
 };
 

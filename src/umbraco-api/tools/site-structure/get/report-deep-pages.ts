@@ -5,7 +5,7 @@ import { fetchPrimaryPublishedUrlsBatch } from "../../helpers/preview-url.js";
 
 const inputSchema = {
   depthThreshold: z.number().optional().default(4).describe("Pages deeper than this level are reported (default 4)"),
-  parentId: z.string().uuid().optional().describe("Scope to a subtree by parent page ID. Omit to start from root."),
+  parentId: z.guid().optional().describe("Scope to a subtree by parent page ID. Omit to start from root."),
   take: z.number().optional().default(50).describe("Number of results to return after filtering (default 50)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination (default 0)"),
 };

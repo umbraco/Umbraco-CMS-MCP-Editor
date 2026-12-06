@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the content page to remove public access restrictions from"),
+  id: z.guid().describe("The ID of the content page to remove public access restrictions from"),
 };
 
 const outputSchema = z.object({

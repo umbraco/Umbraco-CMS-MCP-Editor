@@ -8,6 +8,7 @@ import {
   createElicitation,
   expectElicitationCancel,
 } from "./setup.js";
+import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import listVersionsTool from "../get/list-versions.js";
 import rollbackPageTool from "../post/rollback-page.js";
 
@@ -28,13 +29,14 @@ describe("rollback-page", () => {
   beforeEach(() => { elicitation.reset(); });
 
   it("should rollback to a previous version", async () => {
-    const versionsResult = await listVersionsTool.handler({ id: testPageId }, extra);
+    const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
     const versionsData = getStructuredContent(versionsResult) as any;
 
     if (!versionsData?.versions?.length || versionsData.versions.length < 2) {    }
 
     const targetVersion = versionsData.versions[1];
-    const result = await rollbackPageTool.handler(
+    const result = await callTool(
+      rollbackPageTool,
       { id: testPageId, versionId: targetVersion.versionId, culture: undefined },
       extra,
     );
@@ -49,7 +51,7 @@ describe("rollback-page", () => {
   it("input schema accepts Umbraco sequential GUID versionId format", async () => {
     // Umbraco emits version IDs like "000005e3-0000-0000-0000-000000000000" —
     // permissive GUIDs without RFC 4122 version/variant nibbles. rollback-page's
-    // schema must use z.guid() not z.uuid() to accept them.
+    // schema must use z.guid() not z.string().uuid() to accept them.
     const inputSchema = z.object({
       id: rollbackPageTool.inputSchema!.id,
       versionId: rollbackPageTool.inputSchema!.versionId,
@@ -58,7 +60,8 @@ describe("rollback-page", () => {
 
     const sampleVersionId = "000005e3-0000-0000-0000-000000000000";
     const result = inputSchema.safeParse({
-      id: "11111111-1111-4111-8111-111111111111",
+      // Page key with non-RFC version/variant nibbles (#360) — must also pass.
+      id: "42d9a83d-5d30-5407-d6d2-be57b1161476",
       versionId: sampleVersionId,
     });
     expect(result.success).toBe(true);
@@ -79,14 +82,15 @@ describe("rollback-page", () => {
   });
 
   it("should cancel rollback when elicitation is rejected", async () => {
-    const versionsResult = await listVersionsTool.handler({ id: testPageId }, extra);
+    const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
     const versionsData = getStructuredContent(versionsResult) as any;
 
     elicitation.rejectAll();
 
     const targetVersion = versionsData.versions[0];
     await expectElicitationCancel(() =>
-      rollbackPageTool.handler(
+      callTool(
+        rollbackPageTool,
         { id: testPageId, versionId: targetVersion.versionId, culture: undefined },
         extra,
       ),

@@ -5,7 +5,7 @@ import { buildChainedCursor } from "../../helpers/tree-walker.js";
 import { checkSettingsAccess } from "../../helpers/settings-access.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("The ID of a blueprint folder to list children of. If omitted, lists root-level blueprints."),
+  parentId: z.guid().optional().describe("The ID of a blueprint folder to list children of. If omitted, lists root-level blueprints."),
   take: z.number().optional().default(50).describe("Number of results to return"),
   skip: z.number().optional().default(0).describe("Number of results to skip"),
 };

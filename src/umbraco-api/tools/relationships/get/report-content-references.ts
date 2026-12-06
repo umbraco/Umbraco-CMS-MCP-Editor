@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPrimaryPublishedUrl, fetchPrimaryPublishedUrlsBatch } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the content page or media item to look up references for"),
+  id: z.guid().describe("The ID of the content page or media item to look up references for"),
   type: z.enum(["document", "media"]).describe("Whether the ID refers to a content document or a media item"),
 };
 

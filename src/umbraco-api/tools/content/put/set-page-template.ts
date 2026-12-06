@@ -5,8 +5,8 @@ import { buildPublishStatus, publishStatusSchema } from "../../helpers/publish-s
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the document whose template to change"),
-  templateId: z.string().uuid().nullable().describe("The new template ID, or null to clear the template back to the document type's default. Must be one of the document type's allowed templates — call list-page-templates first to discover them."),
+  id: z.guid().describe("The ID of the document whose template to change"),
+  templateId: z.guid().nullable().describe("The new template ID, or null to clear the template back to the document type's default. Must be one of the document type's allowed templates — call list-page-templates first to discover them."),
 };
 
 const templateRefSchema = z.object({

@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { checkSensitiveDataAccess } from "../sensitive-data-access.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the member to update"),
+  id: z.guid().describe("The ID of the member to update"),
   name: z.string().optional().describe("The new display name for the member"),
   email: z.string().email().optional().describe("The new email address for the member"),
   username: z.string().optional().describe("New username. Changing the username affects how the member signs in — verify with the user before using this."),
@@ -12,7 +12,7 @@ const inputSchema = {
   isTwoFactorEnabled: z.boolean().optional().describe("Whether two-factor authentication is enabled for this member"),
   isApproved: z.boolean().optional().describe("Whether the member account is approved"),
   isLockedOut: z.boolean().optional().describe("Whether the member account is locked out"),
-  groups: z.array(z.string().uuid()).optional().describe("Member group IDs to assign — replaces existing groups (use list-member-groups to find IDs)"),
+  groups: z.array(z.guid()).optional().describe("Member group IDs to assign — replaces existing groups (use list-member-groups to find IDs)"),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),
     value: z.any().describe("The new property value"),

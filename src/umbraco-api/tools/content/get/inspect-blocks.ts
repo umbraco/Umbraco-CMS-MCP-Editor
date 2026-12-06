@@ -6,7 +6,7 @@ import { blockPropertiesSchema, collectBlockProperties, enrichLibraryBlocks } fr
 
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to inspect"),
+  id: z.guid().describe("The ID of the page to inspect"),
   propertyAlias: z.string().optional().describe("Specific property alias to inspect. If omitted, all block-based properties are shown."),
 };
 

@@ -4,9 +4,9 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("The parent page ID whose children are being reordered. Omit to reorder at the content root."),
+  parentId: z.guid().optional().describe("The parent page ID whose children are being reordered. Omit to reorder at the content root."),
   sorting: z.array(z.object({
-    id: z.string().uuid().describe("ID of a child page"),
+    id: z.guid().describe("ID of a child page"),
     sortOrder: z.number().int().describe("Zero-based sort order"),
   })).min(1).describe("The child pages with their new sort orders. Only include the children that should change order."),
 };

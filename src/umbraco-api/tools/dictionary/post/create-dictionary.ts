@@ -10,7 +10,7 @@ const inputSchema = {
       translation: z.string().describe("The translated text value"),
     })
   ).describe("Translations to set for this dictionary item"),
-  parentId: z.string().uuid().optional().describe("UUID of the parent dictionary item, or omit to create at the root"),
+  parentId: z.guid().optional().describe("UUID of the parent dictionary item, or omit to create at the root"),
 };
 
 const outputSchema = z.object({

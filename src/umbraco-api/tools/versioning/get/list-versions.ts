@@ -5,7 +5,7 @@ import { buildChainedCursor } from "../../helpers/tree-walker.js";
 
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to get version history for"),
+  id: z.guid().describe("The ID of the page to get version history for"),
   skip: z.number().int().min(0).optional().default(0).describe("Number of versions to skip (for pagination)"),
   take: z.number().int().min(1).max(100).optional().default(20).describe("Number of versions to return"),
 };

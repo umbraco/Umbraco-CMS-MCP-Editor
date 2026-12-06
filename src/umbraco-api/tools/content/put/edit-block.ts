@@ -7,9 +7,9 @@ import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js"
 import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page containing the block"),
+  id: z.guid().describe("The ID of the page containing the block"),
   propertyAlias: z.string().describe("The document property alias containing the blocks (e.g. 'mainContent'). Use inspect-blocks to find this."),
-  contentKey: z.string().uuid().describe("The unique key of the block to edit. Use inspect-blocks to find this."),
+  contentKey: z.guid().describe("The unique key of the block to edit. Use inspect-blocks to find this."),
   values: z.array(z.object({
     alias: blockPropertyAliasSchema.describe("The property alias within the block"),
     value: z.any().describe("The new value for the property"),

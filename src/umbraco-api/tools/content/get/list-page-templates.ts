@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the document whose template options to list"),
+  id: z.guid().describe("The ID of the document whose template options to list"),
 };
 
 const templateRefSchema = z.object({

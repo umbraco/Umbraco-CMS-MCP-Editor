@@ -12,7 +12,7 @@ import { fetchPublishedUrls, publishedUrlsSchema } from "../../helpers/preview-u
 import { publishWithDescendants } from "../../helpers/publish-with-descendants.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the pages to publish (max 10)"),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the pages to publish (max 10)"),
   includeDescendants: z.boolean().optional().default(false).describe("Whether to also publish all child pages of each page"),
 };
 

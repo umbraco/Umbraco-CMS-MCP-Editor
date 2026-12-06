@@ -4,8 +4,8 @@ import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
   name: z.string().describe("The name of the element to create"),
-  elementTypeId: z.string().uuid().describe("The ID of the element type (document type) to use. Elements are created from element types — find valid IDs from an existing element (get-element) or the element configuration."),
-  parentId: z.string().uuid().optional().describe("The ID of the parent folder in the Library. Elements live inside folders; omit only if creating at a location that allows root items."),
+  elementTypeId: z.guid().describe("The ID of the element type (document type) to use. Elements are created from element types — find valid IDs from an existing element (get-element) or the element configuration."),
+  parentId: z.guid().optional().describe("The ID of the parent folder in the Library. Elements live inside folders; omit only if creating at a location that allows root items."),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),
     value: z.any().describe("The property value"),
