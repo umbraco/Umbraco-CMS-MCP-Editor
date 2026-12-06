@@ -10,9 +10,11 @@ import { callTool } from "../../../../testing/call-tool-with-validation.js";
 
 import searchMediaTool from "../get/search-media.js";
 
-// Unique to this suite so media created concurrently by other suites (e.g.
-// get-media / list-media-children's "_Test ... Image" items) can't match it.
+// Unique to this suite so media other suites create (e.g. get-media's
+// "_Test Get Media Image") can't match the search.
 const TEST_FOLDER_NAME = "_Test Search Media Folder Zq7";
+
+type SearchData = { items: { id: string; mediaType: string }[] };
 
 describe("search-media", () => {
   setupTestEnvironment();
@@ -23,16 +25,23 @@ describe("search-media", () => {
     const folder = await new MediaBuilder().withName(TEST_FOLDER_NAME).create();
 
     try {
-      const result = await callTool(
-        searchMediaTool,
-        { query: TEST_FOLDER_NAME, parentId: undefined },
-        extra,
-      );
+      // Umbraco 19's collection filter is backed by a search index that is
+      // updated asynchronously, so a just-created item takes ~1-2s to become
+      // searchable. Poll until it shows up (or give up and assert below).
+      let result;
+      let data: SearchData = { items: [] };
+      for (let attempt = 0; attempt < 20; attempt++) {
+        result = await callTool(
+          searchMediaTool,
+          { query: TEST_FOLDER_NAME, parentId: undefined },
+          extra,
+        );
+        expect(result.isError).toBeFalsy();
+        data = getStructuredContent(result) as SearchData;
+        if (data.items.length > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
 
-      expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as {
-        items: { id: string; mediaType: string }[];
-      };
       expect(data.items.map((item) => item.id)).toEqual([folder.getId()]);
 
       // createSnapshotResult treats `mediaType` as an id-reference object;
