@@ -14,7 +14,43 @@ exports[`create-page should create a draft page 1`] = `
       "url": "<preview-url>",
     },
     "publishedUrls": [],
-    "values": [],
+    "values": [
+      {
+        "alias": "isIndexable",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "isFollowable",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "hideFromTopNavigation",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "umbracoNaviHide",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "hideFromXMLSitemap",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+    ],
     "variants": [
       {
         "createDate": "NORMALIZED_DATE",
