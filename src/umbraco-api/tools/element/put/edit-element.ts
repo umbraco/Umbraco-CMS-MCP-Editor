@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the element to edit"),
+  id: z.guid().describe("The ID of the element to edit"),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),
     value: z.any().describe("The new property value"),

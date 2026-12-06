@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, requestApproval, ToolDefiniti
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the element to unpublish"),
+  id: z.guid().describe("The ID of the element to unpublish"),
 };
 
 const outputSchema = z.object({

@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor 
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  pageId: z.string().uuid().describe("The ID of the source page to save as a blueprint"),
+  pageId: z.guid().describe("The ID of the source page to save as a blueprint"),
   name: z.string().describe("The name for the new blueprint"),
 };
 

@@ -7,9 +7,9 @@ import { previewUrlSchema } from "../../helpers/preview-url.js";
 import { validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page containing the Library block"),
+  id: z.guid().describe("The ID of the page containing the Library block"),
   propertyAlias: z.string().describe("The document property alias holding the block (e.g. 'contentRows'). Use inspect-blocks to find this."),
-  elementId: z.string().uuid().describe("The Library Element id the block links to (libraryBlocks[].elementId from inspect-blocks). If the same Element appears more than once in the property, pass that placement's layoutKey instead."),
+  elementId: z.guid().describe("The Library Element id the block links to (libraryBlocks[].elementId from inspect-blocks). If the same Element appears more than once in the property, pass that placement's layoutKey instead."),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),
 };

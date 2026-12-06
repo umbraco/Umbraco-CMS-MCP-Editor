@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the member to permanently delete"),
+  id: z.guid().describe("The ID of the member to permanently delete"),
 };
 
 const outputSchema = z.object({

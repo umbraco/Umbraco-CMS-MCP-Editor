@@ -12,7 +12,7 @@ import { validationResultSchema } from "../../helpers/validate-document.js";
 
 const positionSchema = z.object({
   mode: z.enum(["append", "prepend", "before", "after"]).describe("Where to place the new block within its scope (top-level row or named area)"),
-  anchorContentKey: z.string().uuid().optional().describe("Required for 'before' or 'after' — the contentKey of the anchor block in the same scope"),
+  anchorContentKey: z.guid().optional().describe("Required for 'before' or 'after' — the contentKey of the anchor block in the same scope"),
 }).optional();
 
 const valueSchema = z.object({
@@ -21,16 +21,16 @@ const valueSchema = z.object({
 });
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page containing the BlockGrid property"),
+  id: z.guid().describe("The ID of the page containing the BlockGrid property"),
   propertyAlias: z.string().describe("The document property alias holding the BlockGrid (e.g. 'pageContent'). Use inspect-blocks first to find this."),
-  contentTypeKey: z.string().uuid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
+  contentTypeKey: z.guid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
   values: z.array(valueSchema).min(1).describe("Initial values for the new block's content properties (at least one required)"),
   position: positionSchema.describe("Where to insert the new block within its scope. Defaults to 'append'."),
   columnSpan: z.number().int().min(1).max(12).optional().describe("Grid column span (1-12). Defaults to 12."),
   rowSpan: z.number().int().min(1).optional().describe("Grid row span. Defaults to 1."),
-  areaKey: z.string().uuid().optional().describe("Optional area key. If supplied, the new block is inserted as a nested item inside that area; otherwise it goes into the top-level row layout."),
-  parentContentKey: z.string().uuid().optional().describe("Required when areaKey is supplied — the contentKey of the block whose area you are inserting into."),
-  settingsTypeKey: z.string().uuid().optional().describe("Optional element type ID for the new block's settings"),
+  areaKey: z.guid().optional().describe("Optional area key. If supplied, the new block is inserted as a nested item inside that area; otherwise it goes into the top-level row layout."),
+  parentContentKey: z.guid().optional().describe("Required when areaKey is supplied — the contentKey of the block whose area you are inserting into."),
+  settingsTypeKey: z.guid().optional().describe("Optional element type ID for the new block's settings"),
   settingsValues: z.array(valueSchema).optional().describe("Required when settingsTypeKey is supplied — the initial settings property values"),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),

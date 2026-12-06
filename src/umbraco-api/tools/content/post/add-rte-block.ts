@@ -12,7 +12,7 @@ import { validationResultSchema } from "../../helpers/validate-document.js";
 
 const positionSchema = z.object({
   mode: z.enum(["append", "prepend", "before", "after"]).describe("Where to place the new block in the rich text markup, relative to existing umb-rte-block tags"),
-  anchorContentKey: z.string().uuid().optional().describe("Required for 'before' or 'after' — the contentKey of an existing block in the same rich text"),
+  anchorContentKey: z.guid().optional().describe("Required for 'before' or 'after' — the contentKey of an existing block in the same rich text"),
 }).optional();
 
 const valueSchema = z.object({
@@ -21,12 +21,12 @@ const valueSchema = z.object({
 });
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page containing the rich text property"),
+  id: z.guid().describe("The ID of the page containing the rich text property"),
   propertyAlias: z.string().describe("The document property alias holding the rich text (e.g. 'bodyText'). Use inspect-blocks first to find this."),
-  contentTypeKey: z.string().uuid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
+  contentTypeKey: z.guid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
   values: z.array(valueSchema).min(1).describe("Initial values for the new block's content properties (at least one required)"),
   position: positionSchema.describe("Where to insert the new block tag in the markup. Defaults to 'append' (after the last block, or at the end of the markup)."),
-  settingsTypeKey: z.string().uuid().optional().describe("Optional element type ID for the new block's settings"),
+  settingsTypeKey: z.guid().optional().describe("Optional element type ID for the new block's settings"),
   settingsValues: z.array(valueSchema).optional().describe("Required when settingsTypeKey is supplied — the initial settings property values"),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),

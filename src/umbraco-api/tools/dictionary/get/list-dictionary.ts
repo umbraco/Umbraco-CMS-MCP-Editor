@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { buildChainedCursor } from "../../helpers/tree-walker.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("UUID of the parent dictionary item, or omit to list root-level entries"),
+  parentId: z.guid().optional().describe("UUID of the parent dictionary item, or omit to list root-level entries"),
   take: z.number().optional().default(50).describe("Number of results to return (default 50)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination"),
 };

@@ -6,10 +6,10 @@ import { validateDocumentState, validationResultSchema } from "../../helpers/val
 import { resolveUserName } from "../../helpers/resolve-user-names.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The page ID to rollback"),
-  // versionId uses z.guid() (permissive 8-4-4-4-12 hex) rather than z.uuid() because
-  // Umbraco emits sequential version IDs like 000005e3-0000-0000-0000-000000000000
-  // which don't satisfy RFC 4122's version/variant nibble checks.
+  // Umbraco keys use z.guid() (permissive 8-4-4-4-12 hex), never z.string().uuid():
+  // Umbraco emits keys such as sequential version IDs (000005e3-0000-0000-0000-000000000000)
+  // that don't satisfy RFC 4122's version/variant nibble checks.
+  id: z.guid().describe("The page ID to rollback"),
   versionId: z.guid().describe("The version ID to rollback to (from list-versions)"),
   culture: z.string().optional().describe("Optional culture code for variant-specific rollback (e.g. 'en-US')"),
 };

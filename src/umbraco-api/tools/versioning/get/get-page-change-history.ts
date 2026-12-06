@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { resolveUserNames } from "../../helpers/resolve-user-names.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to get change history for"),
+  id: z.guid().describe("The ID of the page to get change history for"),
   skip: z.number().int().min(0).optional().default(0).describe("Number of entries to skip (for pagination)"),
   take: z.number().int().min(1).max(100).optional().default(20).describe("Number of entries to return"),
 };

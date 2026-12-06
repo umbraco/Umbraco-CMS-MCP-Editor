@@ -6,7 +6,7 @@ import { chainedTools, itemName } from "../helpers.js";
 
 const inputSchema = {
   type: z.enum(["content", "media"]).describe("Which recycle bin to list: content (pages) or media."),
-  parentId: z.string().uuid().optional().describe("When omitted, lists the bin root. When given, lists the children of that trashed folder — the recycle bin is a tree and this drills into nested trashed content."),
+  parentId: z.guid().optional().describe("When omitted, lists the bin root. When given, lists the children of that trashed folder — the recycle bin is a tree and this drills into nested trashed content."),
   take: z.number().optional().default(20).describe("Number of results to return (default 20)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination"),
 };

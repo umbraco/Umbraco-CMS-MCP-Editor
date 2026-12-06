@@ -6,7 +6,7 @@ import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js"
 import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to copy a variant on"),
+  id: z.guid().describe("The ID of the page to copy a variant on"),
   sourceCulture: z.string().describe("The source language ISO code to copy content from (e.g. 'en-US')"),
   targetCulture: z.string().describe("The target language ISO code to copy content to (e.g. 'da-DK')"),
 };

@@ -11,8 +11,8 @@ import {
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the pages to move (max 10)"),
-  targetParentId: z.string().uuid().describe("The ID of the destination parent page to move the pages into"),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the pages to move (max 10)"),
+  targetParentId: z.guid().describe("The ID of the destination parent page to move the pages into"),
 };
 
 const outputSchema = z.object({

@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { isHostedRuntime } from "../../helpers/runtime.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the content page to read notification subscriptions for"),
+  id: z.guid().describe("UUID of the content page to read notification subscriptions for"),
 };
 
 const subscriptionSchema = z.object({

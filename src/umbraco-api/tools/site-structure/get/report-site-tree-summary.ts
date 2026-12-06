@@ -41,7 +41,7 @@ export function _resetBudgetOverridesForTests(): void {
 }
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("Scope to a subtree by parent page ID. Omit to start from root."),
+  parentId: z.guid().optional().describe("Scope to a subtree by parent page ID. Omit to start from root."),
   maxDepth: z.number().int().positive().max(10).optional().default(5).describe("How many levels deep to scan (default 5, max 10)"),
   includeUrls: z
     .boolean()

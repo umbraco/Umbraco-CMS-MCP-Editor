@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { buildPublishStatus, publishStatusVariantSchema } from "../../helpers/publish-status.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to check publish status for"),
+  id: z.guid().describe("The ID of the page to check publish status for"),
 };
 
 const outputSchema = z.object({

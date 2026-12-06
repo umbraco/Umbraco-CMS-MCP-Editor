@@ -5,7 +5,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { buildPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to rename"),
+  id: z.guid().describe("The ID of the page to rename"),
   name: z.string().min(1).describe("The new name for the page"),
   culture: z.string().optional().describe("Culture code for variant-aware document types (e.g. 'en-US'). Omit for invariant pages."),
 };

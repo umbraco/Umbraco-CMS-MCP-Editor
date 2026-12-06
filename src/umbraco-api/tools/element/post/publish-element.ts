@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the element to publish"),
+  id: z.guid().describe("The ID of the element to publish"),
 };
 
 const outputSchema = z.object({

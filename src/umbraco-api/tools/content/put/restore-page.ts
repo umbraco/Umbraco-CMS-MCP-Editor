@@ -4,8 +4,8 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to restore from the recycle bin"),
-  parentId: z.string().uuid().optional().describe("The parent page ID to restore under. If not provided, the page is restored to the content root."),
+  id: z.guid().describe("The ID of the page to restore from the recycle bin"),
+  parentId: z.guid().optional().describe("The parent page ID to restore under. If not provided, the page is restored to the content root."),
 };
 
 const outputSchema = z.object({

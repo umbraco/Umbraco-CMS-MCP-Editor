@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { isHostedRuntime } from "../../helpers/runtime.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the content page to update notification subscriptions for"),
+  id: z.guid().describe("UUID of the content page to update notification subscriptions for"),
   subscribedActionIds: z.array(z.string()).describe("Complete list of action IDs the current user should be subscribed to. Replaces existing subscriptions — pass an empty array to unsubscribe from all. Call get-content-notifications first to see available actionIds and preserve any you don't want to change."),
 };
 
