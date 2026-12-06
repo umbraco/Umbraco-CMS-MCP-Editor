@@ -20,6 +20,7 @@ import editPageTool from "./put/edit-page.js";
 import editBlockTool from "./put/edit-block.js";
 import transferBlockToLibraryTool from "./put/transfer-block-to-library.js";
 import disconnectBlockFromLibraryTool from "./put/disconnect-block-from-library.js";
+import moveBlockTool from "./put/move-block.js";
 import renamePageTool from "./put/rename-page.js";
 import restorePageTool from "./put/restore-page.js";
 import sortChildrenTool from "./put/sort-children.js";
@@ -33,7 +34,7 @@ const collection: ToolCollectionExport = {
     displayName: "Content",
     description: "Search, browse, and manage content pages",
   },
-  tools: () => [searchContentTool, getPageTool, listChildrenTool, listDocumentTypesTool, getDocumentTypeTool, inspectBlocksTool, reportPageReferencesTool, compareDraftToPublishedTool, listPageTemplatesTool, getPropertyValueTemplateTool, createPageTool, createAndPublishPageTool, duplicatePageTool, addBlocklistBlockTool, addBlockgridBlockTool, addRteBlockTool, addLibraryBlockTool, editPageTool, editBlockTool, transferBlockToLibraryTool, disconnectBlockFromLibraryTool, renamePageTool, sortChildrenTool, setPageTemplateTool, restorePageTool, deletePageTool, deleteBlockTool],
+  tools: () => [searchContentTool, getPageTool, listChildrenTool, listDocumentTypesTool, getDocumentTypeTool, inspectBlocksTool, reportPageReferencesTool, compareDraftToPublishedTool, listPageTemplatesTool, getPropertyValueTemplateTool, createPageTool, createAndPublishPageTool, duplicatePageTool, addBlocklistBlockTool, addBlockgridBlockTool, addRteBlockTool, addLibraryBlockTool, editPageTool, editBlockTool, moveBlockTool, transferBlockToLibraryTool, disconnectBlockFromLibraryTool, renamePageTool, sortChildrenTool, setPageTemplateTool, restorePageTool, deletePageTool, deleteBlockTool],
 };
 
 export default collection;

@@ -1,0 +1,42 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`move-block BlockList moves a block before another, reporting the new order with element type and label 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      {
+        "contentKey": "a1a1a1a1-0000-4000-8000-00000000000a",
+        "elementType": "_Audit block element",
+        "label": "Hero section",
+      },
+      {
+        "contentKey": "c3c3c3c3-0000-4000-8000-00000000000c",
+        "elementType": "_Audit block element",
+        "label": "Call to action",
+      },
+      {
+        "contentKey": "b2b2b2b2-0000-4000-8000-00000000000b",
+        "elementType": "_Audit block element",
+        "label": "Testimonials section",
+      },
+    ],
+    "contentKey": "c3c3c3c3-0000-4000-8000-00000000000c",
+    "id": "00000000-0000-0000-0000-000000000000",
+    "message": "Moved block before the given block on "_Test move-block BlockList page" (saved, not published)",
+    "moved": true,
+    "name": "_Test move-block BlockList page",
+    "parentContentKey": null,
+    "previewUrl": {
+      "requiresBackofficeAuth": true,
+      "url": "<preview-url>",
+    },
+    "propertyAlias": "blocks",
+    "validation": {
+      "errors": [],
+      "valid": true,
+    },
+  },
+}
+`;

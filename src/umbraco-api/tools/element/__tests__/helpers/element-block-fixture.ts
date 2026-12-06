@@ -37,6 +37,21 @@ export const SEEDED_NO_SETTINGS_CONTENT_VALUE = "_seeded element block value (no
 export const BLOCK_PROPERTY_ALIAS = "mainContent";
 /** The Textstring property alias inside the block's element type. */
 export const BLOCK_INNER_PROPERTY_ALIAS = "title";
+/** The BlockGrid / RTE-with-blocks property aliases added by `withGridAndRte`. */
+export const GRID_PROPERTY_ALIAS = "pageGrid";
+export const RTE_PROPERTY_ALIAS = "body";
+
+export interface ElementBlockFixtureOptions {
+  /**
+   * Also give the Library element type a BlockGrid (`pageGrid`) and an
+   * RTE-with-blocks (`body`) property, both backed by the block element type,
+   * and seed them with whatever `seed` returns. Off by default, so the existing
+   * tests keep their single-property element type.
+   */
+  withGridAndRte?: {
+    seed(blockElementTypeId: string): { grid: unknown; rte: unknown };
+  };
+}
 
 export interface ElementBlockFixture {
   /** The Library element containing the seeded block */
@@ -53,6 +68,10 @@ export interface ElementBlockFixture {
   seededBlockNoSettingsKey: string;
   /** The element type used for the block's content (and settings) */
   blockElementTypeId: string;
+  /** Present only with `withGridAndRte`. */
+  gridPropertyAlias?: string;
+  /** Present only with `withGridAndRte`. */
+  rtePropertyAlias?: string;
   cleanup(): Promise<void>;
 }
 
@@ -138,7 +157,10 @@ function seededBlockListValue(blockElementTypeId: string) {
  * tools under test have nothing to operate on otherwise, and per the repo's
  * testing rules a missing fixture is a failure, not a skip.
  */
-export async function createElementBlockFixture(name: string): Promise<ElementBlockFixture> {
+export async function createElementBlockFixture(
+  name: string,
+  options: ElementBlockFixtureOptions = {},
+): Promise<ElementBlockFixture> {
   const suffix = randomUUID().replace(/-/g, "").slice(0, 10);
 
   // 1 — Textstring data type for the block's inner property. Found, not created,
@@ -151,6 +173,8 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
 
   let blockElementTypeId: string | undefined;
   let blockListDataTypeId: string | undefined;
+  let blockGridDataTypeId: string | undefined;
+  let rteDataTypeId: string | undefined;
   let libraryElementTypeId: string | undefined;
   let elementId: string | undefined;
 
@@ -158,6 +182,8 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
     if (elementId) await ElementTestHelper.cleanup(elementId);
     if (libraryElementTypeId) await callQuiet("delete-document-type", { id: libraryElementTypeId });
     if (blockListDataTypeId) await callQuiet("delete-data-type", { id: blockListDataTypeId });
+    if (blockGridDataTypeId) await callQuiet("delete-data-type", { id: blockGridDataTypeId });
+    if (rteDataTypeId) await callQuiet("delete-data-type", { id: rteDataTypeId });
     if (blockElementTypeId) await callQuiet("delete-document-type", { id: blockElementTypeId });
   };
 
@@ -195,6 +221,46 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
     blockListDataTypeId = blockListDataType?.id;
     if (!blockListDataTypeId) throw new Error("create-data-type returned no id for the BlockList data type");
 
+    // 3b — Optional BlockGrid and RTE (Tiptap + blocks) data types, same element type.
+    const extraProperties: Array<Record<string, unknown>> = [];
+    if (options.withGridAndRte) {
+      const grid = await call("create-data-type", {
+        name: `_Test Element BlockGrid ${suffix}`,
+        editorAlias: "Umbraco.BlockGrid",
+        editorUiAlias: "Umb.PropertyEditorUi.BlockGrid",
+        values: [
+          { alias: "gridColumns", value: 12 },
+          { alias: "blocks", value: [{
+            contentElementTypeKey: blockElementTypeId,
+            allowAtRoot: true,
+            allowInAreas: true,
+            columnSpanOptions: [{ columnSpan: 12 }],
+            rowMinSpan: 1,
+            rowMaxSpan: 1,
+          }] },
+        ],
+      });
+      blockGridDataTypeId = grid?.id;
+      if (!blockGridDataTypeId) throw new Error("create-data-type returned no id for the BlockGrid data type");
+
+      const rte = await call("create-data-type", {
+        name: `_Test Element RTE ${suffix}`,
+        editorAlias: "Umbraco.RichText",
+        editorUiAlias: "Umb.PropertyEditorUi.Tiptap",
+        values: [
+          { alias: "extensions", value: ["Umb.Tiptap.RichTextEssentials", "Umb.Tiptap.Block"] },
+          { alias: "blocks", value: [{ contentElementTypeKey: blockElementTypeId }] },
+        ],
+      });
+      rteDataTypeId = rte?.id;
+      if (!rteDataTypeId) throw new Error("create-data-type returned no id for the RTE data type");
+
+      extraProperties.push(
+        { name: "Page grid", alias: GRID_PROPERTY_ALIAS, dataTypeId: blockGridDataTypeId, group: "Content" },
+        { name: "Body", alias: RTE_PROPERTY_ALIAS, dataTypeId: rteDataTypeId, group: "Content" },
+      );
+    }
+
     // 4 — Library element type exposing the BlockList property.
     const libraryElementType = await call("create-element-type", {
       name: `_Test Library Block Host ${suffix}`,
@@ -204,12 +270,14 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
       allowedInLibrary: true,
       properties: [
         { name: "Main content", alias: BLOCK_PROPERTY_ALIAS, dataTypeId: blockListDataTypeId, group: "Content" },
+        ...extraProperties,
       ],
     });
     libraryElementTypeId = libraryElementType?.id;
     if (!libraryElementTypeId) throw new Error("create-element-type returned no id for the Library element type");
 
-    // 5 — The element itself, seeded with one block.
+    // 5 — The element itself, seeded with its blocks.
+    const extraSeed = options.withGridAndRte?.seed(blockElementTypeId);
     const element = await call("create-element", {
       documentTypeId: libraryElementTypeId,
       name,
@@ -220,6 +288,12 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
           alias: BLOCK_PROPERTY_ALIAS,
           value: seededBlockListValue(blockElementTypeId),
         },
+        ...(extraSeed
+          ? [
+            { culture: null, segment: null, alias: GRID_PROPERTY_ALIAS, value: extraSeed.grid },
+            { culture: null, segment: null, alias: RTE_PROPERTY_ALIAS, value: extraSeed.rte },
+          ]
+          : []),
       ],
     });
     elementId = element?.id ?? (await ElementTestHelper.findByName(name))?.id;
@@ -237,6 +311,7 @@ export async function createElementBlockFixture(name: string): Promise<ElementBl
     seededSettingsKey: SEEDED_SETTINGS_KEY,
     seededBlockNoSettingsKey: SEEDED_BLOCK_NO_SETTINGS_KEY,
     blockElementTypeId,
+    ...(options.withGridAndRte ? { gridPropertyAlias: GRID_PROPERTY_ALIAS, rtePropertyAlias: RTE_PROPERTY_ALIAS } : {}),
     cleanup,
   };
 }
