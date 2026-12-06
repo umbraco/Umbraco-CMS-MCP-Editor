@@ -52,9 +52,15 @@ interface BlockDataContainer {
  * property, so a settings key or a nested block's key resolves too — not just
  * top-level content blocks.
  *
- * Returns the error result unchanged when it isn't this specific shape (no
- * `availableBlocks` array in its ProblemDetails) — e.g. "Property not found",
- * which is left as-is per the issue's scope.
+ * `move-document-block` reports the valid keys as a bare string list
+ * instead — `availableContentKeys` (unknown block) or
+ * `blocksInSameContainer` (unknown relative block, or one in another BlockGrid
+ * area). When `availableBlocks` is absent, that list is turned into
+ * `availableBlocks` (`{ key, contentTypeKey }`) the same way; the original
+ * field is kept as-is.
+ *
+ * Returns the error result unchanged when it isn't one of these shapes — e.g.
+ * "Property not found", which is left as-is per the issue's scope.
  */
 export function enrichBlockNotFoundError(
   errorResult: ReturnType<typeof createToolResultError>,
@@ -62,8 +68,10 @@ export function enrichBlockNotFoundError(
   options: { propertyAlias?: string; note?: string } = {},
 ): ReturnType<typeof createToolResultError> {
   const problem = extractInnerProblemDetails(errorResult as Record<string, unknown>);
-  const availableBlocks = problem.availableBlocks;
-  if (!Array.isArray(availableBlocks)) return errorResult;
+  const availableBlocks = Array.isArray(problem.availableBlocks)
+    ? problem.availableBlocks
+    : bareKeyList(problem.availableContentKeys ?? problem.blocksInSameContainer)?.map((key) => ({ key }));
+  if (!availableBlocks) return errorResult;
 
   const { propertyAlias, note } = options;
   const filtered = propertyAlias ? values.filter((v) => v.alias === propertyAlias) : values;
@@ -91,6 +99,10 @@ export function enrichBlockNotFoundError(
       : {}),
     ...(note ? { note } : {}),
   });
+}
+
+function bareKeyList(value: unknown): string[] | undefined {
+  return Array.isArray(value) && value.every((k) => typeof k === "string") ? value : undefined;
 }
 
 /**

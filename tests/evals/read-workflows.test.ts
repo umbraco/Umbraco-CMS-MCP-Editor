@@ -25,6 +25,7 @@ const allTools = [
   "edit-page",
   "rename-page",
   "edit-block",
+  "move-block",
   "add-blocklist-block",
   "add-blockgrid-block",
   "add-rte-block",

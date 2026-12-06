@@ -84,6 +84,25 @@ describe("enrichBlockNotFoundError", () => {
     ]);
   });
 
+  it.each(["availableContentKeys", "blocksInSameContainer"])(
+    "builds availableBlocks from a move tool's bare %s key list, keeping the original field",
+    (field) => {
+      const errorResult = createToolResultError({
+        type: "Error",
+        title: "Block not found",
+        status: 400,
+        [field]: [CONTENT_KEY, "unknown-key"],
+      });
+      const result = enrichBlockNotFoundError(errorResult, values, { propertyAlias: "mainContent" });
+      const problem = JSON.parse(result.content[0].text as string);
+      expect(problem.availableBlocks).toEqual([
+        { key: CONTENT_KEY, contentTypeKey: ELEMENT_TYPE_KEY },
+        { key: "unknown-key", contentTypeKey: null },
+      ]);
+      expect(problem[field]).toEqual([CONTENT_KEY, "unknown-key"]);
+    },
+  );
+
   it("resolves a settings entry's contentTypeKey from settingsData", () => {
     const withSettings = [{
       alias: "mainContent",
