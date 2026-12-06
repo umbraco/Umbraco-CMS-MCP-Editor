@@ -1,7 +1,7 @@
 import { chainCms, extractInnerProblemDetails } from "../../cms-chain.js";
 import { createToolResult, createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { fetchPreviewUrl } from "./preview-url.js";
-import { validateDocumentState } from "./validate-document.js";
+import { validateDocumentState, describeValidationOutcome } from "./validate-document.js";
 
 export type BlockValue = { alias: string; value: unknown };
 
@@ -106,9 +106,7 @@ export function toPlacement(position: Position): { position: Position["mode"]; c
  */
 export async function buildBlockWriteResult(id: string, pageName: string, contentKey: string, baseMessage: string) {
   const validation = await validateDocumentState(id);
-  const message = validation.valid
-    ? baseMessage
-    : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
+  const message = describeValidationOutcome(baseMessage, validation);
 
   return createToolResult({
     message,

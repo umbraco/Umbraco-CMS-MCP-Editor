@@ -14,9 +14,14 @@
  * parses the resulting RFC 7807 ValidationProblemDetails back into a structured,
  * LLM-readable shape.
  *
- * Returns `{ valid: true, errors: [] }` on success or when validation cannot be
- * reached — never throws. Callers attach the result to their tool output so the
- * agent can react in the same turn instead of trusting a successful save.
+ * Returns `{ valid: true, errors: [] }` on success, `{ valid: false, errors }`
+ * on a real validation failure, or `{ valid: true, available: false, errors: [] }`
+ * when validation couldn't be run at all (a 401/403 on the validation call
+ * itself) — never throws. Callers attach the result to their tool output, and
+ * should compose their response message with `describeValidationOutcome`
+ * below rather than branching on `valid` alone, so the agent reacts to the
+ * right one of those three outcomes in the same turn instead of trusting a
+ * successful save.
  */
 
 import { z } from "zod";
@@ -123,6 +128,32 @@ export async function validateDocumentState(
   }
 
   return { valid: false, errors: parseValidationErrors(result.errorResult, values) };
+}
+
+/** Appended to a tool's base success message when validation couldn't be run at all. */
+export const VALIDATION_UNAVAILABLE_NOTE =
+  "validation could not be run (insufficient permission or an auth problem) — publishability is unconfirmed";
+
+/**
+ * Compose a tool's response message from a validation outcome and its own
+ * base success message (e.g. "Updated 2 field(s) on \"X\" (saved, not published)").
+ *
+ * Checks `available` before `valid`: callers that branch on `valid` alone
+ * would report a 401/403 "we couldn't check" outcome as an indistinguishable
+ * pass, since `validateDocumentState` reports `valid: true` as a
+ * non-committal default in that case. Use this for the common
+ * "— but N validation error(s)..." phrasing; a tool with its own distinct
+ * invalid-case wording (e.g. rollback-page) should still check
+ * `validation.available === false` first and fall back to its own phrasing
+ * otherwise.
+ */
+export function describeValidationOutcome(baseMessage: string, validation: ValidationResult): string {
+  if (validation.available === false) {
+    return `${baseMessage} — ${VALIDATION_UNAVAILABLE_NOTE}`;
+  }
+  return validation.valid
+    ? baseMessage
+    : `${baseMessage} — but ${validation.errors.length} validation error(s) must be resolved before this page can be published`;
 }
 
 /**
