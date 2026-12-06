@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the member group to delete"),
+  id: z.guid().describe("The ID of the member group to delete"),
 };
 
 const outputSchema = z.object({

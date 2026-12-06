@@ -5,7 +5,7 @@ import { checkSensitiveDataAccess } from "../sensitive-data-access.js";
 import { memberTypeToString } from "../../member-reporting/get/member-type-helper.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the member to retrieve"),
+  id: z.guid().describe("The ID of the member to retrieve"),
 };
 
 const outputSchema = z.object({

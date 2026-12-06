@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the media item to restore from the recycle bin"),
+  id: z.guid().describe("The ID of the media item to restore from the recycle bin"),
 };
 
 const outputSchema = z.object({

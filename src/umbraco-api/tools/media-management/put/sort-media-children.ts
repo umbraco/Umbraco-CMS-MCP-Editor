@@ -3,9 +3,9 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("The parent media folder ID. Omit to reorder at the media root."),
+  parentId: z.guid().optional().describe("The parent media folder ID. Omit to reorder at the media root."),
   sorting: z.array(z.object({
-    id: z.string().uuid().describe("ID of a child media item"),
+    id: z.guid().describe("ID of a child media item"),
     sortOrder: z.number().int().describe("Zero-based sort order"),
   })).min(1).describe("The child media items with their new sort orders."),
 };

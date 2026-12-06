@@ -17,8 +17,8 @@ import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js"
 import { validateDocumentState, validationResultSchema, type ValidationResult } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the pages to update (max 10)"),
-  contentTypeKey: z.string().uuid().describe("The block element type key to target. Use inspect-blocks to find this."),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the pages to update (max 10)"),
+  contentTypeKey: z.guid().describe("The block element type key to target. Use inspect-blocks to find this."),
   propertyAlias: z.string().describe("The document property alias containing the blocks (e.g. 'contentRows'). Use inspect-blocks to find this."),
   values: z.array(z.object({
     alias: blockPropertyAliasSchema.describe("The property alias within the block"),

@@ -9,7 +9,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { fetchPublishedUrls, publishedUrlsSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to unpublish"),
+  id: z.guid().describe("The ID of the page to unpublish"),
 };
 
 const outputSchema = z.object({

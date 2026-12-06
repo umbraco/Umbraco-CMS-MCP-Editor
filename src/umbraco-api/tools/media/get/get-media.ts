@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { resolveMediaTypeAlias } from "../helpers/resolve-media-type.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the media item to retrieve"),
+  id: z.guid().describe("UUID of the media item to retrieve"),
 };
 
 const outputSchema = z.object({

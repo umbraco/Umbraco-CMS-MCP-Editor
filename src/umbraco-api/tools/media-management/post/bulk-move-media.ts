@@ -9,8 +9,8 @@ import {
 } from "../../helpers/bulk-handler.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the media items or folders to move (max 10)"),
-  targetParentId: z.string().uuid().describe("The ID of the destination folder"),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the media items or folders to move (max 10)"),
+  targetParentId: z.guid().describe("The ID of the destination folder"),
 };
 
 const outputSchema = z.object({

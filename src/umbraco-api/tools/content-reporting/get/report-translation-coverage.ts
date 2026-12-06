@@ -4,7 +4,7 @@ import { walkContentTree } from "../../helpers/tree-walker.js";
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
+  parentId: z.guid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
   take: z.number().optional().default(50).describe("Number of results to return after filtering (default 50)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination (default 0)"),
 };

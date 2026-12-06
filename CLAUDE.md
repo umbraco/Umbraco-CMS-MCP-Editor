@@ -218,12 +218,13 @@ so the guard checks against the package major, not a generated constant.
 
 ### Schema validation: `uuid()` vs `guid()`
 
-Umbraco emits GUIDs that are **not** RFC 4122 compliant — e.g. sequential version IDs like `000005e3-0000-0000-0000-000000000000`, whose version/variant nibbles fail Zod's `uuid()` check. Rule of thumb:
+Umbraco emits GUIDs that are **not** RFC 4122 compliant — e.g. sequential version IDs like `000005e3-0000-0000-0000-000000000000`, or keys like `42d9a83d-5d30-5407-d6d2-be57b1161476`, whose version/variant nibbles fail Zod's `uuid()` check. Those keys flow back in as tool **inputs** (an `id` copied from a prior list/get result), so a strict `uuid()` check there wrongly rejects legitimate Umbraco data before it ever reaches Umbraco:
 
-- **Input schemas** (what the LLM sends) → `z.string().uuid()` for strict validation.
-- **Output schemas / values Umbraco returns** (version IDs especially) → `z.guid()`, which accepts any `8-4-4-4-12` hex string.
+- **Any input field holding an Umbraco key or identifier** (page/media/member/element keys, type keys, block `contentKey`s, version IDs, parent IDs, arrays of IDs) → `z.guid()`, which accepts any `8-4-4-4-12` hex string and still rejects malformed values.
+- **`z.string().uuid()`** → only for an input that genuinely must be an RFC 4122 UUID and never comes from Umbraco. No tool currently has one.
+- **Output schemas** echo these same keys back as plain `z.string()` — untyped, so they never reject anything regardless of RFC compliance. There's no input-style bug to fix on the output side; `z.guid()` isn't applied there today, and `entity-key-schemas.test.ts` doesn't require it to be.
 
-Getting this wrong causes tools to pass integration tests but fail on the wire with `-32602`. See `src/umbraco-api/tools/versioning/post/rollback-page.ts` for the canonical example (`versionId` uses `guid()`, the page `id` uses `uuid()`).
+Getting this wrong on an input field causes tools to pass integration tests (which use Umbraco-generated or RFC-shaped test IDs) but reject legitimate keys on the wire with `-32602` (#360). `src/__tests__/entity-key-schemas.test.ts` walks every tool's input and output schema and fails if a field *already typed* `guid()`/`uuid()` would reject a non-RFC Umbraco key. See `src/umbraco-api/tools/versioning/post/rollback-page.ts` for the canonical example (its input `id` and `versionId` both use `guid()`).
 
 ## Shared Helpers
 

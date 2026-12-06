@@ -7,9 +7,9 @@ const inputSchema = {
   username: z.string().describe("The username for the new member"),
   name: z.string().describe("The display name for the new member"),
   password: z.string().describe("The initial password for the new member"),
-  memberTypeId: z.string().uuid().describe("The ID of the member type. Call list-member-types first to find a valid ID."),
+  memberTypeId: z.guid().describe("The ID of the member type. Call list-member-types first to find a valid ID."),
   isApproved: z.boolean().optional().default(true).describe("Whether the member account is approved immediately (default true)"),
-  groups: z.array(z.string().uuid()).optional().describe("Member group IDs to assign. Use list-member-groups to find group IDs."),
+  groups: z.array(z.guid()).optional().describe("Member group IDs to assign. Use list-member-groups to find group IDs."),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),
     value: z.any().describe("The property value"),

@@ -3,8 +3,8 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the dictionary item to move"),
-  targetParentId: z.string().uuid().optional().describe("UUID of the destination parent dictionary item, or omit to move to the root"),
+  id: z.guid().describe("UUID of the dictionary item to move"),
+  targetParentId: z.guid().optional().describe("UUID of the destination parent dictionary item, or omit to move to the root"),
 };
 
 const outputSchema = z.object({

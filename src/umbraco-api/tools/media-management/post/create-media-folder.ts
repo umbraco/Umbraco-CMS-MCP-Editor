@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
   name: z.string().describe("Name of the new folder"),
-  parentId: z.string().uuid().optional().describe("ID of the parent folder (omit to create at the root)"),
+  parentId: z.guid().optional().describe("ID of the parent folder (omit to create at the root)"),
 };
 
 const outputSchema = z.object({

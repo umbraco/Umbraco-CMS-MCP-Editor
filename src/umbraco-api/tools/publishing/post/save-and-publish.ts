@@ -5,7 +5,7 @@ import { fetchPublishedUrls, publishedUrlsSchema } from "../../helpers/preview-u
 import { verifyDocumentPublished } from "../../helpers/verify-published.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to save and publish"),
+  id: z.guid().describe("The ID of the page to save and publish"),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),
     value: z.any().describe("The new property value"),

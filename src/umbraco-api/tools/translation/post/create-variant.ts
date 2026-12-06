@@ -6,7 +6,7 @@ import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js"
 import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to add a language variant to"),
+  id: z.guid().describe("The ID of the page to add a language variant to"),
   culture: z.string().describe("The target language ISO code (e.g. 'da-DK', 'fr-FR'). Call list-languages to find available cultures."),
   values: z.array(z.object({
     alias: z.string().describe("The property alias"),

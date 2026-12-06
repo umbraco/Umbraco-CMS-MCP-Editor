@@ -4,7 +4,7 @@ import { extractInnerProblemDetails } from "../../../cms-chain.js";
 import { resolveDocumentTypeProperties } from "../helpers/resolve-document-type-properties.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the document type to retrieve"),
+  id: z.guid().describe("UUID of the document type to retrieve"),
 };
 
 const outputSchema = z.object({

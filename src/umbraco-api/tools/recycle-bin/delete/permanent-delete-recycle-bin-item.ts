@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { chainedTools, itemName, probeSubtree, formatNamePreview, SUBTREE_PROBE_LIMIT } from "../helpers.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("ID of the trashed item to permanently delete."),
+  id: z.guid().describe("ID of the trashed item to permanently delete."),
   type: z.enum(["content", "media"]).describe("Which recycle bin the item is in."),
 };
 

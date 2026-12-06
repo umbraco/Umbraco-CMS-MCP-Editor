@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the content page to read public access settings for"),
+  id: z.guid().describe("The ID of the content page to read public access settings for"),
 };
 
 const outputSchema = z.object({
