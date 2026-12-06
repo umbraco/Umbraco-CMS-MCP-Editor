@@ -66,9 +66,9 @@ export function blockLabel(block: InspectedBlock | undefined): string | null {
  * Describe the chained tool's `blockOrder` (bare contentKeys) using each
  * block's element type name and a short label, read from the entity's
  * already-fetched property value — moving a block doesn't change its data,
- * only the layout/markup. Element type names are looked up once per distinct
- * type; a failed lookup falls back to the type's ID rather than failing a move
- * that has already been saved.
+ * only the layout/markup. Element type names come from one batch lookup over
+ * the distinct types; a type with no name (or a failed lookup) falls back to
+ * its ID rather than failing a move that has already been saved.
  */
 export async function describeBlockOrder(
   values: ReadonlyArray<VariantValue>,
@@ -92,14 +92,17 @@ export async function describeBlockOrder(
   const typeKeys = [...new Set(blockOrder
     .map((k) => byKey.get(k)?.contentTypeKey)
     .filter((t): t is string => typeof t === "string" && t.length > 0))];
-  const typeNames = new Map(await Promise.all(typeKeys.map(async (id) => {
-    const result = await chainCms("get-document-type-by-id", { id });
-    if (!result.ok) {
-      console.warn(`describeBlockOrder: get-document-type-by-id failed for type ${id} — showing raw ID instead of name: ${describeChainError(result.errorResult)}`);
-      return [id, id] as const;
+  const typeNames = new Map<string, string>();
+  if (typeKeys.length > 0) {
+    const result = await chainCms("get-document-types-by-id-array", { id: typeKeys });
+    if (result.ok) {
+      for (const item of result.data.items ?? []) {
+        if (item.name) typeNames.set(item.id, item.name);
+      }
+    } else {
+      console.warn(`describeBlockOrder: get-document-types-by-id-array failed — showing raw type IDs instead of names: ${describeChainError(result.errorResult)}`);
     }
-    return [id, result.data.name || id] as const;
-  })));
+  }
 
   return blockOrder.map((contentKey) => {
     const block = byKey.get(contentKey);
@@ -109,7 +112,7 @@ export async function describeBlockOrder(
     }
     return {
       contentKey,
-      elementType: (typeKey && typeNames.get(typeKey)) || "Unknown",
+      elementType: typeKey ? (typeNames.get(typeKey) ?? typeKey) : "Unknown",
       label: blockLabel(block),
     };
   });

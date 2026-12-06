@@ -80,6 +80,7 @@ export const CHAINED_DEPS: Record<string, readonly string[]> = {
   "list-versions": ["get-document-by-id", "get-document-version"],
   "move-block": ["get-document-by-id", "move-document-block"],
   "move-dictionary": ["get-dictionary", "move-dictionary-item"],
+  "move-element-block": ["get-element-by-id", "move-element-block"],
   "move-media": ["get-media-by-id", "move-media"],
   "permanent-delete-recycle-bin-item": ["get-document-by-id", "get-media-by-id"],
   "publish-page": ["get-document-by-id", "get-document-publish-with-descendants-result", "publish-document", "publish-document-with-descendants"],
