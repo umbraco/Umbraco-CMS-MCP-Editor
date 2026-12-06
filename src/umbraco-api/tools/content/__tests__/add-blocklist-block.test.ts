@@ -15,6 +15,7 @@ import { ContentBuilder } from "./helpers/content-builder.js";
 import { createBlockSnapshotResult } from "./helpers/block-snapshot.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { initContentTestState } from "./setup.js";
+import { createPresetFixture, SLIDER_PRESET, type PresetFixture } from "./helpers/preset-fixture.js";
 
 async function getBlockListLayout(pageId: string, propertyAlias: string): Promise<Array<{ contentKey: string; settingsKey?: string }>> {
   const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
@@ -316,4 +317,73 @@ describe("add-blocklist-block", () => {
       await ContentTestHelper.cleanupById(freshPageId);
     }
   }, 60000);
+
+  describe("property value presets (#303)", () => {
+    let presets: PresetFixture | null = null;
+
+    beforeAll(async () => {
+      presets = await createPresetFixture();
+    }, 120000);
+
+    afterAll(async () => {
+      if (presets) await presets.cleanup();
+    }, 60000);
+
+    async function addBlock(pageId: string, values: Array<{ alias: string; value: unknown }>) {
+      const p = presets!;
+      const result = await callTool(addBlocklistBlockTool,
+        {
+          id: pageId,
+          propertyAlias: p.blocksAlias,
+          contentTypeKey: p.elementTypeId,
+          values,
+          position: undefined,
+          settingsTypeKey: undefined,
+          settingsValues: undefined,
+          culture: undefined,
+          segment: undefined,
+        },
+        extra,
+      );
+      expect(result.isError).toBeFalsy();
+      return (getStructuredContent(result) as any).contentKey as string;
+    }
+
+    async function blockValues(pageId: string, contentKey: string): Promise<Record<string, unknown>> {
+      const p = presets!;
+      const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
+      const doc = extractChainedResult(docResult);
+      const value = (doc.values ?? []).find((v: any) => v.alias === p.blocksAlias)?.value;
+      const block = (value?.contentData ?? []).find((c: any) => c.key === contentKey);
+      expect(block).toBeDefined();
+      return Object.fromEntries((block.values ?? []).map((v: any) => [v.alias, v.value]));
+    }
+
+    it("applies the Slider and True/False presets to properties left out of values", async () => {
+      const p = presets!;
+      const pageId = await p.createPage("_Test add-blocklist-block presets omitted");
+
+      const contentKey = await addBlock(pageId, [{ alias: p.titleAlias, value: "_preset block" }]);
+
+      const values = await blockValues(pageId, contentKey);
+      expect(values[p.titleAlias]).toBe("_preset block");
+      expect(values[p.sliderAlias]).toEqual(SLIDER_PRESET);
+      expect(values[p.toggleAlias]).toBe(true);
+    }, 60000);
+
+    it("leaves explicitly supplied values untouched, including 0 and false", async () => {
+      const p = presets!;
+      const pageId = await p.createPage("_Test add-blocklist-block presets explicit");
+
+      const contentKey = await addBlock(pageId, [
+        { alias: p.titleAlias, value: "_explicit block" },
+        { alias: p.sliderAlias, value: { from: 0, to: 0 } },
+        { alias: p.toggleAlias, value: false },
+      ]);
+
+      const values = await blockValues(pageId, contentKey);
+      expect(values[p.sliderAlias]).toEqual({ from: 0, to: 0 });
+      expect(values[p.toggleAlias]).toBe(false);
+    }, 60000);
+  });
 });
