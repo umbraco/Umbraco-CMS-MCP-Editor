@@ -43,7 +43,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "add-rte-block",
-  description: "Add a new block inside a Rich Text property on a page. Inserts the umb-rte-block tag in the markup at the chosen position and adds the matching content/settings entries. Use inspect-blocks first to find the propertyAlias and a sample contentTypeKey. For non-string property values inside the block (media pickers, content pickers, image cropper, slider, color, date, etc.) call get-property-value-template with the editor alias first to see the expected JSON shape. For BlockList use add-blocklist-block; for BlockGrid use add-blockgrid-block. Changes are saved as a draft, NOT published.",
+  description: "Add a new block inside a Rich Text property on a page. Inserts the umb-rte-block tag in the markup at the chosen position and adds the matching content/settings entries. Use inspect-blocks first to find the propertyAlias and a sample contentTypeKey. For non-string property values inside the block (media pickers, content pickers, image cropper, slider, color, date, etc.) call get-property-value-template with the editor alias first to see the expected JSON shape. For BlockList use add-blocklist-block; for BlockGrid use add-blockgrid-block. Changes are saved as a draft, NOT published. Properties you leave out get the default their data type configures, as in the backoffice (Slider initial value, True/False default, Integer/Decimal min, Markdown default text); a value you pass, including 0 or false, is kept as-is.",
   inputSchema,
   outputSchema,
   slices: ["create"],
@@ -79,7 +79,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const cultureValue = culture ?? null;
     const segmentValue = segment ?? null;
 
-    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue);
+    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
     if (!blockProperties.ok) return blockProperties.errorResult;
 
     const createResult = await chainCms("create-document-block", {
