@@ -328,6 +328,10 @@ describe("move-block", () => {
       expect(data.moved).toBe(true);
       expect(orderOf(result)).toEqual([KEY_A, KEY_B]);
       expect(data.areaKey).toBe(GRID_AREA_KEY);
+
+      const value = await getPropValue(gridPageId, gridFixture!.propertyAlias);
+      const parent = value.layout["Umbraco.BlockGrid"].find((e: any) => e.contentKey === GRID_PARENT_KEY);
+      expect(parent.areas[0].items.map((i: any) => i.contentKey)).toEqual([KEY_A, KEY_B]);
     }, 60000);
 
     it("moves a root-level block last among the root blocks, leaving the area alone", async () => {
