@@ -1,0 +1,124 @@
+/**
+ * Shared pieces of `move-block` (documents) and `move-element-block` (Library
+ * elements). The block reordering itself lives in the chained CMS tools
+ * (`move-document-block` / `move-element-block`); this only maps the editor
+ * tools' flat input onto their `target` union and turns the returned key order
+ * into something an editor can read back.
+ */
+
+import { z } from "zod";
+import type { MoveDocumentBlockInput } from "@umbraco-cms/mcp-dev/tool-types";
+import { chainCms } from "../../cms-chain.js";
+import {
+  extractBlocks,
+  isBlockListOrGridValue,
+  isRteWithBlocks,
+  type InspectedBlock,
+  type WalkableValue,
+} from "./block-inspector.js";
+import { describeChainError } from "./preview-url.js";
+
+export const movePositionSchema = z.enum(["first", "last", "before", "after"]);
+export type MovePosition = z.infer<typeof movePositionSchema>;
+
+/** One block in the container's new order. */
+export const movedBlockOrderSchema = z.array(z.object({
+  contentKey: z.string(),
+  elementType: z.string().describe(
+    "The block's element type name; its element type ID when the name lookup fails; or \"Unknown\" when the block's own type can't be determined (it wasn't found in the property's block data)",
+  ),
+  label: z.string().nullable().describe("The block's first text property value, shortened; null when it has none"),
+}));
+
+/**
+ * Map the flat `position` / `relativeToContentKey` input onto the chained
+ * tool's `target` union. Returns null when before/after is missing its
+ * relative key. A relative key passed with first/last is ignored.
+ */
+export function toMoveTarget(
+  position: MovePosition,
+  relativeToContentKey: string | undefined,
+): MoveDocumentBlockInput["target"] | null {
+  if (position === "first" || position === "last") return { position };
+  if (!relativeToContentKey) return null;
+  return { position, relativeToContentKey };
+}
+
+interface VariantValue extends WalkableValue {
+  culture?: string | null;
+  segment?: string | null;
+}
+
+const LABEL_MAX_LENGTH = 60;
+
+/** First non-empty string property value, HTML stripped, whitespace collapsed, shortened. */
+export function blockLabel(block: InspectedBlock | undefined): string | null {
+  for (const v of block?.properties ?? []) {
+    if (typeof v?.value !== "string") continue;
+    const text = v.value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    return text.length > LABEL_MAX_LENGTH ? `${text.slice(0, LABEL_MAX_LENGTH - 1)}…` : text;
+  }
+  return null;
+}
+
+/**
+ * Describe the chained tool's `blockOrder` (bare contentKeys) using each
+ * block's element type name and a short label, read from the entity's
+ * already-fetched property value — moving a block doesn't change its data,
+ * only the layout/markup. Element type names are looked up once per distinct
+ * type; a failed lookup falls back to the type's ID rather than failing a move
+ * that has already been saved.
+ */
+export async function describeBlockOrder(
+  values: ReadonlyArray<VariantValue>,
+  propertyAlias: string,
+  culture: string | null | undefined,
+  segment: string | null | undefined,
+  blockOrder: ReadonlyArray<string>,
+): Promise<z.infer<typeof movedBlockOrderSchema>> {
+  const raw = values.find(
+    (v) => v.alias === propertyAlias && (v.culture ?? null) === (culture ?? null) && (v.segment ?? null) === (segment ?? null),
+  )?.value;
+  const container = isRteWithBlocks(raw) ? (raw as { blocks: unknown }).blocks : raw;
+  const contentData = isBlockListOrGridValue(container)
+    ? (container as { contentData: unknown[] }).contentData
+    : [];
+  // extractBlocks defaults a missing key/type to "". A block with no key can't
+  // be one of blockOrder's keys, so it is left out of the lookup, and an empty
+  // type is treated as unknown rather than looked up.
+  const byKey = new Map(extractBlocks(contentData).filter((b) => b.contentKey).map((b) => [b.contentKey, b]));
+
+  const typeKeys = [...new Set(blockOrder
+    .map((k) => byKey.get(k)?.contentTypeKey)
+    .filter((t): t is string => typeof t === "string" && t.length > 0))];
+  const typeNames = new Map(await Promise.all(typeKeys.map(async (id) => {
+    const result = await chainCms("get-document-type-by-id", { id });
+    if (!result.ok) {
+      console.warn(`describeBlockOrder: get-document-type-by-id failed for type ${id} — showing raw ID instead of name: ${describeChainError(result.errorResult)}`);
+      return [id, id] as const;
+    }
+    return [id, result.data.name || id] as const;
+  })));
+
+  return blockOrder.map((contentKey) => {
+    const block = byKey.get(contentKey);
+    const typeKey = block?.contentTypeKey || undefined;
+    if (!typeKey) {
+      console.warn(`describeBlockOrder: block ${contentKey} ${block ? "has no element type" : "not found"} in property '${propertyAlias}' — reporting its element type as "Unknown"`);
+    }
+    return {
+      contentKey,
+      elementType: (typeKey && typeNames.get(typeKey)) || "Unknown",
+      label: blockLabel(block),
+    };
+  });
+}
+
+/** The editor-facing sentence for a move result. */
+export function describeMove(moved: boolean, position: MovePosition, entityLabel: string): string {
+  const where = { first: "the start", last: "the end", before: "before the given block", after: "after the given block" }[position];
+  return moved
+    ? `Moved block ${position === "first" || position === "last" ? `to ${where}` : where} on ${entityLabel} (saved, not published)`
+    : `Block was already ${position === "first" || position === "last" ? `at ${where}` : where} on ${entityLabel} — nothing changed`;
+}

@@ -26,6 +26,7 @@ const allTools = [
   "create-element-folder",
   "edit-element",
   "edit-element-block",
+  "move-element-block",
   "publish-element",
   "unpublish-element",
   "delete-element",
@@ -41,6 +42,7 @@ const allTools = [
   "edit-page",
   "rename-page",
   "edit-block",
+  "move-block",
   "add-blocklist-block",
   "add-blockgrid-block",
   "add-rte-block",
@@ -344,6 +346,26 @@ describe("Write Workflows", () => {
       ],
       requiredTools: ["inspect-blocks", "delete-block"],
       successPattern: /remove|deleted|gone|saved/i,
+      verbose: true,
+    }),
+    timeout
+  );
+
+  it(
+    "editor asks to move one section above another on a page",
+    runScenarioTest({
+      prompt:
+        "On the homepage, move the last section in the contentRows property so it sits above the first section. Use inspect-blocks to find the sections, then use move-block to reorder them.",
+      tools: [
+        "search-content",
+        "get-page",
+        "list-children",
+        "inspect-blocks",
+        "move-block",
+        "sort-children",
+      ],
+      requiredTools: ["inspect-blocks", "move-block"],
+      successPattern: /moved|reorder|above|order|first/i,
       verbose: true,
     }),
     timeout
