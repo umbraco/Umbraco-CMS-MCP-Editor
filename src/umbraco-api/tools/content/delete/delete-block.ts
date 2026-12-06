@@ -6,9 +6,9 @@ import { previewUrlSchema } from "../../helpers/preview-url.js";
 import { validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page containing the block property"),
+  id: z.guid().describe("The ID of the page containing the block property"),
   propertyAlias: z.string().describe("The document property alias holding the block (e.g. 'mainContent'). Use inspect-blocks to find this."),
-  contentKey: z.string().uuid().describe("The unique key of the block to remove. Use inspect-blocks to find this."),
+  contentKey: z.guid().describe("The unique key of the block to remove. Use inspect-blocks to find this."),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),
 };

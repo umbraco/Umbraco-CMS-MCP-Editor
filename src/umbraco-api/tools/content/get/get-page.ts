@@ -5,7 +5,7 @@ import { buildPreviewUrl, fetchPublishedUrls, previewUrlSchema, publishedUrlsSch
 
 
 const inputSchema = {
-  id: z.string().uuid().describe("The unique ID of the page to retrieve"),
+  id: z.guid().describe("The unique ID of the page to retrieve"),
 };
 
 const outputSchema = z.object({

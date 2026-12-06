@@ -5,7 +5,7 @@ import { verifyDocumentPublished } from "../../helpers/verify-published.js";
 import { fetchPublishedUrls, publishedUrlsSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to publish"),
+  id: z.guid().describe("The ID of the page to publish"),
   includeDescendants: z.boolean().optional().default(false).describe("Whether to also publish all child pages"),
 };
 

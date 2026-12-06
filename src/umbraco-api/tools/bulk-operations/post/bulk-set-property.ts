@@ -12,7 +12,7 @@ import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js"
 import { validateDocumentState, validationResultSchema } from "../../helpers/validate-document.js";
 
 const inputSchema = {
-  ids: z.array(z.string().uuid()).min(1).max(10).describe("The IDs of the pages to update (max 10)"),
+  ids: z.array(z.guid()).min(1).max(10).describe("The IDs of the pages to update (max 10)"),
   alias: z.string().describe("The property alias to set (call get-page first to verify it exists on the document type)"),
   value: z.any().describe("The value to set on the property"),
   culture: z.string().optional().describe("The culture code for variant content (omit for invariant properties)"),

@@ -5,7 +5,7 @@ import { extractLinksFromValues, resolveOutboundIds } from "../../helpers/link-e
 import { fetchPrimaryPublishedUrl } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to analyze for outbound links"),
+  id: z.guid().describe("The ID of the page to analyze for outbound links"),
 };
 
 const outputSchema = z.object({

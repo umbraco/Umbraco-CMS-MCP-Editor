@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbra
 import { walkContentTree } from "../../helpers/tree-walker.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
+  parentId: z.guid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
 };
 
 const outputSchema = z.object({

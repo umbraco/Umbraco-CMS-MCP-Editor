@@ -1,4 +1,4 @@
-import { chainCms } from "../../cms-chain.js";
+import { chainCms, extractInnerProblemDetails } from "../../cms-chain.js";
 import { createToolResult, createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { fetchPreviewUrl } from "./preview-url.js";
 import { validateDocumentState } from "./validate-document.js";
@@ -27,6 +27,7 @@ type BlockPropertiesResult =
  * property.
  */
 async function toBlockProperties(
+  fieldName: "contentTypeKey" | "settingsTypeKey",
   elementTypeKey: string,
   values: ReadonlyArray<BlockValue>,
   culture: string | null,
@@ -34,7 +35,29 @@ async function toBlockProperties(
   applyPresets: boolean,
 ): Promise<BlockPropertiesResult> {
   const docTypeResult = await chainCms("get-document-type-by-id", { id: elementTypeKey });
-  if (!docTypeResult.ok) return { ok: false, errorResult: docTypeResult.errorResult };
+  if (!docTypeResult.ok) {
+    // A stale contentTypeKey/settingsTypeKey (the block's element type was
+    // deleted, or the id came from an earlier inspect-blocks call whose data
+    // has since moved on) surfaces here as a bare chained 404 — tell the
+    // caller what to do about it instead of passing the raw ProblemDetails
+    // through. Any other status (permissions, a real server error) is a
+    // genuine failure, so it passes through unchanged. toBlockProperties is
+    // called once for contentTypeKey and, separately, once for
+    // settingsTypeKey — fieldName says which one actually failed, so the
+    // caller isn't told to re-check the wrong argument.
+    const problem = extractInnerProblemDetails(docTypeResult.errorResult as unknown as Record<string, unknown>);
+    if (problem.status === 404) {
+      return {
+        ok: false,
+        errorResult: createToolResultError({
+          status: 404,
+          title: "Element type not found",
+          detail: `No element type found for ${fieldName} '${elementTypeKey}'. It may be stale — re-run inspect-blocks on the page to get a current element type id.`,
+        }),
+      };
+    }
+    return { ok: false, errorResult: docTypeResult.errorResult };
+  }
   // Own + composition-inherited properties, so a preset (and culture/segment
   // stamping) also reaches a property the element type inherits. A composition
   // that fails to load only loses its presets — the caller's values are sent
@@ -118,11 +141,11 @@ export async function toNewBlockProperties(
   segment: string | null,
   host?: BlockHost,
 ): Promise<NewBlockPropertiesResult> {
-  const content = await toBlockProperties(contentTypeKey, values, culture, segment, true);
+  const content = await toBlockProperties("contentTypeKey", contentTypeKey, values, culture, segment, true);
   if (!content.ok) return content;
   if (!settingsTypeKey) return { ok: true, properties: content.properties };
   const settingsPresets = host !== undefined && (await fetchConfiguredSettingsTypeKey(host, contentTypeKey)) === settingsTypeKey;
-  const settings = await toBlockProperties(settingsTypeKey, settingsValues ?? [], culture, segment, settingsPresets);
+  const settings = await toBlockProperties("settingsTypeKey", settingsTypeKey, settingsValues ?? [], culture, segment, settingsPresets);
   if (!settings.ok) return settings;
   return { ok: true, properties: content.properties, settings: { properties: settings.properties } };
 }

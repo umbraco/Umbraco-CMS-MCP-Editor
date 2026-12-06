@@ -4,7 +4,7 @@ import { chainCms } from "../../../cms-chain.js";
 import { buildChainedCursor } from "../../helpers/tree-walker.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the media item to find references for"),
+  id: z.guid().describe("The ID of the media item to find references for"),
   take: z.number().optional().default(50).describe("Number of references to return (default 50)"),
   skip: z.number().optional().default(0).describe("Number of references to skip for pagination"),
 };

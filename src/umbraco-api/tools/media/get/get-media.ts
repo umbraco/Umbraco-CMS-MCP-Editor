@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
+import { resolveMediaTypeAlias } from "../helpers/resolve-media-type.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("UUID of the media item to retrieve"),
+  id: z.guid().describe("UUID of the media item to retrieve"),
 };
 
 const outputSchema = z.object({
@@ -46,10 +47,14 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       .map((u) => u.url)
       .filter((u): u is string => typeof u === "string");
 
+    // The Management API's mediaType reference only carries { id, icon,
+    // collection? } — the alias has to be resolved separately by id.
+    const mediaType = await resolveMediaTypeAlias(media.mediaType);
+
     return createToolResult({
       id: media.id,
       name: media.variants?.[0]?.name ?? "Unknown",
-      mediaType: (media.mediaType as { alias?: string })?.alias ?? "",
+      mediaType,
       urls,
       values: media.values ?? [],
       variants: media.variants ?? [],

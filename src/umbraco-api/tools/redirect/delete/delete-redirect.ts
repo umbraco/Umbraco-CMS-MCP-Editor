@@ -3,7 +3,7 @@ import { withStandardDecorators, createToolResult, createToolResultError, ToolDe
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the redirect to delete"),
+  id: z.guid().describe("The ID of the redirect to delete"),
 };
 
 const outputSchema = z.object({
