@@ -5,9 +5,10 @@
  * under structuredContent (single-layer shape, post chainCms-unwrap fix). These
  * tests stub mcpClientManager.callTool with the canonical shapes and pin the
  * parser's behaviour: real property-level errors come through, the JSON-path
- * keys get resolved back to property aliases via the request payload, and
- * unparseable responses degrade to a `__document__`-keyed entry rather than
- * throwing.
+ * keys get resolved back to property aliases via the request payload, a 401/403
+ * (Update-permission-only, no Create access needed) is reported as "validation
+ * unavailable" rather than a document error, and unparseable responses degrade
+ * to a `__document__`-keyed entry rather than throwing.
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
@@ -52,12 +53,9 @@ describe("validateDocumentState", () => {
     spy.mockRestore();
   });
 
-  it("returns valid:true when validate-document succeeds", async () => {
+  it("returns valid:true when validate-document-update succeeds", async () => {
     spy.mockImplementation(async (_server: string, toolName: string) => {
-      if (toolName === "get-item-document") {
-        return { isError: false, structuredContent: { items: [{ parent: null }] }, content: [] };
-      }
-      if (toolName === "validate-document") {
+      if (toolName === "validate-document-update") {
         return { isError: false, structuredContent: {}, content: [] };
       }
       throw new Error(`unexpected tool call: ${toolName}`);
@@ -66,7 +64,46 @@ describe("validateDocumentState", () => {
     const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
 
     expect(result.valid).toBe(true);
+    expect(result.available).toBeUndefined();
     expect(result.errors).toEqual([]);
+  });
+
+  it("does not look up the document's parent — update validation doesn't need one", async () => {
+    spy.mockImplementation(async (_server: string, toolName: string) => {
+      if (toolName === "validate-document-update") {
+        return { isError: false, structuredContent: {}, content: [] };
+      }
+      throw new Error(`unexpected tool call: ${toolName}`);
+    });
+
+    await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+
+    expect(spy).not.toHaveBeenCalledWith(expect.anything(), "get-item-document", expect.anything());
+  });
+
+  it("calls validate-document-update with id + data (no documentType/parent)", async () => {
+    let capturedArgs: unknown;
+    spy.mockImplementation(async (_server: string, toolName: string, args?: unknown) => {
+      if (toolName === "validate-document-update") {
+        capturedArgs = args;
+        return { isError: false, structuredContent: {}, content: [] };
+      }
+      throw new Error(`unexpected tool call: ${toolName}`);
+    });
+
+    await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+
+    expect(capturedArgs).toEqual({
+      id: FAKE_DOC.id,
+      data: {
+        template: { id: FAKE_DOC.template.id },
+        values: [
+          { alias: "pageTitle", value: "", culture: null, segment: null },
+          { alias: "metaDescription", value: "ok", culture: null, segment: null },
+        ],
+        variants: [{ name: "Test Page", culture: null, segment: null }],
+      },
+    });
   });
 
   it("resolves JSON-path error keys back to property aliases via the request payload", async () => {
@@ -83,10 +120,7 @@ describe("validateDocumentState", () => {
     };
     // Post-chainCms-unwrap: ProblemDetails sits directly under structuredContent.
     spy.mockImplementation(async (_server: string, toolName: string) => {
-      if (toolName === "get-item-document") {
-        return { isError: false, structuredContent: { items: [{ parent: null }] }, content: [] };
-      }
-      if (toolName === "validate-document") {
+      if (toolName === "validate-document-update") {
         return {
           isError: true,
           structuredContent: problemDetails,
@@ -125,10 +159,7 @@ describe("validateDocumentState", () => {
       detail: "The document could not be found",
     };
     spy.mockImplementation(async (_server: string, toolName: string) => {
-      if (toolName === "get-item-document") {
-        return { isError: false, structuredContent: { items: [{ parent: null }] }, content: [] };
-      }
-      if (toolName === "validate-document") {
+      if (toolName === "validate-document-update") {
         return {
           isError: true,
           structuredContent: problemDetails,
@@ -146,23 +177,32 @@ describe("validateDocumentState", () => {
     expect(result.errors[0].message).toBe("The document could not be found");
   });
 
-  it("forwards the document's real parent (from get-item-document) into validate-document", async () => {
-    const parentId = "00000000-0000-0000-0000-0000000000ff";
-    let capturedParent: unknown;
-    spy.mockImplementation(async (_server: string, toolName: string, args?: unknown) => {
-      if (toolName === "get-item-document") {
-        return { isError: false, structuredContent: { items: [{ parent: { id: parentId } }] }, content: [] };
-      }
-      if (toolName === "validate-document") {
-        capturedParent = (args as { parent?: unknown }).parent;
-        return { isError: false, structuredContent: {}, content: [] };
-      }
-      throw new Error(`unexpected tool call: ${toolName}`);
-    });
+  it.each([401, 403])(
+    "reports 'validation unavailable' instead of a document error on a %d from validate-document-update",
+    async (status) => {
+      const problemDetails = {
+        type: "Error",
+        title: status === 401 ? "Unauthorized" : "Forbidden",
+        status,
+        detail: "You do not have permission to perform this action",
+      };
+      spy.mockImplementation(async (_server: string, toolName: string) => {
+        if (toolName === "validate-document-update") {
+          return {
+            isError: true,
+            structuredContent: problemDetails,
+            content: [{ type: "text", text: JSON.stringify(problemDetails) }],
+          };
+        }
+        throw new Error(`unexpected tool call: ${toolName}`);
+      });
 
-    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+      const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
 
-    expect(result.valid).toBe(true);
-    expect(capturedParent).toEqual({ id: parentId });
-  });
+      // Not reported as a failed validation — the save is NOT flagged as broken.
+      expect(result.valid).toBe(true);
+      expect(result.available).toBe(false);
+      expect(result.errors).toEqual([]);
+    },
+  );
 });
