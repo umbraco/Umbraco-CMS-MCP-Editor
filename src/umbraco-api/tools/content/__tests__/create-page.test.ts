@@ -12,6 +12,7 @@ import createPageTool from "../post/create-page.js";
 import getPageTool from "../get/get-page.js";
 import { CompositionDoctypeFixture } from "./helpers/composition-doctype-fixture.js";
 import { VariantPageFixture } from "./helpers/variant-page-fixture.js";
+import { createPresetFixture, getDocumentValue, SLIDER_PRESET, type PresetFixture } from "./helpers/preset-fixture.js";
 
 const TEST_PAGE_NAME = "_Test Create Page";
 
@@ -265,5 +266,50 @@ describe("create-page", () => {
       expect(data.culture).toBeNull();
       expect(doc.variants.map((v: any) => v.culture)).toEqual([null]);
     }, 30000);
+  });
+
+  describe("property value presets (#303)", () => {
+    let presets: PresetFixture | null = null;
+
+    beforeAll(async () => {
+      presets = await createPresetFixture();
+    }, 120000);
+
+    afterAll(async () => {
+      if (presets) await presets.cleanup();
+    }, 60000);
+
+    async function createPage(name: string, values: Array<{ alias: string; value: unknown }> | undefined) {
+      const p = presets!;
+      const result = await callTool(createPageTool, { name, documentTypeId: p.docTypeId, parentId: undefined, culture: undefined, values }, extra);
+      expect(result.isError).toBeFalsy();
+      const id = (getStructuredContent(result) as any).id as string;
+      p.trackPage(id);
+      return id;
+    }
+
+    it("applies presets to every property when no values are passed", async () => {
+      const p = presets!;
+      const id = await createPage("_Test create-page presets none", undefined);
+
+      expect(await getDocumentValue(id, p.sliderAlias)).toEqual(SLIDER_PRESET);
+      expect(await getDocumentValue(id, p.toggleAlias)).toBe(true);
+      expect(await getDocumentValue(id, p.titleAlias)).toBeUndefined();
+    }, 60000);
+
+    it("applies presets only to omitted properties, keeping explicit 0 and false", async () => {
+      const p = presets!;
+      const id = await createPage("_Test create-page presets explicit", [
+        { alias: p.titleAlias, value: "_explicit" },
+        { alias: p.sliderAlias, value: { from: 0, to: 0 } },
+      ]);
+
+      expect(await getDocumentValue(id, p.titleAlias)).toBe("_explicit");
+      expect(await getDocumentValue(id, p.sliderAlias)).toEqual({ from: 0, to: 0 });
+      expect(await getDocumentValue(id, p.toggleAlias)).toBe(true);
+
+      const falseId = await createPage("_Test create-page presets false", [{ alias: p.toggleAlias, value: false }]);
+      expect(await getDocumentValue(falseId, p.toggleAlias)).toBe(false);
+    }, 60000);
   });
 });

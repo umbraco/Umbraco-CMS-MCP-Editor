@@ -23,7 +23,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "create-element",
-  description: "Create a new Library element as a draft — it is NOT published automatically. Elements are the document-like reusable content items in the Library section. Pass `name`, `elementTypeId`, an optional parent folder `parentId`, and at most a few simple initial values. For everything else, follow up after creation with edit-element for property updates. Publish separately with publish-element.",
+  description: "Create a new Library element as a draft — it is NOT published automatically. Elements are the document-like reusable content items in the Library section. Pass `name`, `elementTypeId`, an optional parent folder `parentId`, and at most a few simple initial values. For everything else, follow up after creation with edit-element for property updates. Publish separately with publish-element. Properties you leave out get the default their data type configures, as in the backoffice (Slider initial value, True/False default, Integer/Decimal min, Markdown default text); a value you pass, including 0 or false, is kept as-is.",
   inputSchema,
   outputSchema,
   slices: ["create"],
