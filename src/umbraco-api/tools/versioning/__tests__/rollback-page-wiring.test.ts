@@ -88,9 +88,7 @@ function baseChainCmsMock(versionUser: { id: string } | undefined) {
         };
       case "create-document-version-rollback":
         return { ok: true, data: {} };
-      case "get-item-document":
-        return { ok: true, data: { items: [{ parent: null }] } };
-      case "validate-document":
+      case "validate-document-update":
         return { ok: true, data: {} };
       default:
         throw new Error(`Unexpected chainCms call: ${toolName}`);
