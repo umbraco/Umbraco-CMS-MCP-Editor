@@ -1,22 +1,58 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`get-media should get media item details by ID 1`] = `
+exports[`get-media should resolve the real media type alias for an Image 1`] = `
 {
   "content": [],
   "structuredContent": {
     "id": "00000000-0000-0000-0000-000000000000",
-    "mediaType": {
-      "alias": "",
-      "id": "00000000-0000-0000-0000-000000000000",
-    },
-    "name": "Social Icons",
-    "urls": [],
-    "values": [],
+    "mediaType": "Image",
+    "name": "_Test Get Media Image",
+    "urls": [
+      "/media/NORMALIZED_PATH/_test-get-media-image.png",
+    ],
+    "values": [
+      {
+        "alias": "umbracoFile",
+        "culture": null,
+        "editorAlias": "Umbraco.ImageCropper",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "umbracoWidth",
+        "culture": null,
+        "editorAlias": "Umbraco.Label",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "umbracoHeight",
+        "culture": null,
+        "editorAlias": "Umbraco.Label",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "umbracoBytes",
+        "culture": null,
+        "editorAlias": "Umbraco.Label",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "umbracoExtension",
+        "culture": null,
+        "editorAlias": "Umbraco.Label",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+    ],
     "variants": [
       {
         "createDate": "NORMALIZED_DATE",
         "culture": null,
-        "name": "Social Icons",
+        "name": "_Test Get Media Image",
+        "segment": null,
         "updateDate": "NORMALIZED_DATE",
       },
     ],
