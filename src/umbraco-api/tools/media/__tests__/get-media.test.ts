@@ -2,6 +2,7 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
+  createSnapshotResult,
   getStructuredContent,
   MediaBuilder,
 } from "./setup.js";
@@ -31,6 +32,23 @@ describe("get-media", () => {
       expect(result.isError).toBeFalsy();
       const data = getStructuredContent(result) as { mediaType: string };
       expect(data.mediaType).toBe("Image");
+
+      // Snapshot the full response shape (urls/values/variants) against the
+      // item this test created. Two fix-ups on top of createSnapshotResult:
+      // - it treats `mediaType` as an id-reference object and rewrites it to
+      //   `{ ...mediaType, id }`, which misrepresents this tool's plain-string
+      //   alias — restore the real value;
+      // - it doesn't touch the plain-string `urls`, whose origin (random local
+      //   port) and media folder differ per run.
+      const snapshot = createSnapshotResult(result, image.getId());
+      snapshot.structuredContent.mediaType = data.mediaType;
+      snapshot.structuredContent.urls = snapshot.structuredContent.urls.map(
+        (url: string) =>
+          url
+            .replace(/^https?:\/\/[^/]+/i, "")
+            .replace(/\/media\/[a-z0-9]+\//i, "/media/NORMALIZED_PATH/"),
+      );
+      expect(snapshot).toMatchSnapshot();
     } finally {
       await MediaManagementTestHelper.cleanup(image.getId());
     }
