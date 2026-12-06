@@ -4,7 +4,7 @@ import { walkContentTree, countWords, extractTextContent } from "../../helpers/t
 
 const inputSchema = {
   minWordCount: z.number().optional().default(100).describe("Minimum word count threshold. Pages below this are flagged (default 100)"),
-  parentId: z.string().uuid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
+  parentId: z.guid().optional().describe("Scope to a subtree by parent page ID. Omit to scan root-level pages."),
   take: z.number().optional().default(50).describe("Number of results to return after filtering (default 50)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination (default 0)"),
 };

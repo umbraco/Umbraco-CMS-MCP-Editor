@@ -5,7 +5,7 @@ import { buildChainedCursor } from "../../helpers/tree-walker.js";
 import { buildPreviewUrl, fetchPublishedUrlsBatch, previewUrlSchema, publishedUrlsSchema } from "../../helpers/preview-url.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the page to find references for"),
+  id: z.guid().describe("The ID of the page to find references for"),
   take: z.number().optional().default(50).describe("Number of references to return (default 50)"),
   skip: z.number().optional().default(0).describe("Number of references to skip for pagination"),
 };

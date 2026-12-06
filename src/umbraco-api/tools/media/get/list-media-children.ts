@@ -5,7 +5,7 @@ import { buildChainedCursor } from "../../helpers/tree-walker.js";
 import { isFolderAlias, resolveMediaTypeAliases } from "../helpers/resolve-media-type.js";
 
 const inputSchema = {
-  parentId: z.string().uuid().optional().describe("UUID of the parent folder, or omit to list root-level items"),
+  parentId: z.guid().optional().describe("UUID of the parent folder, or omit to list root-level items"),
   take: z.number().optional().default(20).describe("Number of results to return (default 20)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination"),
 };

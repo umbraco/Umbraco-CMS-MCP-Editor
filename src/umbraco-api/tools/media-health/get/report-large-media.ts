@@ -7,7 +7,7 @@ const FOLDER_MEDIA_TYPES = ["folder", "Folder", "umbracoMediaFolder"];
 
 const inputSchema = {
   minSizeKb: z.number().optional().default(1024).describe("Minimum file size in KB to include (default 1024 = 1MB)"),
-  parentId: z.string().uuid().optional().describe("Scope to a media folder by parent ID. Omit to scan root-level media."),
+  parentId: z.guid().optional().describe("Scope to a media folder by parent ID. Omit to scan root-level media."),
   take: z.number().optional().default(50).describe("Number of results to return (default 50)"),
   skip: z.number().optional().default(0).describe("Number of results to skip for pagination (default 0)"),
 };

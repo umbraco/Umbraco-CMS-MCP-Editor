@@ -3,10 +3,10 @@ import { withStandardDecorators, createToolResult, ToolDefinition, requestApprov
 import { chainCms } from "../../../cms-chain.js";
 
 const inputSchema = {
-  id: z.string().uuid().describe("The ID of the content page to restrict"),
+  id: z.guid().describe("The ID of the content page to restrict"),
   memberGroupNames: z.array(z.string()).describe("Names of member groups allowed to view the page. Use list-member-groups to look up existing groups."),
-  loginPageId: z.string().uuid().describe("The ID of the page visitors are redirected to when login is required"),
-  errorPageId: z.string().uuid().describe("The ID of the page shown when an authenticated visitor is denied access"),
+  loginPageId: z.guid().describe("The ID of the page visitors are redirected to when login is required"),
+  errorPageId: z.guid().describe("The ID of the page shown when an authenticated visitor is denied access"),
   memberUserNames: z.array(z.string()).optional().describe("Optional: specific member usernames allowed to view the page (in addition to group members)"),
 };
 
