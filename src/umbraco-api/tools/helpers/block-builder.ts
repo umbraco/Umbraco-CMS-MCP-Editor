@@ -2,6 +2,8 @@ import { chainCms, extractInnerProblemDetails } from "../../cms-chain.js";
 import { createToolResult, createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { fetchPreviewUrl } from "./preview-url.js";
 import { validateDocumentState } from "./validate-document.js";
+import { fetchPresetValues } from "./property-value-presets.js";
+import { resolveDocumentTypeProperties } from "../content/helpers/resolve-document-type-properties.js";
 
 export type BlockValue = { alias: string; value: unknown };
 
@@ -17,9 +19,12 @@ type BlockPropertiesResult =
   | { ok: false; errorResult: ReturnType<typeof createToolResultError> };
 
 /**
- * Maps editor-supplied block values onto create-document-block's property shape.
- * The document's culture/segment is only stamped on element properties that vary
- * by it — create-document-block rejects a culture on an invariant property.
+ * Maps editor-supplied block values onto create-document-block's property shape,
+ * plus a property value preset (see property-value-presets.ts) for each element
+ * property the caller left out — matching what the backoffice does for a new
+ * block. The document's culture/segment is only stamped on element properties
+ * that vary by it — create-document-block rejects a culture on an invariant
+ * property.
  */
 async function toBlockProperties(
   fieldName: "contentTypeKey" | "settingsTypeKey",
@@ -27,8 +32,8 @@ async function toBlockProperties(
   values: ReadonlyArray<BlockValue>,
   culture: string | null,
   segment: string | null,
+  applyPresets: boolean,
 ): Promise<BlockPropertiesResult> {
-  if (values.length === 0) return { ok: true, properties: [] };
   const docTypeResult = await chainCms("get-document-type-by-id", { id: elementTypeKey });
   if (!docTypeResult.ok) {
     // A stale contentTypeKey/settingsTypeKey (the block's element type was
@@ -53,19 +58,62 @@ async function toBlockProperties(
     }
     return { ok: false, errorResult: docTypeResult.errorResult };
   }
-  const definitions = new Map(docTypeResult.data.properties.map(p => [p.alias, p]));
+  // Own + composition-inherited properties, so a preset (and culture/segment
+  // stamping) also reaches a property the element type inherits. A composition
+  // that fails to load only loses its presets — the caller's values are sent
+  // regardless, exactly as before.
+  const resolved = await resolveDocumentTypeProperties(elementTypeKey, docTypeResult.data);
+  const allProperties = resolved.ok ? resolved.properties : docTypeResult.data.properties;
+  const definitions = new Map(allProperties.map(p => [p.alias, p]));
+  const toProperty = (alias: string, value: unknown): BlockProperty => {
+    const def = definitions.get(alias);
+    return {
+      alias,
+      value,
+      culture: def?.variesByCulture ? culture : null,
+      segment: def?.variesBySegment ? segment : null,
+    };
+  };
+
+  const presets = applyPresets
+    ? await fetchPresetValues(allProperties, new Set(values.map(v => v.alias)), { culture })
+    : [];
+
   return {
     ok: true,
-    properties: values.map(v => {
-      const def = definitions.get(v.alias);
-      return {
-        alias: v.alias,
-        value: v.value,
-        culture: def?.variesByCulture ? culture : null,
-        segment: def?.variesBySegment ? segment : null,
-      };
-    }),
+    properties: [
+      ...values.map(v => toProperty(v.alias, v.value)),
+      ...presets.map(p => toProperty(p.alias, p.value)),
+    ],
   };
+}
+
+/** The document property a new block is being added to. */
+export interface BlockHost {
+  documentTypeId: string;
+  propertyAlias: string;
+}
+
+/**
+ * The settings element type the block editor on `host` configures for blocks of
+ * `contentTypeKey` (the `blocks[].settingsElementTypeKey` of its BlockList /
+ * BlockGrid / Rich Text data type), or `undefined` when there is none or it
+ * can't be read.
+ */
+async function fetchConfiguredSettingsTypeKey(host: BlockHost, contentTypeKey: string): Promise<string | undefined> {
+  const docType = await resolveDocumentTypeProperties(host.documentTypeId);
+  if (!docType.ok) return undefined;
+  const dataTypeId = docType.properties.find(p => p.alias === host.propertyAlias)?.dataType?.id;
+  if (!dataTypeId) return undefined;
+  const batch = await chainCms("get-data-type-batch", { id: [dataTypeId] });
+  if (!batch.ok) return undefined;
+  const blocks = batch.data.items[0]?.values?.find(v => v.alias === "blocks")?.value;
+  if (!Array.isArray(blocks)) return undefined;
+  const block = blocks.find(
+    (b): b is { settingsElementTypeKey?: unknown } =>
+      typeof b === "object" && b !== null && (b as { contentElementTypeKey?: unknown }).contentElementTypeKey === contentTypeKey,
+  );
+  return typeof block?.settingsElementTypeKey === "string" ? block.settingsElementTypeKey : undefined;
 }
 
 type NewBlockPropertiesResult =
@@ -77,6 +125,12 @@ type NewBlockPropertiesResult =
  * tools' values/settingsValues. The settings element type itself comes from the
  * data type configuration on the CMS side; settingsTypeKey is only used to
  * resolve which settings properties vary by culture/segment.
+ *
+ * Settings get presets only when `settingsTypeKey` is the settings element type
+ * the block editor on `host` actually configures for `contentTypeKey` — a
+ * mistaken settingsTypeKey must not pull another element type's preset aliases
+ * into the block's settings. Without `host`, or when the configuration can't be
+ * read, settings get no presets and are sent exactly as supplied.
  */
 export async function toNewBlockProperties(
   contentTypeKey: string,
@@ -85,11 +139,13 @@ export async function toNewBlockProperties(
   settingsValues: ReadonlyArray<BlockValue> | undefined,
   culture: string | null,
   segment: string | null,
+  host?: BlockHost,
 ): Promise<NewBlockPropertiesResult> {
-  const content = await toBlockProperties("contentTypeKey", contentTypeKey, values, culture, segment);
+  const content = await toBlockProperties("contentTypeKey", contentTypeKey, values, culture, segment, true);
   if (!content.ok) return content;
-  if (!settingsTypeKey || !settingsValues) return { ok: true, properties: content.properties };
-  const settings = await toBlockProperties("settingsTypeKey", settingsTypeKey, settingsValues, culture, segment);
+  if (!settingsTypeKey) return { ok: true, properties: content.properties };
+  const settingsPresets = host !== undefined && (await fetchConfiguredSettingsTypeKey(host, contentTypeKey)) === settingsTypeKey;
+  const settings = await toBlockProperties("settingsTypeKey", settingsTypeKey, settingsValues ?? [], culture, segment, settingsPresets);
   if (!settings.ok) return settings;
   return { ok: true, properties: content.properties, settings: { properties: settings.properties } };
 }
