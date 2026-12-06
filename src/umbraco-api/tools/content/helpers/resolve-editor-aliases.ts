@@ -28,12 +28,19 @@
  * When `siteCultures` is given, a value's explicit culture is matched against
  * it case-insensitively and rejected when it isn't a language on the site —
  * Umbraco answers an unknown value culture with an opaque 500.
+ *
+ * Every property the caller left out gets its property value preset, if its
+ * editor has one (see helpers/property-value-presets.ts) — the default the
+ * backoffice fills in for a new page or element, which Umbraco never applies
+ * server-side (#303). A preset on a culture-variant property is stored in
+ * `defaultCulture`.
  */
 
 import { createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import type { GetDocumentTypeByIdOutput } from "@umbraco-cms/mcp-dev/tool-types";
 import { chainCms } from "../../../cms-chain.js";
 import { resolveDocumentTypeProperties } from "./resolve-document-type-properties.js";
+import { fetchPresetValues } from "../../helpers/property-value-presets.js";
 
 export interface PageValueInput {
   alias: string;
@@ -68,17 +75,17 @@ export interface ResolveEditorAliasesOptions {
  * composition-inherited properties. Returns a tool error — never a partial
  * resolution — when one or more aliases don't match any property on the
  * document type. Values on culture-variant properties without an explicit
- * culture get `defaultCulture`.
+ * culture get `defaultCulture`. Properties not in `values` get their
+ * property value preset, where their editor defines one.
  */
 export async function resolveEditorAliases(
   documentTypeId: string,
-  values: PageValueInput[] | undefined,
+  inputValues: PageValueInput[] | undefined,
   { defaultCulture = null, documentType, siteCultures }: ResolveEditorAliasesOptions = {},
 ): Promise<ResolveEditorAliasesResult> {
-  if (!values || values.length === 0) {
-    return { ok: true, values: [] };
-  }
-
+  // No early return for an empty `values` — every property is then "left out"
+  // and may still get a preset.
+  const values = inputValues ?? [];
   const docTypeResult = await resolveDocumentTypeProperties(documentTypeId, documentType);
   if (!docTypeResult.ok) return docTypeResult;
 
@@ -91,7 +98,7 @@ export async function resolveEditorAliases(
   );
 
   const editorAliasByDataTypeId = new Map<string, string>();
-  if (dataTypeIds.length > 0) {
+  if (dataTypeIds.length > 0 && values.length > 0) {
     const dataTypesResult = await chainCms("get-data-types-by-id-array", { id: dataTypeIds });
     if (!dataTypesResult.ok) return dataTypesResult;
     for (const dt of dataTypesResult.data.items) {
@@ -182,5 +189,15 @@ export async function resolveEditorAliases(
     };
   }
 
-  return { ok: true, values: resolved };
+  const presetResult = await fetchPresetValues(docTypeResult.properties, new Set(values.map((v) => v.alias)));
+  if (!presetResult.ok) return presetResult;
+  const presets: ResolvedPageValue[] = presetResult.presets.map((p) => ({
+    alias: p.alias,
+    value: p.value,
+    culture: cultureVariantAliases.has(p.alias) ? defaultCulture : null,
+    segment: null,
+    editorAlias: p.editorAlias,
+  }));
+
+  return { ok: true, values: [...resolved, ...presets] };
 }
