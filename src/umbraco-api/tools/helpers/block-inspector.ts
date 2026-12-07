@@ -7,6 +7,10 @@
  * array under `blocks.contentData`. Only the entity fetched and the surrounding
  * output differ (documents carry a `previewUrl`, elements do not).
  *
+ * Blocks are reported in display order. `contentData` is an unordered pool of
+ * block content looked up by key; the order lives in the `layout` (BlockList /
+ * BlockGrid) or in the `markup` (Rich Text), which is what `move-block` changes.
+ *
  * The walk, the output schema for the block tree, and the shape predicates live
  * here so the two tools stay in lockstep. Predicates are re-exported from
  * `block-builder.ts`, which already owned them for the add/delete block tools.
@@ -31,7 +35,24 @@ export interface InspectedBlock {
   contentTypeKey: string;
   /** Present only when the block's layout entry wires up a settings entry. */
   settingsKey?: string;
+  /** BlockGrid only: the block whose area holds this block. Absent at the property root. */
+  parentContentKey?: string;
+  /** BlockGrid only: the area (within `parentContentKey`) that holds this block. Absent at the property root. */
+  areaKey?: string;
+  /** Present (true) only when nothing in the layout/markup references the block. */
+  orphaned?: true;
+  /** Present (true) only on an extra `contentData` entry that reuses another
+   * entry's key. Umbraco renders the last entry for a key, so the earlier
+   * copies are the ones marked. */
+  duplicate?: true;
   properties: InspectedBlockProperty[];
+}
+
+/** Where a layout places a block: its key and, inside a BlockGrid area, its parent and area. */
+export interface BlockPlacement {
+  contentKey: string;
+  parentContentKey?: string;
+  areaKey?: string;
 }
 
 /**
@@ -79,11 +100,15 @@ export function blockPropertiesSchema(editTool: string) {
       contentKey: z.string().describe(`The block's unique key — use this with ${editTool}`),
       contentTypeKey: z.string().describe("The block's element type ID"),
       settingsKey: z.string().optional().describe("The key of the block's settings entry. Absent when the block has no settings."),
+      parentContentKey: z.string().optional().describe("Block Grid only: the contentKey of the block whose area holds this block. Absent for blocks at the property root."),
+      areaKey: z.string().optional().describe("Block Grid only: the key of the area (inside parentContentKey) that holds this block. Absent for blocks at the property root."),
+      orphaned: z.literal(true).optional().describe("Present (true) only when the block's content exists but nothing in the layout/markup places it, so it isn't displayed. Orphaned blocks are listed after the displayed ones."),
+      duplicate: z.literal(true).optional().describe("Present (true) only on an extra content entry that reuses another block's contentKey. Umbraco displays the last entry for a key; marked copies aren't displayed and can't be targeted separately by contentKey."),
       properties: z.array(z.object({
         alias: z.string(),
         value: z.any(),
       })),
-    })),
+    })).describe("The blocks in display order (BlockGrid: each block, then the blocks in its areas, each carrying parentContentKey/areaKey), followed by any orphaned or duplicate entries. Library-linked blocks are listed under libraryBlocks, not here."),
     libraryBlocks: z.array(z.object({
       elementId: z.string().describe("The Library Element's id. Pass it to disconnect-block-from-library (elementId) or delete-block (contentKey); edit the shared content itself with edit-element."),
       layoutKey: z.string().optional().describe("The layout entry's own key — use it instead of contentKey when the same Element appears more than once in this property"),
@@ -177,15 +202,17 @@ export function collectBlockProperties(
   return filtered
     .filter((v) => isBlockListOrGridValue(v.value) || isRteWithBlocks(v.value))
     .map((v) => {
-      const value = v.value as { contentData?: unknown[]; blocks?: { contentData?: unknown[] } };
+      const value = v.value as { markup?: string; contentData?: unknown[]; blocks?: { contentData?: unknown[] } };
       // RTE-with-blocks nests the block container (contentData + layout) one
       // level down under `blocks`; BlockList/BlockGrid carry it at the top.
-      const container = isRteWithBlocks(value) ? value.blocks! : value;
+      const isRte = isRteWithBlocks(value);
+      const container = isRte ? value.blocks! : value;
+      const displayOrder = isRte ? rteMarkupBlockOrder(value.markup) : layoutBlockPlacements(container);
       const libraryBlocks = collectLibraryBlocks(container);
       return {
         propertyAlias: v.alias,
-        editorAlias: isRteWithBlocks(value) ? "Umbraco.RichText" : (v.editorAlias ?? undefined),
-        blocks: withSettingsKeys(extractBlocks(container.contentData!), container),
+        editorAlias: isRte ? "Umbraco.RichText" : (v.editorAlias ?? undefined),
+        blocks: withSettingsKeys(inDisplayOrder(extractBlocks(container.contentData!), displayOrder), container),
         ...(libraryBlocks.length > 0 ? { libraryBlocks } : {}),
       };
     });
@@ -255,6 +282,144 @@ export async function enrichLibraryBlocks(containers: InspectedBlockContainer[])
         }),
       }
     : c);
+}
+
+/**
+ * `<umb-rte-block>` / `<umb-rte-block-inline>` elements carry the block's
+ * content key; their order in the markup is the order the blocks display in.
+ * Same pattern as the chained CMS move tool's own markup reader.
+ */
+const RTE_BLOCK_KEY_PATTERN = /<umb-rte-block(?:-inline)?\b[^>]*\bdata-content-key=["']([^"']+)["']/gi;
+
+/** Content keys in the order the RTE markup places them. */
+export function rteMarkupBlockOrder(markup: string | null | undefined): string[] {
+  return Array.from((markup ?? "").matchAll(RTE_BLOCK_KEY_PATTERN), (m) => m[1]);
+}
+
+/**
+ * Content keys in display order, read from a BlockList/BlockGrid container's
+ * `layout`. See `layoutBlockPlacements` for the walk and the null/empty
+ * distinction.
+ */
+export function layoutBlockOrder(container: unknown): string[] | null {
+  return layoutBlockPlacements(container)?.map((p) => p.contentKey) ?? null;
+}
+
+/**
+ * Blocks in display order, read from a BlockList/BlockGrid container's
+ * `layout`, with each block's place in the BlockGrid tree. Entries are walked
+ * depth-first: a block comes before the blocks in its `areas[].items[]`,
+ * matching how the grid reads top to bottom. A block inside an area carries
+ * `parentContentKey` (the block owning the area) and `areaKey`; a root block
+ * carries neither.
+ *
+ * Returns null when the container has no layout object at all — there is then
+ * no order to apply, and callers keep `contentData` order. This is distinct
+ * from an empty array (a layout object present but placing nothing), so never
+ * collapse the two with `?? []` / `|| []` before passing the result on —
+ * that would turn "no layout, trust contentData" into "layout empty, orphan
+ * everything."
+ */
+export function layoutBlockPlacements(container: unknown): BlockPlacement[] | null {
+  const layout = (container as { layout?: unknown } | null)?.layout;
+  if (!layout || typeof layout !== "object") return null;
+  const placements: BlockPlacement[] = [];
+  // Each editor-alias key holds the root list itself, so it starts at depth 0.
+  for (const root of Object.values(layout as Record<string, unknown>)) {
+    walkLayout(Array.isArray(root) ? root : [root], placements, 0, {});
+  }
+  return placements;
+}
+
+/**
+ * `depth` counts BlockGrid nesting levels: one step per area's `items` (and per
+ * bare nested array, so a layout built from plain arrays can't bypass the cap).
+ * Descending into a block's `areas` and then that area's `items` is a single
+ * level, so `MAX_BLOCK_WALK_DEPTH` grid levels are walked in full.
+ */
+function walkLayout(
+  entries: unknown[],
+  into: BlockPlacement[],
+  depth: number,
+  place: { parentContentKey?: string; areaKey?: string },
+): void {
+  if (depth > MAX_BLOCK_WALK_DEPTH) return;
+  for (const entry of entries) {
+    if (Array.isArray(entry)) {
+      walkLayout(entry, into, depth + 1, place);
+      continue;
+    }
+    if (!entry || typeof entry !== "object") continue;
+    const candidate = entry as { contentKey?: unknown; key?: unknown; areas?: unknown; items?: unknown };
+    const contentKey = typeof candidate.contentKey === "string" && candidate.contentKey.length > 0
+      ? candidate.contentKey
+      : undefined;
+    if (contentKey) into.push({ contentKey, ...place });
+
+    if (Array.isArray(candidate.areas)) {
+      for (const area of candidate.areas) {
+        if (!area || typeof area !== "object") continue;
+        const { key, items } = area as { key?: unknown; items?: unknown };
+        if (!Array.isArray(items)) continue;
+        walkLayout(items, into, depth + 1, {
+          ...(contentKey ? { parentContentKey: contentKey } : pick(place, "parentContentKey")),
+          ...(typeof key === "string" && key.length > 0 ? { areaKey: key } : {}),
+        });
+      }
+    }
+    // An area-shaped object (`{ key, items }`) met directly rather than via a
+    // block's `areas` — keep walking so its blocks still get ordered.
+    if (!contentKey && Array.isArray(candidate.items)) {
+      walkLayout(candidate.items, into, depth + 1, {
+        ...pick(place, "parentContentKey"),
+        ...(typeof candidate.key === "string" && candidate.key.length > 0 ? { areaKey: candidate.key } : pick(place, "areaKey")),
+      });
+    }
+  }
+}
+
+function pick<K extends "parentContentKey" | "areaKey">(place: Partial<Record<K, string>>, key: K): Partial<Record<K, string>> {
+  return place[key] ? { [key]: place[key] } as Partial<Record<K, string>> : {};
+}
+
+/**
+ * Put blocks in display order. Blocks the order places come first, in that
+ * order, carrying their BlockGrid `parentContentKey`/`areaKey`; the rest
+ * follow in `contentData` order:
+ *
+ * - a block nothing places (content with no layout entry / markup element) is
+ *   marked `orphaned` rather than dropped, so a caller can still see — and
+ *   clean up — the data;
+ * - when `contentData` holds the same key more than once, the last entry is
+ *   the block (Umbraco's value converter keys content by key, last write
+ *   wins) and every earlier copy is marked `duplicate`.
+ *
+ * A key the order lists more than once, or one with no content, is skipped.
+ * A null order (no layout at all) leaves `contentData` order untouched.
+ */
+export function inDisplayOrder(
+  blocks: InspectedBlock[],
+  order: ReadonlyArray<string | BlockPlacement> | null,
+): InspectedBlock[] {
+  if (order === null) return blocks;
+  const byKey = new Map<string, InspectedBlock>();
+  for (const block of blocks) {
+    if (block.contentKey) byKey.set(block.contentKey, block);
+  }
+  const placed = new Set<InspectedBlock>();
+  const ordered: InspectedBlock[] = [];
+  for (const item of order) {
+    const { contentKey, ...place } = typeof item === "string" ? { contentKey: item } : item;
+    const block = byKey.get(contentKey);
+    if (!block || placed.has(block)) continue;
+    placed.add(block);
+    ordered.push({ ...block, ...place });
+  }
+  const rest = blocks
+    .filter((b) => !placed.has(b))
+    .map((b): InspectedBlock =>
+      b.contentKey && byKey.get(b.contentKey) !== b ? { ...b, duplicate: true } : { ...b, orphaned: true });
+  return [...ordered, ...rest];
 }
 
 /** Cap on how many `availableBlocks` entries get enriched/returned — a page
@@ -382,6 +547,9 @@ function collectBlockEntryTypes(container: BlockDataContainer, into: Map<string,
 /** Attach each block's paired settings key, where the layout wires one up. */
 function withSettingsKeys(blocks: InspectedBlock[], container: unknown): InspectedBlock[] {
   return blocks.map((block) => {
+    // A duplicate copy shares the real block's key, so the layout's settings
+    // pairing belongs to the displayed entry, not to it.
+    if (block.duplicate) return block;
     const settingsKey = findSettingsKey(container, block.contentKey);
     return settingsKey ? { ...block, settingsKey } : block;
   });
