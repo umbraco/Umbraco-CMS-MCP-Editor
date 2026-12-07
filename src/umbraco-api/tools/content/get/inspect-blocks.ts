@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
-import { findSettingsKey } from "../../helpers/block-builder.js";
+import { collectBlockProperties } from "../../helpers/block-inspector.js";
 import { buildPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 
 
@@ -21,56 +21,21 @@ const outputSchema = z.object({
       contentKey: z.string().describe("The block's unique key — use this with edit-block"),
       contentTypeKey: z.string().describe("The block's element type ID"),
       settingsKey: z.string().optional().describe("The key of the block's settings entry. Absent when the block has no settings."),
+      parentContentKey: z.string().optional().describe("Block Grid only: the contentKey of the block whose area holds this block. Absent for blocks at the property root."),
+      areaKey: z.string().optional().describe("Block Grid only: the key of the area (inside parentContentKey) that holds this block. Absent for blocks at the property root."),
+      orphaned: z.literal(true).optional().describe("Present (true) only when the block's content exists but nothing in the layout/markup places it, so it isn't displayed. Orphaned blocks are listed after the displayed ones."),
+      duplicate: z.literal(true).optional().describe("Present (true) only on an extra content entry that reuses another block's contentKey. Umbraco displays the last entry for a key; marked copies aren't displayed and can't be targeted separately by contentKey."),
       properties: z.array(z.object({
         alias: z.string(),
         value: z.any(),
       })),
-    })),
+    })).describe("The blocks in display order (BlockGrid: each block, then the blocks in its areas, each carrying parentContentKey/areaKey), followed by any orphaned or duplicate entries"),
   })),
 });
 
-function isBlockListOrGridValue(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Array.isArray(value.contentData)
-  );
-}
-
-function isRteWithBlocks(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    typeof value.markup === "string" &&
-    value.blocks !== null &&
-    typeof value.blocks === "object" &&
-    Array.isArray(value.blocks?.contentData)
-  );
-}
-
-// A block's settings live in a separate settingsData entry; the pairing is only
-// recorded in the layout, so `container` (the value holding layout + contentData)
-// is passed in to resolve each block's settingsKey.
-function extractBlocks(contentData: any[], container: unknown): Array<{ contentKey: string; contentTypeKey: string; settingsKey?: string; properties: Array<{ alias: string; value: any }> }> {
-  return contentData.map((block: any) => {
-    const contentKey = block.key ?? "";
-    const settingsKey = findSettingsKey(container, contentKey);
-    return {
-      contentKey,
-      contentTypeKey: block.contentTypeKey ?? "",
-      ...(settingsKey ? { settingsKey } : {}),
-      properties: Array.isArray(block.values)
-        ? block.values.map((v: any) => ({ alias: v.alias ?? "", value: v.value }))
-        : [],
-    };
-  });
-}
-
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "inspect-blocks",
-  description: "Inspect the block structure of a content page. Shows each block's type, unique key, and property values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes.",
+  description: "Inspect the block structure of a content page. Shows each block's type, unique key, and property values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes. Blocks are listed in display order; Block Grid blocks inside an area carry parentContentKey and areaKey. Entries marked orphaned (content nothing places) or duplicate (a repeated contentKey) aren't displayed on the site.",
   inputSchema,
   outputSchema,
   slices: ["read"],
@@ -80,29 +45,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!result.ok) return result.errorResult;
     const doc = result.data;
 
-    const allValues = doc.values ?? [];
-
-    const filtered = propertyAlias
-      ? allValues.filter((v) => v.alias === propertyAlias)
-      : allValues;
-
-    const blockProperties = filtered
-      .filter((v) => isBlockListOrGridValue(v.value) || isRteWithBlocks(v.value))
-      .map((v) => {
-        const value = v.value as { contentData?: any[]; blocks?: { contentData?: any[] } };
-        if (isRteWithBlocks(value)) {
-          return {
-            propertyAlias: v.alias,
-            editorAlias: "Umbraco.RichText",
-            blocks: extractBlocks(value.blocks!.contentData!, value.blocks),
-          };
-        }
-        return {
-          propertyAlias: v.alias,
-          editorAlias: v.editorAlias ?? undefined,
-          blocks: extractBlocks(value.contentData!, value),
-        };
-      });
+    const blockProperties = collectBlockProperties(doc.values ?? [], propertyAlias);
 
     return createToolResult({
       id: doc.id,

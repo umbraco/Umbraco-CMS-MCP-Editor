@@ -27,6 +27,7 @@ import {
 import { mcpClientManager } from "../../../mcp-client.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import moveBlockTool from "../put/move-block.js";
+import inspectBlocksTool from "../get/inspect-blocks.js";
 import {
   createBlockGridFixture,
   createBlockListFixture,
@@ -76,6 +77,19 @@ async function move(extra: any, args: Record<string, unknown>) {
 
 function orderOf(result: any): string[] {
   return (getStructuredContent(result) as any).blockOrder.map((b: any) => b.contentKey);
+}
+
+/** The block order inspect-blocks reports for one property — what an agent
+ * reads back to check its move (#407). */
+async function inspectedOrder(extra: any, pageId: string, propertyAlias: string): Promise<string[]> {
+  return (await inspectedBlocks(extra, pageId, propertyAlias)).map((b: any) => b.contentKey);
+}
+
+async function inspectedBlocks(extra: any, pageId: string, propertyAlias: string): Promise<any[]> {
+  const result = await callTool(inspectBlocksTool, { id: pageId, propertyAlias }, extra);
+  expect(result.isError).toBeFalsy();
+  const [property] = (getStructuredContent(result) as any).blockProperties;
+  return property.blocks;
 }
 
 function problemOf(result: any): any {
@@ -210,6 +224,9 @@ describe("move-block", () => {
       const layout = value.layout["Umbraco.BlockList"];
       expect(layout.map((e: any) => e.contentKey)).toEqual([KEY_A, KEY_C, KEY_B]);
       expect(layout[2].settingsKey).toBe(B_SETTINGS_KEY);
+
+      // inspect-blocks reads the same order back — not contentData's A, B, C (#407).
+      expect(await inspectedOrder(extra, listPageId, listFixture!.propertyAlias)).toEqual([KEY_A, KEY_C, KEY_B]);
     }, 60000);
 
     it("moves a block after another", async () => {
@@ -228,6 +245,7 @@ describe("move-block", () => {
       const result = await move(extra, { id: listPageId, propertyAlias: listFixture!.propertyAlias, contentKey: KEY_A, position: "first" });
       expect(result.isError).toBeFalsy();
       expect(orderOf(result)).toEqual([KEY_A, KEY_C, KEY_B]);
+      expect(await inspectedOrder(extra, listPageId, listFixture!.propertyAlias)).toEqual([KEY_A, KEY_C, KEY_B]);
     }, 60000);
 
     it("moves a block last", async () => {
@@ -296,6 +314,16 @@ describe("move-block", () => {
       const value = await getPropValue(gridPageId, gridFixture!.propertyAlias);
       const parent = value.layout["Umbraco.BlockGrid"].find((e: any) => e.contentKey === GRID_PARENT_KEY);
       expect(parent.areas[0].items.map((i: any) => i.contentKey)).toEqual([KEY_B, KEY_A]);
+      // Depth-first: root block, parent block, then the parent's area items.
+      const inspected = await inspectedBlocks(extra, gridPageId, gridFixture!.propertyAlias);
+      expect(inspected.map((b) => b.contentKey)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, KEY_B, KEY_A]);
+      // Area blocks carry their place in the grid; root blocks carry neither field.
+      expect(inspected.map((b) => [b.parentContentKey ?? null, b.areaKey ?? null])).toEqual([
+        [null, null],
+        [null, null],
+        [GRID_PARENT_KEY, GRID_AREA_KEY],
+        [GRID_PARENT_KEY, GRID_AREA_KEY],
+      ]);
     }, 60000);
 
     it("passes through the CMS error when moving a block next to one in another area", async () => {
@@ -358,6 +386,7 @@ describe("move-block", () => {
 
       const value = await getPropValue(rtePageId, rteFixture!.propertyAlias);
       expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf("intro paragraph"));
+      expect(await inspectedOrder(extra, rtePageId, rteFixture!.propertyAlias)).toEqual([KEY_B, KEY_A]);
     }, 60000);
 
     it("moves a block after another in the markup", async () => {
