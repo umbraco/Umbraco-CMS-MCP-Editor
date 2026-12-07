@@ -19,7 +19,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "inspect-blocks",
-  description: "Inspect the block structure of a content page. Shows each block's type, unique key, and property values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes. Content pages only — for blocks on a Library element use inspect-element-blocks instead.",
+  description: "Inspect the block structure of a content page. Shows each block's type, unique key, and property values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes. Blocks are listed in display order; Block Grid blocks inside an area carry parentContentKey and areaKey. Entries marked orphaned (content nothing places) or duplicate (a repeated contentKey) aren't displayed on the site. Content pages only — for blocks on a Library element use inspect-element-blocks instead.",
   inputSchema,
   outputSchema,
   slices: ["read"],

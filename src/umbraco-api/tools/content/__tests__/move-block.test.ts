@@ -82,10 +82,14 @@ function orderOf(result: any): string[] {
 /** The block order inspect-blocks reports for one property — what an agent
  * reads back to check its move (#407). */
 async function inspectedOrder(extra: any, pageId: string, propertyAlias: string): Promise<string[]> {
+  return (await inspectedBlocks(extra, pageId, propertyAlias)).map((b: any) => b.contentKey);
+}
+
+async function inspectedBlocks(extra: any, pageId: string, propertyAlias: string): Promise<any[]> {
   const result = await callTool(inspectBlocksTool, { id: pageId, propertyAlias }, extra);
   expect(result.isError).toBeFalsy();
   const [property] = (getStructuredContent(result) as any).blockProperties;
-  return property.blocks.map((b: any) => b.contentKey);
+  return property.blocks;
 }
 
 function problemOf(result: any): any {
@@ -311,7 +315,15 @@ describe("move-block", () => {
       const parent = value.layout["Umbraco.BlockGrid"].find((e: any) => e.contentKey === GRID_PARENT_KEY);
       expect(parent.areas[0].items.map((i: any) => i.contentKey)).toEqual([KEY_B, KEY_A]);
       // Depth-first: root block, parent block, then the parent's area items.
-      expect(await inspectedOrder(extra, gridPageId, gridFixture!.propertyAlias)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, KEY_B, KEY_A]);
+      const inspected = await inspectedBlocks(extra, gridPageId, gridFixture!.propertyAlias);
+      expect(inspected.map((b) => b.contentKey)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, KEY_B, KEY_A]);
+      // Area blocks carry their place in the grid; root blocks carry neither field.
+      expect(inspected.map((b) => [b.parentContentKey ?? null, b.areaKey ?? null])).toEqual([
+        [null, null],
+        [null, null],
+        [GRID_PARENT_KEY, GRID_AREA_KEY],
+        [GRID_PARENT_KEY, GRID_AREA_KEY],
+      ]);
     }, 60000);
 
     it("passes through the CMS error when moving a block next to one in another area", async () => {
