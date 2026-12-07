@@ -23,10 +23,23 @@ export function chainedTlsEnv(baseUrl: string): Record<string, string> {
   return isLoopbackUrl(baseUrl) ? { NODE_TLS_REJECT_UNAUTHORIZED: "0" } : {};
 }
 
+/**
+ * Detects the Cloudflare Workers runtime via its documented
+ * `navigator.userAgent` value — reliable across the real edge, `wrangler
+ * dev`, and Miniflare. workerd's `node:process` compat shim now provides a
+ * `process.env`, so `!process.env` alone no longer distinguishes Workers
+ * from Node (#408); this check must run first, before any node:* dynamic
+ * imports are evaluated, since `findPackageJSON` isn't implemented in
+ * workerd and throws there.
+ */
+export function isWorkersRuntime(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+}
+
 async function buildServers(): Promise<McpServerConfig[]> {
-  // Guard: Workers runtime doesn't have process.env in the same way. We bail
-  // out before any node:* dynamic imports so they're never evaluated there.
-  if (typeof process === "undefined" || !process.env) return [];
+  // Guard: bail out before any node:* dynamic imports (findPackageJSON isn't
+  // implemented in workerd) so they're never evaluated in the Workers runtime.
+  if (isWorkersRuntime() || typeof process === "undefined" || !process.env) return [];
 
   const useMockChain = process.env.USE_MOCK_MCP_CHAIN === "true";
 
