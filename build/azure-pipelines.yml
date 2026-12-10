@@ -2,9 +2,8 @@ trigger:
   branches:
     include:
     - main
-    - dev
-    - v*/main
-    - v*/dev
+    - v18/main
+    - v18/dev
     - feature/*
 
 resources:
@@ -75,12 +74,12 @@ stages:
         artifact: 'npm-package'
 
 # Runs in parallel with the build and gates Deploy_Prerelease and Deploy_Npm: a failed SBOM (e.g. a
-# license policy violation) must stop a publish. Runs on the same branches (main), or on any branch
-# when sbom_generate is set (a forced run is not flagged isLatest in Dependency-Track).
+# license policy violation) must stop a publish. Runs on the same branches (main or v18/main), or on
+# any branch when sbom_generate is set (a forced run is not flagged isLatest in Dependency-Track).
 - stage: GenerateSBOM
   displayName: Generate SBOM
   dependsOn: []
-  condition: or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq('${{ parameters.sbom_generate }}', 'true'))
+  condition: or(in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/v18/main'), eq('${{ parameters.sbom_generate }}', 'true'))
   variables:
   - group: dependency-track
   jobs:
@@ -96,11 +95,12 @@ stages:
         ${{ if eq(parameters.sbom_generate, true) }}:
           sbom_is_latest: 'false'
 
-# Prereleases go to the private MyGet feed (umbracoprereleases). Public npm
-# publishing is enabled below (Deploy_Npm, gated to refs/heads/main).
+# Prereleases on both lines go to the private MyGet feed (umbracoprereleases).
+# Public npm publishing is enabled below on this line (Deploy_Npm, gated to
+# refs/heads/v18/main and scoped to sts-18* dist-tags).
 - stage: Deploy_Prerelease
   displayName: Prerelease (MyGet)
-  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/v18/main'))
   dependsOn:
     - BuildAndTest
     - GenerateSBOM
@@ -131,16 +131,27 @@ stages:
             tar -tf "${files[0]}" | grep package/package.json | head -1 | xargs tar -xf "${files[0]}" --strip-components=1
             version=$(node -p "require('./package.json').version")
 
-            # Determine release channel from the version suffix, and publish under
-            # the matching dist-tag so prereleases don't claim `latest`.
+            # Determine release channel from the version suffix.
             if [[ "${version}" == *"alpha"* ]]; then
-              tag="alpha"
+              channel="alpha"
             elif [[ "${version}" == *"beta"* ]]; then
-              tag="beta"
+              channel="beta"
             elif [[ "${version}" == *"rc"* ]]; then
-              tag="rc"
+              channel="rc"
             else
-              tag="latest"
+              channel="latest"
+            fi
+
+            # Scope the v18 (STS) line to sts-18* dist-tags so it never claims the
+            # mainline `latest`/prerelease tags (which belong to the current major).
+            if [[ "${BUILD_SOURCEBRANCH}" == "refs/heads/v18/main" ]]; then
+              if [ "$channel" = "latest" ]; then
+                tag="sts-18"
+              else
+                tag="sts-18-${channel}"
+              fi
+            else
+              tag="$channel"
             fi
 
             echo "Publishing version ${version} to MyGet ($(myGetRegistry)) with tag ${tag}"
@@ -151,10 +162,13 @@ stages:
           displayName: Push package to MyGet
           workingDirectory: $(Pipeline.Workspace)/npm-package
 
-# Public npm release, gated to refs/heads/main (the v18/main line).
+# Public npm release — enabled on the v18 (STS) line. Scoped to sts-18*
+# dist-tags via the same pattern as Deploy_Prerelease above, so a v18 stable
+# release can never claim public npm's `latest` (which belongs to the current
+# major, released from main).
 - stage: Deploy_Npm
   displayName: Npm release
-  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/v18/main'))
   dependsOn:
     - BuildAndTest
     - GenerateSBOM
@@ -184,9 +198,8 @@ stages:
             # Find the first .tgz file in the current directory
             files=( ./*.tgz )
 
-            # Extract name + version from package.json in the tarball
+            # Extract version from package.json in the tarball
             tar -tf "${files[0]}" | grep package/package.json | head -1 | xargs tar -xf "${files[0]}" --strip-components=1
-            name=$(node -p "require('./package.json').name")
             version=$(node -p "require('./package.json').version")
 
             # Determine release channel from version
@@ -200,14 +213,13 @@ stages:
               channel="latest"
             fi
 
-            # A package with no published versions at all has no `latest` dist-tag,
-            # so a plain `npm install <name>` 404s until a stable release exists.
-            # Detect that case and also point `latest` at this first publish,
-            # whatever its channel — self-limiting, since once any version is
-            # published this branch never fires again.
-            is_initial_publish=false
-            if ! npm view "${name}" version >/dev/null 2>&1; then
-              is_initial_publish=true
+            # Scope the v18 (STS) line to sts-18* dist-tags so it never claims
+            # the mainline `latest`/prerelease tags (which belong to the
+            # current major). This stage only ever runs on v18/main.
+            if [ "$channel" = "latest" ]; then
+              channel="sts-18"
+            else
+              channel="sts-18-${channel}"
             fi
 
             echo "Publishing version ${version} with tag ${channel}"
@@ -216,20 +228,16 @@ stages:
               exit 1
             fi
 
-            if [[ "${is_initial_publish}" == "true" && "${channel}" != "latest" ]]; then
-              echo "Initial publish of ${name} — also tagging ${version} as latest"
-              if ! npm dist-tag add "${name}@${version}" latest; then
-                echo "##vso[task.logissue type=error]Failed to add latest dist-tag for initial publish of ${version}"
-                exit 1
-              fi
-            fi
           displayName: Push to npm with dynamic tagging
           workingDirectory: $(Pipeline.Workspace)/npm-package
 
 # The MCP Registry release stage requires a server.json in the repo root
 # (consumed by mcp-publisher). This repo has none, so the stage is commented
-# out. Add a server.json and uncomment this stage to publish to the MCP
-# registry (Deploy_Npm above is already live).
+# out. It's also written for the main line only (condition on
+# refs/heads/main, isStableRelease read from a Deploy_Npm output this
+# branch's Deploy_Npm doesn't emit) — enabling it here would need its own
+# v18/main condition and matching output-variable plumbing in Deploy_Npm
+# above, not just uncommenting.
 #
 # - stage: Deploy_MCP_Registry
 #   displayName: MCP Registry release

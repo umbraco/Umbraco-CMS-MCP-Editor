@@ -14,6 +14,15 @@ A live-MCP audit campaign in `docs/audits/mcp-live-validation/` exercised every 
 
 ## Gitflow
 
+**This checkout is the `v18/*` line** — Umbraco 18, short-term support (STS). `main` / `dev`
+track the current major (Umbraco 19). Work for v18 goes into `v18/dev` and releases ship
+from `v18/main`: a merge there with a new `package.json` version publishes to MyGet + npm
+under `sts-18` (stable) or `sts-18-<channel>` (alpha/beta/rc) via `build/azure-pipelines.yml`,
+and `release-tag.yml` creates the tag + a GitHub Release that is not marked Latest. Never
+release 18.x from `main`. Feature branches for this line: `feature/<name>-v18`, based on
+`v18/dev` by hand (the worktree hook always bases off `dev`). PRs into `v18/dev` /
+`v18/main` run the test suite; PRs into `v18/main` also run evals.
+
 - `dev` — integration branch, all feature branches merge here
 - `main` — release branch, only merged from `dev`
 - Feature branches: `feature/<name>` (auto-prefixed by worktree hook)
@@ -227,7 +236,7 @@ entries, and the tree-walk audit — its own change.
 Custom fields defined in `config/server-config.ts`.
 
 **Umbraco-major version guard** (`config/version-guard.ts`, #247). This package's
-major tracks the Umbraco major it targets (18.x on `dev`/`main`, 17.x on `v17/*`),
+major tracks the Umbraco major it targets (18.x on `v18/*`, 19.x on `dev`/`main`, 17.x on `v17/*`),
 so the guard checks against the package major, not a generated constant.
 
 - **Stdio blocks once**, the same as `@umbraco-cms/mcp-dev`: `src/index.ts` runs the
