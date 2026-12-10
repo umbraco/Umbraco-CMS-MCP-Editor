@@ -17,12 +17,21 @@ A live-MCP audit campaign in `docs/audits/mcp-live-validation/` exercised every 
 - `dev` — integration branch, all feature branches merge here
 - `main` — release branch, only merged from `dev`
 - Feature branches: `feature/<name>` (auto-prefixed by worktree hook)
+
+`dev` / `main` track the current major, **Umbraco 19** (`@umbraco-cms/mcp-dev` 19.x,
+net11.0). A merge to `main` with a new `package.json` version publishes to MyGet + npm
+(dist-tag from the version suffix: `alpha`/`beta`/`rc`, or `latest` for a stable version)
+via `build/azure-pipelines.yml`, and `release-tag.yml` creates the tag + GitHub Release.
+PRs into `dev` / `main` run the test suite; PRs into `main` also run evals.
+
 - `v17/dev` / `v17/main` — a second, parallel branch pair with the same relationship as
-  `dev`/`main`, tracking the Umbraco 17–compatible maintenance line instead of the current
-  (Umbraco 18) line that `dev`/`main` track. Feature branches: `feature/<name>-v17` (the
+  `dev`/`main`, tracking the Umbraco 17 **LTS** line (npm `lts-17` / `lts-17-<channel>`). Feature branches: `feature/<name>-v17` (the
   `-v17` suffix says "this branch targets the v17 line"). **The worktree hook doesn't know
   about this yet** — `EnterWorktree` always bases new branches off `dev`/`main`, so a
   `-v17` branch needs its base moved to `v17/dev` by hand until the hook is taught to do it.
+- `v18/dev` / `v18/main` — the Umbraco 18 **STS** line, same relationship and setup as v17,
+  publishing under `sts-18` / `sts-18-<channel>`. Feature branches: `feature/<name>-v18`,
+  based on `v18/dev` by hand. Never release 18.x from `main`.
 
 ## Release process
 
@@ -190,7 +199,7 @@ the stdio server.
 |--------|------------|
 | Content | `content`, `publishing`, `versioning` |
 | Media | `media`, `media-management` |
-| Elements | `element` (Umbraco 18 Library section) |
+| Elements | `element` (Library section, Umbraco 18+) |
 | Structure | `blueprint`, `site-structure`, `tag`, `dictionary`, `redirect`, `relationships` |
 | Translation | `language`, `translation` |
 | Bulk | `bulk-operations` |
@@ -227,7 +236,7 @@ entries, and the tree-walk audit — its own change.
 Custom fields defined in `config/server-config.ts`.
 
 **Umbraco-major version guard** (`config/version-guard.ts`, #247). This package's
-major tracks the Umbraco major it targets (18.x on `dev`/`main`, 17.x on `v17/*`),
+major tracks the Umbraco major it targets (19.x on `dev`/`main`, 18.x on `v18/*`, 17.x on `v17/*`),
 so the guard checks against the package major, not a generated constant.
 
 - **Stdio blocks once**, the same as `@umbraco-cms/mcp-dev`: `src/index.ts` runs the
