@@ -9,12 +9,17 @@
  * none of them: a Slider left out of a new block stays unset instead of
  * starting at its configured initial value.
  *
- * This mirrors the five presets Umbraco core registers (`propertyValuePreset`
- * extensions in `src/Umbraco.Web.UI.Client`, identical in 17.7 and 18.3):
+ * This mirrors the six presets Umbraco 19 core registers (`propertyValuePreset`
+ * extensions in `src/Umbraco.Web.UI.Client`, checked against 19.0.0-rc1/rc3).
+ * Umbraco 19 changed two of them from 17/18: the Slider no longer has an
+ * `enableRange` toggle (a range is the separate `Umbraco.Slider.Range` editor),
+ * and Integer/Decimal read their bounds from a `validationRange` object instead
+ * of `min`/`max` config entries.
  *
  * | Editor alias             | Backoffice source                                                         |
  * |--------------------------|---------------------------------------------------------------------------|
  * | `Umbraco.Slider`         | property-editors/slider/slider-property-value-preset.ts                   |
+ * | `Umbraco.Slider.Range`   | property-editors/slider/range-slider-property-value-preset.ts             |
  * | `Umbraco.Integer`        | property-editors/number/integer-property-value-preset.ts                  |
  * | `Umbraco.Decimal`        | property-editors/number/decimal-property-value-preset.ts                  |
  * | `Umbraco.TrueFalse`      | property-editors/toggle/true-false-property-value-preset.ts               |
@@ -36,27 +41,40 @@ type PresetRule = (config: DataTypeConfig) => unknown;
 
 const configValue = (config: DataTypeConfig, alias: string): unknown => config.find((x) => x.alias === alias)?.value;
 
-/** slider-property-value-preset.ts — `initVal1`/`initVal2` coerce to 0 when unset or not numeric. */
+/** `initVal1`/`initVal2`, coerced to 0 when unset or not numeric (slider-property-value-preset.ts). */
+const initialValues = (config: DataTypeConfig) => ({
+  low: Number(configValue(config, "initVal1")) || 0,
+  high: Number(configValue(config, "initVal2")) || 0,
+});
+
+/** slider-property-value-preset.ts — a single-value slider holds `initVal1` at both ends. */
 const sliderPreset: PresetRule = (config) => {
-  const enableRange = Boolean(configValue(config, "enableRange") ?? false);
-  const initValueMin = Number(configValue(config, "initVal1")) || 0;
-  const initValueMax = Number(configValue(config, "initVal2")) || 0;
-  return enableRange ? { from: initValueMin, to: initValueMax } : { from: initValueMin, to: initValueMin };
+  const { low } = initialValues(config);
+  return { from: low, to: low };
 };
 
-/** resolve-number-preset-value.function.ts's parseNumberConfig. */
-function parseNumberConfig(config: DataTypeConfig, alias: string): number | undefined {
-  const value = configValue(config, alias);
+/** range-slider-property-value-preset.ts — `initVal1` to `initVal2`. */
+const rangeSliderPreset: PresetRule = (config) => {
+  const { low, high } = initialValues(config);
+  return { from: low, to: high };
+};
+
+/** resolve-number-preset-value.function.ts's parseBound. */
+function parseBound(value: unknown): number | undefined {
   if (value === undefined || value === null || value === "") return undefined;
   const num = Number(value);
   return Number.isFinite(num) ? num : undefined;
 }
 
-/** resolve-number-preset-value.function.ts — `min` when above zero, else `max` when below zero, else unset. */
+/**
+ * resolve-number-preset-value.function.ts — `validationRange.min` when above
+ * zero, else `validationRange.max` when below zero, else unset.
+ */
 function resolveNumberPresetValue(config: DataTypeConfig): number | undefined {
-  const min = parseNumberConfig(config, "min");
+  const range = configValue(config, "validationRange") as { min?: unknown; max?: unknown } | null | undefined;
+  const min = parseBound(range?.min);
   if (min !== undefined && min > 0) return min;
-  const max = parseNumberConfig(config, "max");
+  const max = parseBound(range?.max);
   if (max !== undefined && max < 0) return max;
   return undefined;
 }
@@ -75,6 +93,7 @@ const markdownPreset: PresetRule = (config) => configValue(config, "defaultValue
 /** Keyed by property editor (schema) alias, the same key the backoffice matches presets on. */
 export const PROPERTY_VALUE_PRESETS: Readonly<Record<string, PresetRule>> = {
   "Umbraco.Slider": sliderPreset,
+  "Umbraco.Slider.Range": rangeSliderPreset,
   "Umbraco.Integer": integerPreset,
   "Umbraco.Decimal": decimalPreset,
   "Umbraco.TrueFalse": trueFalsePreset,

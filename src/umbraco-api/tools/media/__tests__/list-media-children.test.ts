@@ -46,12 +46,21 @@ describe("list-media-children", () => {
     const folder = await new MediaBuilder().withName(TEST_FOLDER_NAME).create();
 
     try {
-      const result = await callTool(listMediaChildrenTool, { parentId: undefined, take: 100 }, extra);
+      // Page through the root via nextCursor: a page holds 20 items and a new
+      // folder sorts last, so on a database with more than 20 root items it
+      // isn't on the first page. (The decorated tool takes `cursor`, not
+      // skip/take — those are overwritten by the cursor-pagination wrapper.)
+      let folderItem: ListedMediaItem | undefined;
+      let cursor: string | undefined;
+      for (let page = 0; page < 25 && !folderItem; page++) {
+        const result = await callTool(listMediaChildrenTool, { parentId: undefined, cursor }, extra);
+        expect(result.isError).toBeFalsy();
+        const data = getStructuredContent(result) as { items: ListedMediaItem[]; nextCursor?: string | null };
+        folderItem = data.items.find((item) => item.id === folder.getId());
+        cursor = data.nextCursor ?? undefined;
+        if (!cursor) break;
+      }
 
-      expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as { items: ListedMediaItem[] };
-
-      const folderItem = data.items.find((item) => item.id === folder.getId());
       expect(folderItem).toMatchObject({ mediaType: "Folder", isFolder: true });
     } finally {
       await folder.delete();

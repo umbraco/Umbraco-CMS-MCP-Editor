@@ -18,25 +18,40 @@ const config = (values: Record<string, unknown>): DataTypeConfig =>
 
 describe("presetValueFor", () => {
   describe("Umbraco.Slider", () => {
-    it("uses initVal1 for both ends when range is disabled (the #303 report's config)", () => {
+    it("uses initVal1 for both ends (the #303 report's config, in its v19 shape)", () => {
       expect(
-        presetValueFor("Umbraco.Slider", config({ enableRange: false, minVal: 0, maxVal: 10, step: 1, initVal1: 4, initVal2: 0 })),
+        presetValueFor("Umbraco.Slider", config({ validationRange: { min: 0, max: 10 }, step: 1, initVal1: 4 })),
       ).toEqual({ from: 4, to: 4 });
     });
 
-    it("uses initVal1/initVal2 when range is enabled", () => {
-      expect(presetValueFor("Umbraco.Slider", config({ enableRange: true, initVal1: 2, initVal2: 7 }))).toEqual({ from: 2, to: 7 });
+    it("ignores initVal2 — a single-value slider has no high end", () => {
+      expect(presetValueFor("Umbraco.Slider", config({ initVal1: 2, initVal2: 7 }))).toEqual({ from: 2, to: 2 });
     });
 
-    it("falls back to 0 when initial values are unset or not numeric", () => {
+    it("falls back to 0 when the initial value is unset or not numeric", () => {
       expect(presetValueFor("Umbraco.Slider", [])).toEqual({ from: 0, to: 0 });
-      expect(presetValueFor("Umbraco.Slider", config({ enableRange: true, initVal1: "x" }))).toEqual({ from: 0, to: 0 });
+      expect(presetValueFor("Umbraco.Slider", config({ initVal1: "x" }))).toEqual({ from: 0, to: 0 });
     });
 
     it("parses string config values", () => {
       expect(presetValueFor("Umbraco.Slider", config({ initVal1: "3" }))).toEqual({ from: 3, to: 3 });
     });
   });
+
+  describe("Umbraco.Slider.Range", () => {
+    it("uses initVal1 to initVal2", () => {
+      expect(presetValueFor("Umbraco.Slider.Range", config({ initVal1: 2, initVal2: 7 }))).toEqual({ from: 2, to: 7 });
+    });
+
+    it("falls back to 0 for an unset or non-numeric end", () => {
+      expect(presetValueFor("Umbraco.Slider.Range", [])).toEqual({ from: 0, to: 0 });
+      expect(presetValueFor("Umbraco.Slider.Range", config({ initVal1: 3, initVal2: "x" }))).toEqual({ from: 3, to: 0 });
+    });
+  });
+
+  // Umbraco 19 nests the bounds in a `validationRange` object (the backoffice's
+  // own number-property-value-preset.test.ts builds config the same way).
+  const range = (bounds: Record<string, unknown>): DataTypeConfig => [{ alias: "validationRange", value: bounds }];
 
   describe("Umbraco.Integer", () => {
     it.each([
@@ -57,15 +72,19 @@ describe("presetValueFor", () => {
       [{ min: null }, undefined],
       [{ min: "abc" }, undefined],
     ])("config %j → %p", (cfg, expected) => {
-      expect(presetValueFor("Umbraco.Integer", config(cfg))).toBe(expected);
+      expect(presetValueFor("Umbraco.Integer", range(cfg))).toBe(expected);
+    });
+
+    it("ignores the pre-19 top-level min/max config entries", () => {
+      expect(presetValueFor("Umbraco.Integer", config({ min: 5 }))).toBeUndefined();
     });
   });
 
   describe("Umbraco.Decimal", () => {
-    it("uses the same min/max rule without rounding", () => {
-      expect(presetValueFor("Umbraco.Decimal", config({ min: 2.6 }))).toBe(2.6);
-      expect(presetValueFor("Umbraco.Decimal", config({ max: -2.4 }))).toBe(-2.4);
-      expect(presetValueFor("Umbraco.Decimal", config({ min: -1, max: 1 }))).toBeUndefined();
+    it("uses the same validationRange rule without rounding", () => {
+      expect(presetValueFor("Umbraco.Decimal", range({ min: 2.6 }))).toBe(2.6);
+      expect(presetValueFor("Umbraco.Decimal", range({ max: -2.4 }))).toBe(-2.4);
+      expect(presetValueFor("Umbraco.Decimal", range({ min: -1, max: 1 }))).toBeUndefined();
     });
   });
 

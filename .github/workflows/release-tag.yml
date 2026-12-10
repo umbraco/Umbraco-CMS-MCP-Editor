@@ -1,8 +1,11 @@
 # Tag + GitHub Release when the version on `main` changes.
 #
-# Publishing to MyGet is handled separately by build/azure-pipelines.yml on
-# pushes to `main`. This workflow only creates the git tag and the GitHub
-# Release, which the Azure pipeline does not do.
+# `main` is the current major (Umbraco 19). The v17 (LTS) and v18 (STS) lines
+# keep their own copies that release from `v17/main` / `v18/main`.
+#
+# Publishing to MyGet/npm is handled separately by build/azure-pipelines.yml on
+# pushes to `main`. This workflow only creates the git tag and the
+# GitHub Release, which the Azure pipeline does not do.
 #
 # Idempotent: it computes v<version> from package.json and skips if that tag
 # already exists, so it only tags + releases when the version is actually
