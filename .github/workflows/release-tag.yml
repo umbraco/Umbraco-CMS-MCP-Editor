@@ -10,7 +10,9 @@
 #
 # Prereleases (alpha/beta/rc suffixes) are flagged with --prerelease so they
 # don't show as the latest stable release, mirroring the dist-tag logic in
-# build/azure-pipelines.yml.
+# build/azure-pipelines.yml. Stable v17 releases also pass --latest=false:
+# the repo's "Latest" GitHub Release belongs to the current major (main), and
+# v17 is the LTS line.
 #
 # Ported from `main`'s release-tag.yml (see #42) to close the gap described
 # in #126: the v17 LTS line had no tag/release automation at all, so prior
@@ -61,4 +63,4 @@ jobs:
 
           git tag "$VERSION"
           git push origin "$VERSION"
-          gh release create "$VERSION" --title "$VERSION" --generate-notes $PRERELEASE --target v17/main
+          gh release create "$VERSION" --title "$VERSION" --generate-notes $PRERELEASE --latest=false --target v17/main
