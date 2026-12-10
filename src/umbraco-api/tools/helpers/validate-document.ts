@@ -103,7 +103,6 @@ export async function validateDocumentState(
   const variants = (target.variants ?? []).map((v) => ({
     name: v.name,
     culture: v.culture ?? null,
-    segment: v.segment ?? null,
   }));
 
   const result = await chainCms("validate-document-update", {

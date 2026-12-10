@@ -16,7 +16,14 @@ exports[`create-page should create a draft page 1`] = `
     "publishedUrls": [],
     "values": [
       {
-        "alias": "isIndexable",
+        "alias": "hideFromTopNavigation",
+        "culture": null,
+        "editorAlias": "Umbraco.TrueFalse",
+        "segment": null,
+        "value": "[NORMALIZED_VALUE]",
+      },
+      {
+        "alias": "hideFromXMLSitemap",
         "culture": null,
         "editorAlias": "Umbraco.TrueFalse",
         "segment": null,
@@ -30,7 +37,7 @@ exports[`create-page should create a draft page 1`] = `
         "value": "[NORMALIZED_VALUE]",
       },
       {
-        "alias": "hideFromTopNavigation",
+        "alias": "isIndexable",
         "culture": null,
         "editorAlias": "Umbraco.TrueFalse",
         "segment": null,
@@ -38,13 +45,6 @@ exports[`create-page should create a draft page 1`] = `
       },
       {
         "alias": "umbracoNaviHide",
-        "culture": null,
-        "editorAlias": "Umbraco.TrueFalse",
-        "segment": null,
-        "value": "[NORMALIZED_VALUE]",
-      },
-      {
-        "alias": "hideFromXMLSitemap",
         "culture": null,
         "editorAlias": "Umbraco.TrueFalse",
         "segment": null,
@@ -61,7 +61,6 @@ exports[`create-page should create a draft page 1`] = `
         "publishDate": null,
         "scheduledPublishDate": null,
         "scheduledUnpublishDate": null,
-        "segment": null,
         "state": "Draft",
         "updateDate": "NORMALIZED_DATE",
       },

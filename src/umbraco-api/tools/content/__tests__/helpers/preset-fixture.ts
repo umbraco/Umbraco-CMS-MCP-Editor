@@ -18,13 +18,11 @@ import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import { ContentTestHelper } from "./content-test-helper.js";
 
+/** The #303 report's Slider config, in Umbraco 19's shape (no enableRange; bounds in validationRange). */
 export const SLIDER_CONFIG = [
-  { alias: "enableRange", value: false },
-  { alias: "minVal", value: 0 },
-  { alias: "maxVal", value: 10 },
+  { alias: "validationRange", value: { min: 0, max: 10 } },
   { alias: "step", value: 1 },
   { alias: "initVal1", value: 4 },
-  { alias: "initVal2", value: 0 },
 ];
 /** What the backoffice's Slider preset produces for SLIDER_CONFIG. */
 export const SLIDER_PRESET = { from: 4, to: 4 };
