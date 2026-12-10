@@ -101,7 +101,8 @@ describe("validateDocumentState", () => {
           { alias: "pageTitle", value: "", culture: null, segment: null },
           { alias: "metaDescription", value: "ok", culture: null, segment: null },
         ],
-        variants: [{ name: "Test Page", culture: null, segment: null }],
+        // v19 dropped `segment` from document variants.
+        variants: [{ name: "Test Page", culture: null }],
       },
     });
   });
