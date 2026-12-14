@@ -26,16 +26,28 @@ echo "Removing worktree: $DIR_SLUG" >&2
 # `dotnet run` + compiled `demo-site` binary + any stdio MCP probe spawned
 # in the worktree can all keep the directory busy. Catch them three ways:
 #   1. Anything whose argv mentions the worktree path (pgrep -f)
-#   2. Anything with open file handles inside the worktree (lsof +D)
+#   2. Anything with an open file or cwd inside the worktree (lsof)
 #   3. The specific demo-site binary path (covers re-parented orphans)
+#
+# (2) lists every open file once and filters by path prefix. Don't use
+# `lsof +D` here: it walks the whole tree (node_modules + demo-site build
+# output, 35k+ files), which on a cold cache alone could exceed the hook's
+# timeout, and kill_holders runs twice. The prefix filter costs ~0.5s at any size.
+holders_by_open_files() {
+  lsof -nP -Fpn 2>/dev/null | awk -v root="$WORKTREE_PATH" '
+    /^p/ { pid = substr($0, 2) }
+    /^n/ { f = substr($0, 2); if (f == root || index(f, root "/") == 1) print pid }
+  '
+}
+
 kill_holders() {
   local signal="$1"
   local pids
   pids=$( {
     pgrep -f "$WORKTREE_PATH" 2>/dev/null
-    lsof -t +D "$WORKTREE_PATH" 2>/dev/null
+    holders_by_open_files
     pgrep -f "$WORKTREE_PATH/demo-site/bin/" 2>/dev/null
-  } | sort -u | tr '\n' ' ')
+  } | grep -vxE "$$|$PPID" | sort -u | tr '\n' ' ')
   if [ -n "$pids" ]; then
     echo "Sending $signal to: $pids" >&2
     echo "$pids" | xargs kill -"$signal" 2>/dev/null || true
