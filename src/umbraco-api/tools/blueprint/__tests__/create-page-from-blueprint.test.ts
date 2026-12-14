@@ -19,10 +19,31 @@ const SOURCE_PAGE_NAME = "_Test Blueprint Source";
 const BLUEPRINT_NAME = "_Test Page From Blueprint";
 const PAGE_NAME = "_Test Created From Blueprint";
 
+const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 async function getDocument(id: string): Promise<any> {
   const result = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
   if (result.isError) throw new Error(`get-document-by-id failed: ${JSON.stringify(extractChainedResult(result))}`);
   return extractChainedResult(result);
+}
+
+/**
+ * Make created-page data snapshot-stable. Each distinct UUID becomes `<uuid-N>`
+ * in order of first appearance, so the snapshot still shows which layout entry
+ * points at which content and settings entry, without depending on per-run
+ * keys. `replacements` swaps instance-specific strings (cultures) for
+ * placeholders.
+ */
+function normalize(value: unknown, replacements: Record<string, string> = {}): unknown {
+  let json = JSON.stringify(value);
+  for (const [from, to] of Object.entries(replacements)) json = json.split(from).join(to);
+  const seen = new Map<string, string>();
+  json = json.replace(UUID_PATTERN, (uuid) => {
+    const key = uuid.toLowerCase();
+    if (!seen.has(key)) seen.set(key, `<uuid-${seen.size + 1}>`);
+    return seen.get(key)!;
+  });
+  return JSON.parse(json);
 }
 
 describe("create-page-from-blueprint", () => {
@@ -60,30 +81,23 @@ describe("create-page-from-blueprint", () => {
         extra,
       );
 
-      expect(result.isError).toBeFalsy();
       const data = getStructuredContent(result) as any;
       createdPageIds.push(data.id);
 
-      expect(data.blueprint).toEqual({ id: blueprint.getId(), name: BLUEPRINT_NAME });
-      expect(data.documentTypeId).toBe(fixture.donorDocTypeId);
+      const toolSnapshot = createSnapshotResult(result, data.id);
+      toolSnapshot.structuredContent.blueprint.id = "<blueprint-id>";
+      toolSnapshot.structuredContent.documentTypeId = "<document-type-id>";
+      expect(toolSnapshot).toMatchSnapshot("tool result");
 
       const doc = await getDocument(data.id);
-      expect(doc.variants[0].state).toBe("Draft");
-      const blockValue = doc.values.find((v: any) => v.alias === fixture.propertyAlias)?.value;
-      expect(blockValue.contentData).toHaveLength(1);
-      expect(blockValue.settingsData).toHaveLength(1);
-      expect(blockValue.contentData[0].values.find((v: any) => v.alias === fixture.blockPropertyAlias)?.value)
-        .toBe("_seeded block value");
-      expect(blockValue.settingsData[0].values.find((v: any) => v.alias === fixture.settings!.settingsPropertyAlias)?.value)
-        .toBe("_seeded settings value");
-
-      const normalized = createSnapshotResult(result, data.id);
-      const snapshotData = getStructuredContent(normalized) as any;
-      snapshotData.blueprint.id = "<blueprint-id>";
-      snapshotData.documentTypeId = "<document-type-id>";
-      expect(snapshotData).toMatchSnapshot();
+      expect(normalize({
+        state: doc.variants[0].state,
+        blocks: doc.values.find((v: any) => v.alias === fixture.propertyAlias),
+      })).toMatchSnapshot("created page blocks");
     }, 60000);
 
+    // Compares two pages against each other and the blueprint, which a
+    // snapshot can't express (keys are normalized away), so this one asserts.
     it("gives each new page its own block keys", async () => {
       const first = getStructuredContent(
         await callTool(createPageFromBlueprintTool, { blueprintId: blueprint.getId(), name: PAGE_NAME }, extra),
@@ -126,12 +140,33 @@ describe("create-page-from-blueprint", () => {
     let secondaryCulture: string;
     let sourcePageId: string;
     let blueprint: BlueprintBuilder;
+    let cultures: Record<string, string>;
+
+    /** Snapshot the tool result and the created page's variants and values. */
+    async function snapshotCreatedPage(result: any): Promise<void> {
+      const data = getStructuredContent(result) as any;
+      createdPageIds.push(data.id);
+
+      const toolSnapshot = createSnapshotResult(result, data.id);
+      toolSnapshot.structuredContent.blueprint.id = "<blueprint-id>";
+      toolSnapshot.structuredContent.documentTypeId = "<document-type-id>";
+      expect(normalize(toolSnapshot, cultures)).toMatchSnapshot("tool result");
+
+      const doc = await getDocument(data.id);
+      expect(normalize({
+        variants: doc.variants.map((v: any) => ({ culture: v.culture, name: v.name, state: v.state })),
+        values: doc.values
+          .filter((v: any) => v.alias === propertyAlias)
+          .map((v: any) => ({ alias: v.alias, culture: v.culture, value: v.value })),
+      }, cultures)).toMatchSnapshot("created page");
+    }
 
     beforeAll(async () => {
       const result = await variantFixture.create(extra);
       propertyAlias = result.propertyAlias;
       defaultCulture = result.defaultCulture;
       secondaryCulture = result.secondaryCulture;
+      cultures = { [defaultCulture]: "<default-culture>", [secondaryCulture]: "<secondary-culture>" };
 
       const createResult = await mcpClientManager.callTool("cms", "create-document", {
         documentTypeId: result.documentTypeId,
@@ -160,15 +195,7 @@ describe("create-page-from-blueprint", () => {
         extra,
       );
 
-      expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
-      createdPageIds.push(data.id);
-      expect(data.culture).toBe(defaultCulture);
-
-      const doc = await getDocument(data.id);
-      const titles = doc.values.filter((v: any) => v.alias === propertyAlias);
-      expect(titles).toHaveLength(1);
-      expect(titles[0].value).toBe("Overridden title");
+      await snapshotCreatedPage(result);
     }, 60000);
 
     it("uses the blueprint's content from its own culture when it has none in the requested culture", async () => {
@@ -178,17 +205,7 @@ describe("create-page-from-blueprint", () => {
         extra,
       );
 
-      expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
-      createdPageIds.push(data.id);
-      expect(data.culture).toBe(secondaryCulture);
-      expect(data.message).toContain(`using the blueprint's ${defaultCulture} content`);
-
-      const doc = await getDocument(data.id);
-      expect(doc.variants.map((v: any) => v.culture)).toEqual([secondaryCulture]);
-      const title = doc.values.find((v: any) => v.alias === propertyAlias);
-      expect(title.culture).toBe(secondaryCulture);
-      expect(title.value).toBe("Blueprint title");
+      await snapshotCreatedPage(result);
     }, 60000);
   });
 
