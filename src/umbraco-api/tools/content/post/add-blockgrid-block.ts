@@ -24,7 +24,7 @@ const inputSchema = {
   id: z.guid().describe("The ID of the page containing the BlockGrid property"),
   propertyAlias: z.string().describe("The document property alias holding the BlockGrid (e.g. 'pageContent'). Use inspect-blocks first to find this."),
   contentTypeKey: z.guid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
-  values: z.array(valueSchema).min(1).describe("Initial values for the new block's content properties (at least one required)"),
+  values: z.array(valueSchema).optional().describe("Initial values for the new block's content properties. Omit or pass [] for an element type with no properties (e.g. a layout block that only provides areas), or to add the block empty"),
   position: positionSchema.describe("Where to insert the new block within its scope. Defaults to 'append'."),
   columnSpan: z.number().int().min(1).max(12).optional().describe("Grid column span (1-12). Defaults to 12."),
   rowSpan: z.number().int().min(1).optional().describe("Grid row span. Defaults to 1."),
@@ -86,7 +86,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const cultureValue = culture ?? null;
     const segmentValue = segment ?? null;
 
-    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
+    const blockProperties = await toNewBlockProperties(contentTypeKey, values ?? [], settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
     if (!blockProperties.ok) return blockProperties.errorResult;
 
     const createResult = await chainCms("create-document-block", {

@@ -552,6 +552,118 @@ export async function createBlockGridFixture(extra: any, name: string): Promise<
   };
 }
 
+const PROVISIONED_LAYOUT_ELEMENT_ALIAS = "_auditLayoutBlock";
+const PROVISIONED_LAYOUT_ELEMENT_NAME = "_Audit layout block";
+const PROVISIONED_LAYOUT_BLOCKGRID_NAME = "_Audit layout blockgrid";
+const PROVISIONED_LAYOUT_DOCTYPE_ALIAS = "_auditLayoutHost";
+const PROVISIONED_LAYOUT_DOCTYPE_NAME = "_Audit layout host";
+/** Fixed so an already-provisioned data type (found by name) keeps a known area key. */
+const LAYOUT_AREA_KEY = "44444444-4444-4444-8444-444444444444";
+
+export interface LayoutBlockGridFixture {
+  pageId: string;
+  propertyAlias: string;
+  /** Element type with NO properties: it only provides an area (#440) */
+  layoutElementTypeId: string;
+  layoutAreaKey: string;
+  /** The audit element type (one "title" TextBox), allowed inside the area */
+  featureElementTypeId: string;
+  featurePropertyAlias: string;
+  cleanup(): Promise<void>;
+}
+
+/**
+ * A page whose BlockGrid allows a property-less "layout" block (one area,
+ * 12 columns) at root, and the audit element type inside that area. This is how
+ * sites that build every page from layout blocks (12, 6|6, 3|6|3, …) are set up:
+ * the layout block carries no content of its own. The page starts empty.
+ * Provisioning is idempotent; only the page is cleaned up.
+ */
+export async function createLayoutBlockGridFixture(name: string): Promise<LayoutBlockGridFixture | null> {
+  const featureElementTypeId = await provisionAuditElementType();
+  if (!featureElementTypeId) return null;
+
+  let layoutElementTypeId = await findDocTypeId(PROVISIONED_LAYOUT_ELEMENT_ALIAS, PROVISIONED_LAYOUT_ELEMENT_NAME);
+  if (!layoutElementTypeId) {
+    const created = await mcpClientManager.callTool("cms", "create-element-type", {
+      name: PROVISIONED_LAYOUT_ELEMENT_NAME,
+      alias: PROVISIONED_LAYOUT_ELEMENT_ALIAS,
+      icon: "icon-layout",
+      compositions: [],
+      properties: [],
+    });
+    if (created.isError) return null;
+    layoutElementTypeId = extractChainedResult(created)?.id;
+  }
+  if (!layoutElementTypeId) return null;
+
+  const findGridDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_LAYOUT_BLOCKGRID_NAME });
+  let blockGridDtId = (extractChainedResult(findGridDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_LAYOUT_BLOCKGRID_NAME)?.id;
+  if (!blockGridDtId) {
+    const created = await mcpClientManager.callTool("cms", "create-data-type", {
+      name: PROVISIONED_LAYOUT_BLOCKGRID_NAME,
+      editorAlias: "Umbraco.BlockGrid",
+      editorUiAlias: "Umb.PropertyEditorUi.BlockGrid",
+      values: [
+        { alias: "gridColumns", value: 12 },
+        { alias: "blocks", value: [
+          {
+            contentElementTypeKey: layoutElementTypeId,
+            allowAtRoot: true,
+            allowInAreas: false,
+            columnSpanOptions: [{ columnSpan: 12 }],
+            rowMinSpan: 1,
+            rowMaxSpan: 1,
+            areaGridColumns: 12,
+            areas: [{ key: LAYOUT_AREA_KEY, alias: "main", columnSpan: 12, rowSpan: 1, minAllowed: 0, specifiedAllowance: [] }],
+          },
+          {
+            contentElementTypeKey: featureElementTypeId,
+            allowAtRoot: false,
+            allowInAreas: true,
+            columnSpanOptions: [{ columnSpan: 12 }],
+            rowMinSpan: 1,
+            rowMaxSpan: 1,
+          },
+        ] },
+      ],
+    });
+    if (created.isError) return null;
+    blockGridDtId = extractChainedResult(created)?.id;
+  }
+  if (!blockGridDtId) return null;
+
+  let docTypeId = await findDocTypeId(PROVISIONED_LAYOUT_DOCTYPE_ALIAS, PROVISIONED_LAYOUT_DOCTYPE_NAME);
+  if (!docTypeId) {
+    const created = await mcpClientManager.callTool("cms", "create-document-type", {
+      name: PROVISIONED_LAYOUT_DOCTYPE_NAME,
+      alias: PROVISIONED_LAYOUT_DOCTYPE_ALIAS,
+      icon: "icon-document",
+      allowedAsRoot: true,
+      compositions: [],
+      allowedDocumentTypes: [],
+      properties: [{ name: "Page grid", alias: "pageGrid", dataTypeId: blockGridDtId, group: "Content" }],
+    });
+    if (created.isError) return null;
+    docTypeId = extractChainedResult(created)?.id;
+  }
+  if (!docTypeId) return null;
+
+  const page = await new ContentBuilder().withName(name).withDocumentType(docTypeId).create();
+
+  return {
+    pageId: page.getId(),
+    propertyAlias: "pageGrid",
+    layoutElementTypeId,
+    layoutAreaKey: LAYOUT_AREA_KEY,
+    featureElementTypeId,
+    featurePropertyAlias: "title",
+    cleanup: async () => {
+      await ContentTestHelper.cleanupById(page.getId());
+    },
+  };
+}
+
 export interface RteFixture extends DonorInfo {
   page: ContentBuilder;
   pageId: string;
