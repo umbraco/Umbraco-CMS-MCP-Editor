@@ -248,4 +248,20 @@ describe("add-rte-block", () => {
       await ContentTestHelper.cleanupById(freshPageId);
     }
   }, 60000);
+
+  it("adds a block with values omitted (#440)", async () => {
+    expect(fixture).not.toBeNull();
+    const f = fixture!;
+
+    const result = await callTool(addRteBlockTool, {
+      id: f.pageId,
+      propertyAlias: f.propertyAlias,
+      contentTypeKey: f.elementTypeId,
+    }, extra);
+
+    expect(result.isError).toBeFalsy();
+    const data = getStructuredContent(result) as any;
+    const value = await getRteValue(f.pageId, f.propertyAlias);
+    expect(value?.markup).toContain(`data-content-key="${data.contentKey}"`);
+  }, 60000);
 });
