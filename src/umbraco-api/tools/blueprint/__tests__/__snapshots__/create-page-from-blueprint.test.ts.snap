@@ -1,0 +1,23 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`create-page-from-blueprint blueprint with blocks and block settings creates a draft page carrying the blueprint's blocks and block settings 1`] = `
+{
+  "blueprint": {
+    "id": "<blueprint-id>",
+    "name": "_Test Page From Blueprint",
+  },
+  "culture": null,
+  "documentTypeId": "<document-type-id>",
+  "id": "00000000-0000-0000-0000-000000000000",
+  "message": "Created draft page "_Test Created From Blueprint" from blueprint "_Test Page From Blueprint"",
+  "name": "_Test Created From Blueprint",
+  "previewUrl": {
+    "requiresBackofficeAuth": true,
+    "url": "<preview-url>",
+  },
+  "validation": {
+    "errors": [],
+    "valid": true,
+  },
+}
+`;
