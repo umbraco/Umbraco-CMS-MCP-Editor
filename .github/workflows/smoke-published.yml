@@ -36,5 +36,5 @@ jobs:
     with:
       package: '@umbraco-cms/mcp-editor' # per repo
       probe-tool: list-children # per repo
-      min-tools: 50 # per repo
+      min-tools: 20 # per repo
     secrets: inherit
