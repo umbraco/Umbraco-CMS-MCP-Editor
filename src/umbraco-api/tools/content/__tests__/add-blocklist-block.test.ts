@@ -318,6 +318,22 @@ describe("add-blocklist-block", () => {
     }
   }, 60000);
 
+  it("adds a block with values omitted (#440)", async () => {
+    expect(fixture).not.toBeNull();
+    const f = fixture!;
+
+    const result = await callTool(addBlocklistBlockTool, {
+      id: f.pageId,
+      propertyAlias: f.propertyAlias,
+      contentTypeKey: f.elementTypeId,
+    }, extra);
+
+    expect(result.isError).toBeFalsy();
+    const data = getStructuredContent(result) as any;
+    const layout = await getBlockListLayout(f.pageId, f.propertyAlias);
+    expect(layout[layout.length - 1].contentKey).toBe(data.contentKey);
+  }, 60000);
+
   describe("property value presets (#303)", () => {
     let presets: PresetFixture | null = null;
 
