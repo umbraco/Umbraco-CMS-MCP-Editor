@@ -31,7 +31,7 @@ const inputSchema = {
   areaKey: z.guid().optional().describe("Optional area key. If supplied, the new block is inserted as a nested item inside that area; otherwise it goes into the top-level row layout."),
   parentContentKey: z.guid().optional().describe("Required when areaKey is supplied — the contentKey of the block whose area you are inserting into."),
   settingsTypeKey: z.guid().optional().describe("Optional element type ID for the new block's settings"),
-  settingsValues: z.array(valueSchema).optional().describe("Required when settingsTypeKey is supplied — the initial settings property values"),
+  settingsValues: z.array(valueSchema).optional().describe("The initial settings property values. Only with settingsTypeKey; omit or pass [] to create the block's settings empty, as the back office does"),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),
 };
@@ -53,9 +53,6 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   slices: ["create"],
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   handler: async ({ id, propertyAlias, contentTypeKey, values, position, columnSpan, rowSpan, areaKey, parentContentKey, settingsTypeKey, settingsValues, culture, segment }) => {
-    if (settingsTypeKey && (!settingsValues || settingsValues.length === 0)) {
-      return createToolResultError({ content: [{ type: "text", text: "settingsValues is required when settingsTypeKey is provided." }], isError: true });
-    }
     if (!settingsTypeKey && settingsValues && settingsValues.length > 0) {
       return createToolResultError({ content: [{ type: "text", text: "settingsTypeKey is required when settingsValues is provided." }], isError: true });
     }

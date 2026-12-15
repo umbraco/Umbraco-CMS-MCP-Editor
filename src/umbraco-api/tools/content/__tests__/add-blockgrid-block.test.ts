@@ -8,7 +8,7 @@ import {
 } from "./setup.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import addBlockgridBlockTool from "../post/add-blockgrid-block.js";
-import { createBlockGridFixture, createLayoutBlockGridFixture, type BlockGridFixture } from "./helpers/block-fixture.js";
+import { createBlockGridFixture, createLayoutBlockGridFixture, createSettingsBlockHostFixture, getBlockSettingsEntry, type BlockGridFixture } from "./helpers/block-fixture.js";
 import { ContentBuilder } from "./helpers/content-builder.js";
 import { createBlockSnapshotResult } from "./helpers/block-snapshot.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
@@ -315,6 +315,37 @@ describe("add-blockgrid-block", () => {
       expect(area?.items.map(i => i.contentKey)).toEqual([featureKey]);
     } finally {
       await l.cleanup();
+    }
+  }, 120000);
+
+  it.each([
+    ["settingsValues: []", []],
+    ["settingsValues omitted", undefined],
+  ])("creates the block's settings empty when settingsTypeKey is given with %s", async (_label, settingsValues) => {
+    const host = await createSettingsBlockHostFixture("_Test add-blockgrid-block empty settings");
+    expect(host).not.toBeNull();
+    const h = host!;
+
+    try {
+      const result = await callTool(addBlockgridBlockTool, {
+        id: h.pageId,
+        propertyAlias: h.gridPropertyAlias,
+        contentTypeKey: h.elementTypeId,
+        values: [{ alias: h.blockPropertyAlias, value: "_empty-settings content" }],
+        settingsTypeKey: h.elementTypeId,
+        settingsValues,
+      }, extra);
+      expect(result.isError).toBeFalsy();
+      const contentKey = (getStructuredContent(result) as any).contentKey;
+
+      // The back office creates a settings entry even when no setting is filled in.
+      const { settingsKey, settings } = await getBlockSettingsEntry(h.pageId, h.gridPropertyAlias, contentKey);
+      expect(typeof settingsKey).toBe("string");
+      expect(settings).toBeDefined();
+      expect(settings.contentTypeKey).toBe(h.elementTypeId);
+      expect(settings.values ?? []).toEqual([]);
+    } finally {
+      await h.cleanup();
     }
   }, 120000);
 });
