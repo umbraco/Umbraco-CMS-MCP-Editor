@@ -29,7 +29,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "get-blueprint",
-  description: "Get the full details of a page blueprint including its pre-filled property values. Blueprints are page templates that provide default content when creating new pages.",
+  description: "Get the full details of a page blueprint including its pre-filled property values. Blueprints are page templates that provide default content when creating new pages. To create a page from a blueprint, use create-page-from-blueprint rather than copying these values by hand.",
   inputSchema,
   outputSchema,
   slices: ["read"],
