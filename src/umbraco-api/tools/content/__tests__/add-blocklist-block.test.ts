@@ -243,6 +243,42 @@ describe("add-blocklist-block", () => {
     expect(newEntry!.settingsKey).toMatch(/^[0-9a-f-]{36}$/i);
   }, 60000);
 
+  it.each([
+    ["settingsValues: []", []],
+    ["settingsValues omitted", undefined],
+  ])("creates the block's settings empty when settingsTypeKey is given with %s", async (_label, settingsValues) => {
+    expect(settingsFixture?.settings).toBeTruthy();
+    const f = settingsFixture!;
+    const settings = f.settings!;
+
+    const result = await callTool(addBlocklistBlockTool,
+      {
+        id: f.pageId,
+        propertyAlias: f.propertyAlias,
+        contentTypeKey: f.elementTypeId,
+        values: [{ alias: f.blockPropertyAlias, value: "_empty-settings content" }],
+        position: undefined,
+        settingsTypeKey: settings.settingsElementTypeId,
+        settingsValues,
+        culture: undefined,
+        segment: undefined,
+      },
+      extra,
+    );
+    expect(result.isError).toBeFalsy();
+    const data = getStructuredContent(result) as any;
+
+    // The back office creates a settings entry even when no setting is filled in.
+    const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
+    const value = (doc.values ?? []).find((v: any) => v.alias === f.propertyAlias)?.value;
+    const entry = (value?.layout?.["Umbraco.BlockList"] ?? []).find((l: any) => l.contentKey === data.contentKey);
+    expect(typeof entry?.settingsKey).toBe("string");
+    const settingsEntry = (value?.settingsData ?? []).find((s: any) => s.key === entry.settingsKey);
+    expect(settingsEntry).toBeDefined();
+    expect(settingsEntry.contentTypeKey).toBe(settings.settingsElementTypeId);
+    expect(settingsEntry.values ?? []).toEqual([]);
+  }, 60000);
+
   it("returns a friendly 404 naming settingsTypeKey (not contentTypeKey) when only the settings element type is stale", async () => {
     expect(settingsFixture?.settings).toBeTruthy();
     const f = settingsFixture!;
@@ -316,6 +352,22 @@ describe("add-blocklist-block", () => {
     } finally {
       await ContentTestHelper.cleanupById(freshPageId);
     }
+  }, 60000);
+
+  it("adds a block with values omitted (#440)", async () => {
+    expect(fixture).not.toBeNull();
+    const f = fixture!;
+
+    const result = await callTool(addBlocklistBlockTool, {
+      id: f.pageId,
+      propertyAlias: f.propertyAlias,
+      contentTypeKey: f.elementTypeId,
+    }, extra);
+
+    expect(result.isError).toBeFalsy();
+    const data = getStructuredContent(result) as any;
+    const layout = await getBlockListLayout(f.pageId, f.propertyAlias);
+    expect(layout[layout.length - 1].contentKey).toBe(data.contentKey);
   }, 60000);
 
   describe("property value presets (#303)", () => {

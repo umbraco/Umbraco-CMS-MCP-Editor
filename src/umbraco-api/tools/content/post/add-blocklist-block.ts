@@ -28,10 +28,10 @@ const inputSchema = {
   id: z.guid().describe("The ID of the page containing the BlockList property"),
   propertyAlias: z.string().describe("The document property alias holding the BlockList (e.g. 'mainContent'). Use inspect-blocks first to find this."),
   contentTypeKey: z.guid().describe("The element type ID for the new block's content. Use inspect-blocks on a page that already has this kind of block to find it."),
-  values: z.array(valueSchema).min(1).describe("Initial values for the new block's content properties (at least one required)"),
+  values: z.array(valueSchema).optional().describe("Initial values for the new block's content properties. Omit or pass [] for an element type with no properties (e.g. a layout block that only provides areas), or to add the block empty"),
   position: positionSchema.describe("Where to insert the new block. Defaults to 'append'."),
   settingsTypeKey: z.guid().optional().describe("Optional element type ID for the new block's settings"),
-  settingsValues: z.array(valueSchema).optional().describe("Required when settingsTypeKey is supplied — the initial settings property values"),
+  settingsValues: z.array(valueSchema).optional().describe("The initial settings property values. Only with settingsTypeKey; omit or pass [] to create the block's settings empty, as the back office does"),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),
 };
@@ -53,9 +53,6 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   slices: ["create"],
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   handler: async ({ id, propertyAlias, contentTypeKey, values, position, settingsTypeKey, settingsValues, culture, segment }) => {
-    if (settingsTypeKey && (!settingsValues || settingsValues.length === 0)) {
-      return createToolResultError({ content: [{ type: "text", text: "settingsValues is required when settingsTypeKey is provided." }], isError: true });
-    }
     if (!settingsTypeKey && settingsValues && settingsValues.length > 0) {
       return createToolResultError({ content: [{ type: "text", text: "settingsTypeKey is required when settingsValues is provided." }], isError: true });
     }
@@ -83,7 +80,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const cultureValue = culture ?? null;
     const segmentValue = segment ?? null;
 
-    const blockProperties = await toNewBlockProperties(contentTypeKey, values, settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
+    const blockProperties = await toNewBlockProperties(contentTypeKey, values ?? [], settingsTypeKey, settingsValues, cultureValue, segmentValue, { documentTypeId: doc.documentType.id, propertyAlias });
     if (!blockProperties.ok) return blockProperties.errorResult;
 
     const createResult = await chainCms("create-document-block", {

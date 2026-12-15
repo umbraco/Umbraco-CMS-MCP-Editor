@@ -1,0 +1,175 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`create-page-from-blueprint blueprint with blocks and block settings creates a draft page carrying the blueprint's blocks and block settings: created page blocks 1`] = `
+{
+  "blocks": {
+    "alias": "blocks",
+    "culture": null,
+    "editorAlias": "Umbraco.BlockList",
+    "segment": null,
+    "value": {
+      "contentData": [
+        {
+          "contentTypeKey": "<uuid-4>",
+          "key": "<uuid-2>",
+          "values": [
+            {
+              "alias": "title",
+              "culture": null,
+              "editorAlias": "Umbraco.TextBox",
+              "segment": null,
+              "value": "_seeded block value",
+            },
+          ],
+        },
+      ],
+      "expose": [
+        {
+          "contentKey": "<uuid-2>",
+          "culture": null,
+        },
+      ],
+      "layout": {
+        "Umbraco.BlockList": [
+          {
+            "$type": "BlockListLayoutItem",
+            "contentKey": "<uuid-2>",
+            "isExternalContent": false,
+            "key": "<uuid-1>",
+            "settingsKey": "<uuid-3>",
+          },
+        ],
+      },
+      "settingsData": [
+        {
+          "contentTypeKey": "<uuid-4>",
+          "key": "<uuid-3>",
+          "values": [
+            {
+              "alias": "title",
+              "culture": null,
+              "editorAlias": "Umbraco.TextBox",
+              "segment": null,
+              "value": "_seeded settings value",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  "state": "Draft",
+}
+`;
+
+exports[`create-page-from-blueprint blueprint with blocks and block settings creates a draft page carrying the blueprint's blocks and block settings: tool result 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "blueprint": {
+      "id": "<blueprint-id>",
+      "name": "_Test Page From Blueprint",
+    },
+    "culture": null,
+    "documentTypeId": "<document-type-id>",
+    "id": "00000000-0000-0000-0000-000000000000",
+    "message": "Created draft page "_Test Created From Blueprint" from blueprint "_Test Page From Blueprint"",
+    "name": "_Test Created From Blueprint",
+    "previewUrl": {
+      "requiresBackofficeAuth": true,
+      "url": "<preview-url>",
+    },
+    "validation": {
+      "errors": [],
+      "valid": true,
+    },
+  },
+}
+`;
+
+exports[`create-page-from-blueprint culture-variant blueprint applies an override value on top of the blueprint's content: created page 1`] = `
+{
+  "values": [
+    {
+      "alias": "variantTitle",
+      "culture": "<default-culture>",
+      "value": "Overridden title",
+    },
+  ],
+  "variants": [
+    {
+      "culture": "<default-culture>",
+      "name": "_Test Created From Blueprint",
+      "state": "Draft",
+    },
+  ],
+}
+`;
+
+exports[`create-page-from-blueprint culture-variant blueprint applies an override value on top of the blueprint's content: tool result 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "blueprint": {
+      "id": "<blueprint-id>",
+      "name": "_Test Page From Blueprint",
+    },
+    "culture": "<default-culture>",
+    "documentTypeId": "<document-type-id>",
+    "id": "<uuid-1>",
+    "message": "Created draft page "_Test Created From Blueprint" from blueprint "_Test Page From Blueprint"",
+    "name": "_Test Created From Blueprint",
+    "previewUrl": {
+      "requiresBackofficeAuth": true,
+      "url": "<preview-url>",
+    },
+    "validation": {
+      "errors": [],
+      "valid": true,
+    },
+  },
+}
+`;
+
+exports[`create-page-from-blueprint culture-variant blueprint uses the blueprint's content from its own culture when it has none in the requested culture: created page 1`] = `
+{
+  "values": [
+    {
+      "alias": "variantTitle",
+      "culture": "<secondary-culture>",
+      "value": "Blueprint title",
+    },
+  ],
+  "variants": [
+    {
+      "culture": "<secondary-culture>",
+      "name": "_Test Created From Blueprint",
+      "state": "Draft",
+    },
+  ],
+}
+`;
+
+exports[`create-page-from-blueprint culture-variant blueprint uses the blueprint's content from its own culture when it has none in the requested culture: tool result 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "blueprint": {
+      "id": "<blueprint-id>",
+      "name": "_Test Page From Blueprint",
+    },
+    "culture": "<secondary-culture>",
+    "documentTypeId": "<document-type-id>",
+    "id": "<uuid-1>",
+    "message": "Created draft page "_Test Created From Blueprint" from blueprint "_Test Page From Blueprint" using the blueprint's <default-culture> content (it has none in <secondary-culture>)",
+    "name": "_Test Created From Blueprint",
+    "previewUrl": {
+      "requiresBackofficeAuth": true,
+      "url": "<preview-url>",
+    },
+    "validation": {
+      "errors": [],
+      "valid": true,
+    },
+  },
+}
+`;
