@@ -27,7 +27,7 @@ const inputSchema = {
   values: z.array(valueSchema).optional().describe("Initial values for the new block's content properties. Omit or pass [] for an element type with no properties (e.g. a layout block that only provides areas), or to add the block empty"),
   position: positionSchema.describe("Where to insert the new block tag in the markup. Defaults to 'append' (after the last block, or at the end of the markup)."),
   settingsTypeKey: z.guid().optional().describe("Optional element type ID for the new block's settings"),
-  settingsValues: z.array(valueSchema).optional().describe("Required when settingsTypeKey is supplied — the initial settings property values"),
+  settingsValues: z.array(valueSchema).optional().describe("The initial settings property values. Only with settingsTypeKey; omit or pass [] to create the block's settings empty, as the back office does"),
   culture: z.string().nullable().optional().describe("Culture code if the document property is variant"),
   segment: z.string().nullable().optional().describe("Segment if the document property is variant"),
 };
@@ -49,9 +49,6 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   slices: ["create"],
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   handler: async ({ id, propertyAlias, contentTypeKey, values, position, settingsTypeKey, settingsValues, culture, segment }) => {
-    if (settingsTypeKey && (!settingsValues || settingsValues.length === 0)) {
-      return createToolResultError({ content: [{ type: "text", text: "settingsValues is required when settingsTypeKey is provided." }], isError: true });
-    }
     if (!settingsTypeKey && settingsValues && settingsValues.length > 0) {
       return createToolResultError({ content: [{ type: "text", text: "settingsTypeKey is required when settingsValues is provided." }], isError: true });
     }
