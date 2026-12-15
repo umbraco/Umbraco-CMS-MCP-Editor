@@ -669,6 +669,121 @@ export async function createLayoutBlockGridFixture(name: string): Promise<Layout
   };
 }
 
+const PROVISIONED_SETTINGS_BLOCKGRID_NAME = "_Audit blockgrid with settings";
+const PROVISIONED_SETTINGS_RTE_NAME = "_Audit rte with block settings";
+const PROVISIONED_SETTINGS_DOCTYPE_ALIAS = "_auditSettingsBlockHost";
+const PROVISIONED_SETTINGS_DOCTYPE_NAME = "_Audit settings block host";
+
+export interface SettingsBlockHostFixture {
+  pageId: string;
+  /** BlockGrid property whose block type has a settings element type */
+  gridPropertyAlias: string;
+  /** Rich Text property whose block type has a settings element type */
+  rtePropertyAlias: string;
+  /** Used as both the content and the settings element type */
+  elementTypeId: string;
+  blockPropertyAlias: string;
+  cleanup(): Promise<void>;
+}
+
+async function provisionDataType(name: string, editorAlias: string, editorUiAlias: string, values: unknown[]): Promise<string | undefined> {
+  const found = await mcpClientManager.callTool("cms", "find-data-type", { name });
+  const existing = (extractChainedResult(found)?.items ?? []).find((d: any) => d.name === name)?.id;
+  if (existing) return existing;
+  const created = await mcpClientManager.callTool("cms", "create-data-type", { name, editorAlias, editorUiAlias, values });
+  return created.isError ? undefined : extractChainedResult(created)?.id;
+}
+
+/**
+ * A page with a BlockGrid and a Rich Text property whose block type has a
+ * settings element type configured — the BlockGrid/RTE counterpart of
+ * provisionBlockListSettingsDonor. The audit element type is both the content
+ * and the settings type. The page starts empty. Provisioning is idempotent and
+ * uses its own names, so the settings-less BlockGrid/RTE donors are unchanged;
+ * only the page is cleaned up.
+ */
+export async function createSettingsBlockHostFixture(name: string): Promise<SettingsBlockHostFixture | null> {
+  const elementTypeId = await provisionAuditElementType();
+  if (!elementTypeId) return null;
+
+  const gridDtId = await provisionDataType(PROVISIONED_SETTINGS_BLOCKGRID_NAME, "Umbraco.BlockGrid", "Umb.PropertyEditorUi.BlockGrid", [
+    { alias: "gridColumns", value: 12 },
+    { alias: "blocks", value: [{
+      contentElementTypeKey: elementTypeId,
+      settingsElementTypeKey: elementTypeId,
+      allowAtRoot: true,
+      allowInAreas: true,
+      columnSpanOptions: [{ columnSpan: 12 }],
+      rowMinSpan: 1,
+      rowMaxSpan: 1,
+    }] },
+  ]);
+  if (!gridDtId) return null;
+
+  const rteDtId = await provisionDataType(PROVISIONED_SETTINGS_RTE_NAME, "Umbraco.RichText", "Umb.PropertyEditorUi.Tiptap", [
+    { alias: "extensions", value: ["Umb.Tiptap.RichTextEssentials", "Umb.Tiptap.Block"] },
+    { alias: "blocks", value: [{ contentElementTypeKey: elementTypeId, settingsElementTypeKey: elementTypeId }] },
+  ]);
+  if (!rteDtId) return null;
+
+  let docTypeId = await findDocTypeId(PROVISIONED_SETTINGS_DOCTYPE_ALIAS, PROVISIONED_SETTINGS_DOCTYPE_NAME);
+  if (!docTypeId) {
+    const created = await mcpClientManager.callTool("cms", "create-document-type", {
+      name: PROVISIONED_SETTINGS_DOCTYPE_NAME,
+      alias: PROVISIONED_SETTINGS_DOCTYPE_ALIAS,
+      icon: "icon-document",
+      allowedAsRoot: true,
+      compositions: [],
+      allowedDocumentTypes: [],
+      properties: [
+        { name: "Page grid", alias: "pageGrid", dataTypeId: gridDtId, group: "Content" },
+        { name: "Body", alias: "body", dataTypeId: rteDtId, group: "Content" },
+      ],
+    });
+    if (created.isError) return null;
+    docTypeId = extractChainedResult(created)?.id;
+  }
+  if (!docTypeId) return null;
+
+  const page = await new ContentBuilder().withName(name).withDocumentType(docTypeId).create();
+
+  return {
+    pageId: page.getId(),
+    gridPropertyAlias: "pageGrid",
+    rtePropertyAlias: "body",
+    elementTypeId,
+    blockPropertyAlias: "title",
+    cleanup: async () => {
+      await ContentTestHelper.cleanupById(page.getId());
+    },
+  };
+}
+
+/**
+ * The settings entry a new block got: the layout entry for `contentKey` (found
+ * anywhere in a BlockGrid's areas) and its `settingsData` item. Shared by the
+ * BlockGrid and RTE empty-settings tests.
+ */
+export async function getBlockSettingsEntry(pageId: string, propertyAlias: string, contentKey: string): Promise<{ settingsKey?: string; settings?: any }> {
+  const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId }));
+  const raw = (doc.values ?? []).find((v: any) => v.alias === propertyAlias)?.value;
+  const container = raw?.blocks ?? raw; // RTE nests its block data under `blocks`
+  const find = (items: any[]): any => {
+    for (const item of items ?? []) {
+      if (item?.contentKey === contentKey) return item;
+      for (const area of item?.areas ?? []) {
+        const hit = find(area.items);
+        if (hit) return hit;
+      }
+    }
+    return undefined;
+  };
+  const layouts = Object.values(container?.layout ?? {}) as any[][];
+  const entry = layouts.map(find).find(Boolean);
+  const settingsKey = entry?.settingsKey;
+  return { settingsKey, settings: (container?.settingsData ?? []).find((s: any) => s.key === settingsKey) };
+}
+
 export interface RteFixture extends DonorInfo {
   page: ContentBuilder;
   pageId: string;
