@@ -10,8 +10,8 @@ exports[`create-page-from-blueprint blueprint with blocks and block settings cre
     "value": {
       "contentData": [
         {
-          "contentTypeKey": "<uuid-4>",
-          "key": "<uuid-2>",
+          "contentTypeKey": "<uuid-3>",
+          "key": "<uuid-1>",
           "values": [
             {
               "alias": "title",
@@ -25,25 +25,24 @@ exports[`create-page-from-blueprint blueprint with blocks and block settings cre
       ],
       "expose": [
         {
-          "contentKey": "<uuid-2>",
+          "contentKey": "<uuid-1>",
           "culture": null,
+          "segment": null,
         },
       ],
       "layout": {
         "Umbraco.BlockList": [
           {
             "$type": "BlockListLayoutItem",
-            "contentKey": "<uuid-2>",
-            "isExternalContent": false,
-            "key": "<uuid-1>",
-            "settingsKey": "<uuid-3>",
+            "contentKey": "<uuid-1>",
+            "settingsKey": "<uuid-2>",
           },
         ],
       },
       "settingsData": [
         {
-          "contentTypeKey": "<uuid-4>",
-          "key": "<uuid-3>",
+          "contentTypeKey": "<uuid-3>",
+          "key": "<uuid-2>",
           "values": [
             {
               "alias": "title",
