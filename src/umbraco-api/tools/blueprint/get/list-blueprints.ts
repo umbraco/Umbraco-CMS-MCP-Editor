@@ -21,7 +21,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "list-blueprints",
-  description: "List available page blueprints (templates with pre-filled content). Use get-blueprint to view a blueprint's details and property values.",
+  description: "List available page blueprints (templates with pre-filled content). Use get-blueprint to view a blueprint's details and property values, and create-page-from-blueprint to create a page from one.",
   inputSchema,
   outputSchema,
   slices: ["list"],

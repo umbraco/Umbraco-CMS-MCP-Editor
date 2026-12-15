@@ -79,6 +79,7 @@ const allTools = [
   "list-blueprints",
   "get-blueprint",
   "create-blueprint",
+  "create-page-from-blueprint",
   // Languages
   "list-languages",
   "get-language",
@@ -251,6 +252,19 @@ describe("Media and Blueprint Workflows", () => {
       tools: allTools,
       requiredTools: ["create-blueprint"],
       successPattern: /blueprint|template|saved|created|confirm/i,
+      verbose: true,
+    }),
+    timeout
+  );
+
+  it(
+    "editor creates a new page from a blueprint",
+    runScenarioTest({
+      prompt:
+        "Save the homepage as a blueprint called 'Eval Landing Blueprint', then create a new draft page called 'Eval Page From Blueprint' at the root from that blueprint.",
+      tools: allTools,
+      requiredTools: ["create-blueprint", "create-page-from-blueprint"],
+      successPattern: /created|draft|blueprint/i,
       verbose: true,
     }),
     timeout

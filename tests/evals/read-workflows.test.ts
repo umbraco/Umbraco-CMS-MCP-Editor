@@ -76,6 +76,7 @@ const allTools = [
   "list-blueprints",
   "get-blueprint",
   "create-blueprint",
+  "create-page-from-blueprint",
   // Languages
   "list-languages",
   "get-language",
