@@ -59,7 +59,7 @@ describe("bulk-publish", () => {
   }, 10000);
 
   it("should return error when empty array is provided", async () => {
-    let errorCaught = false;
+    let errorCaught: boolean;
     try {
       const result = await bulkPublishTool.handler(
         { ids: [] as any, includeDescendants: false },

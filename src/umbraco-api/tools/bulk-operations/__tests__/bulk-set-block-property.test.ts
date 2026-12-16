@@ -70,8 +70,6 @@ describe("bulk-set-block-property", () => {
     );
     const inspectData = getStructuredContent(inspectResult) as any;
 
-    if (!inspectData?.blockProperties?.length || !inspectData.blockProperties[0]?.blocks?.length) {    }
-
     const firstBlockProp = inspectData.blockProperties[0];
     const firstBlock = firstBlockProp.blocks[0];
 

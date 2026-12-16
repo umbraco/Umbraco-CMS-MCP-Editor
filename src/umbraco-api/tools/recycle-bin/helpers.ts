@@ -83,7 +83,6 @@ export async function probeSubtree(
       count += 1;
       if (sampleNames.length < 5) sampleNames.push(itemName(item));
       if (count >= limit) {
-        truncated = (data?.total ?? items.length) > items.length || queue.length > 0 || (item.hasChildren ?? false);
         return { descendantCount: count, truncated: true, sampleNames };
       }
       if (item.hasChildren) queue.push(item.id);
