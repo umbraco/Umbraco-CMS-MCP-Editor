@@ -10,6 +10,8 @@ import {
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import bulkPublishTool from "../post/bulk-publish.js";
+import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { z } from "zod";
 import { expectPublished } from "../../../../testing/state-assertions.js";
 
 const elicitation = createElicitation();
@@ -58,20 +60,19 @@ describe("bulk-publish", () => {
     expect(data.message).toContain("10");
   }, 10000);
 
-  it("should return error when empty array is provided", async () => {
-    let errorCaught: boolean;
-    try {
-      const result = await bulkPublishTool.handler(
-        { ids: [] as any, includeDescendants: false },
-        extra,
-      );
-      const data = getStructuredContent(result) as any;
-      expect(data.message).toBeDefined();
-      errorCaught = true;
-    } catch {
-      errorCaught = true;
-    }
-    expect(errorCaught).toBe(true);
+  it("should reject an empty ids array", async () => {
+    // On the wire the input schema rejects it (min(1)) before the handler runs.
+    const parsed = z.object(bulkPublishTool.inputSchema).safeParse({ ids: [], includeDescendants: false });
+    expect(parsed.success).toBe(false);
+
+    // Called directly, the handler's own guard returns a no-op result.
+    const result = await callTool(bulkPublishTool, { ids: [], includeDescendants: false }, extra);
+    const data = getStructuredContent(result) as any;
+    expect(data.message).toBe("No page IDs provided");
+    expect(data.successCount).toBe(0);
+    expect(data.failureCount).toBe(0);
+    expect(data.results).toEqual([]);
+    expect(elicitation.mock).not.toHaveBeenCalled();
   }, 10000);
 
   it("should bulk publish multiple pages", async () => {
