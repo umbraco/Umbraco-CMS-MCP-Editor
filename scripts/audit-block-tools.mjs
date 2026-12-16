@@ -92,11 +92,6 @@ async function callTool(name, args) {
   return result;
 }
 
-async function callCmsTool(name, args) {
-  const result = await rpc("tools/call", { name: `cms-${name}`, arguments: args });
-  return result;
-}
-
 const findings = [];
 function record(tool, status, summary, detail) {
   findings.push({ tool, status, summary, detail });

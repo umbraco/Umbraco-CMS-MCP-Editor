@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { walkContentTree } from "../../helpers/tree-walker.js";
@@ -35,6 +36,12 @@ const outputSchema = z.object({
   scannedPages: z.number().describe("Number of pages scanned"),
 });
 
+// languageIsoCode / cultureName are legacy fallbacks, not in the chained output schema.
+type LanguageItem = CmsTools["get-language"]["output"]["items"][number] & {
+  languageIsoCode?: string;
+  cultureName?: string;
+};
+
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "report-translation-coverage",
   description: "Translation coverage matrix showing which pages have which language variants. Includes per-language summary statistics. Data maps naturally to a grid/matrix visualisation.",
@@ -46,7 +53,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // Fetch all configured languages
     const langResult = await chainCms("get-language", { cursor: encodeCursor({ s: 0, t: 100 }) });
     const langData = langResult.ok ? langResult.data : null;
-    const languages: { isoCode: string; name: string }[] = (langData?.items ?? []).map((l: any) => ({
+    const languages: { isoCode: string; name: string }[] = (langData?.items ?? []).map((l: LanguageItem) => ({
       isoCode: l.isoCode ?? l.languageIsoCode ?? "",
       name: l.name ?? l.cultureName ?? l.isoCode ?? "",
     }));
@@ -57,7 +64,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const allItems = pages.map((page) => {
       const presentCultures = new Set<string>(
         (page.variants ?? [])
-          .map((v: any) => v.culture ?? v.isoCode ?? "")
+          .map((v) => v.culture ?? (v as { isoCode?: string }).isoCode ?? "")
           .filter(Boolean)
       );
 

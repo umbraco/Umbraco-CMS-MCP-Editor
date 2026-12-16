@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withStandardDecorators, createToolResultError, ToolDefinition, requestApproval } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
 import { buildBlockWriteResult, isBlockListOrGridValue, isRteWithBlocks } from "../../helpers/block-builder.js";
-import { findLayoutEntry } from "../../helpers/library-blocks.js";
+import { findLayoutEntry, type LayoutEntry } from "../../helpers/library-blocks.js";
 import { previewUrlSchema } from "../../helpers/preview-url.js";
 import { validationResultSchema } from "../../helpers/validate-document.js";
 
@@ -23,13 +23,7 @@ const outputSchema = z.object({
   validation: validationResultSchema,
 });
 
-type GridLayoutItem = {
-  contentKey: string;
-  key?: string;
-  areas?: Array<{ key: string; items: GridLayoutItem[] }>;
-};
-
-function gridContainsBlock(items: GridLayoutItem[], contentKey: string): boolean {
+function gridContainsBlock(items: LayoutEntry[], contentKey: string): boolean {
   return items.some(item =>
     item.contentKey === contentKey || item.key === contentKey ||
     (item.areas ?? []).some(area => gridContainsBlock(area.items ?? [], contentKey)),
@@ -43,7 +37,7 @@ type BlockLocation =
 // Confirms the block exists before prompting, so a bad contentKey errors without
 // a confirmation dialog. The removal itself is done by delete-document-block.
 function locateBlock(
-  propValue: any,
+  propValue: unknown,
   editorAlias: string | null | undefined,
   propertyAlias: string,
   contentKey: string,
@@ -53,7 +47,7 @@ function locateBlock(
   const draftSuffix = "Will be saved as a draft, not published.";
 
   if (isBlockListOrGridValue(propValue) && editorAlias === "Umbraco.BlockList") {
-    const layoutList: Array<{ contentKey: string; key?: string }> = propValue.layout?.["Umbraco.BlockList"] ?? [];
+    const layoutList = propValue.layout?.["Umbraco.BlockList"] ?? [];
     if (!layoutList.some(e => e.contentKey === contentKey || e.key === contentKey)) return notFound;
     return { ok: true, confirmMessage: `Remove block ${contentKey} from "${pageName}" (BlockList ${propertyAlias})? ${draftSuffix}` };
   }
@@ -66,7 +60,7 @@ function locateBlock(
   if (isRteWithBlocks(propValue)) {
     // A Library-linked block has no contentData entry — only a layout entry
     // (isExternalContent) whose contentKey is the Element id.
-    const inContent = (propValue.blocks.contentData ?? []).some((e: any) => e.key === contentKey);
+    const inContent = (propValue.blocks.contentData ?? []).some((e) => e.key === contentKey);
     if (!inContent && !findLayoutEntry(propValue.blocks, contentKey)) return notFound;
     return { ok: true, confirmMessage: `Remove block ${contentKey} from a Rich Text in "${pageName}" (${propertyAlias})? ${draftSuffix}` };
   }

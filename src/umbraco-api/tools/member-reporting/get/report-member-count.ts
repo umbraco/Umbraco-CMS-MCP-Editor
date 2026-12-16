@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -20,6 +21,8 @@ const outputSchema = z.object({
 const PAGE_SIZE = 100;
 const MEMBER_CAP = 500;
 
+type FindMemberOutput = CmsTools["find-member"]["output"];
+
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "report-member-count",
   description: "Returns a breakdown of member counts by type and group. totalMembers and the byGroup counts are exact (server-reported, uncapped); the byType breakdown is computed from a sample of up to 500 members, so it may undercount on larger sites. Data maps naturally to pie or bar charts.",
@@ -31,15 +34,15 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // Fetch a sample of members (capped at MEMBER_CAP) for the by-type breakdown,
     // and capture the server-reported grand total from the first page so
     // totalMembers is exact even when the sample is capped.
-    const sampledMembers: any[] = [];
+    const sampledMembers: FindMemberOutput["items"] = [];
     let totalMembers = 0;
     let cursor: string | undefined = encodeCursor({ s: 0, t: PAGE_SIZE });
 
     while (sampledMembers.length < MEMBER_CAP) {
-      const result = await chainCms("find-member", { cursor: cursor as string | undefined, orderBy: "username" });
+      const result = await chainCms("find-member", { cursor, orderBy: "username" });
       if (!result.ok) return result.errorResult;
-      const data: any = result.data;
-      const items: any[] = data.items ?? [];
+      const data: FindMemberOutput = result.data;
+      const items = data.items ?? [];
       if (typeof data.total === "number") totalMembers = data.total;
       sampledMembers.push(...items);
       const nextCursor: string | null | undefined = data.nextCursor;
@@ -59,7 +62,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // Fetch all member groups.
     const groupResult = await chainCms("get-all-member-groups", {});
     if (!groupResult.ok) return groupResult.errorResult;
-    const allGroups: any[] = groupResult.data.items ?? [];
+    const allGroups = groupResult.data.items ?? [];
 
     // Count members per group. Since Umbraco 18 the member search/collection
     // response returns `groups: []` on every item (membership is only on the
@@ -69,9 +72,9 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // is accurate and uncapped. Run the per-group queries concurrently. Because
     // the group counts are server totals (uncapped), totalMembers above is also a
     // server total (uncapped), so a group count can never exceed the reported total.
-    const named = allGroups.filter((g: any) => typeof g.name === "string");
+    const named = allGroups.filter((g) => typeof g.name === "string");
     const perGroupResults = await Promise.all(
-      named.map((g: any) =>
+      named.map((g) =>
         chainCms("find-member", {
           memberGroupName: g.name,
           cursor: encodeCursor({ s: 0, t: 1 }),
@@ -85,7 +88,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       if (!r.ok) return r.errorResult;
       // Trust the server total; take=1 makes items.length an unreliable fallback,
       // so fall back to 0 (unknown) rather than a misleading 1.
-      byGroup.push({ group: named[i].name, count: (r.data as any).total ?? 0 });
+      byGroup.push({ group: named[i].name, count: r.data.total ?? 0 });
     }
 
     return createToolResult({

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
-import { extractHeadings, extractImages, countWords, extractTextContent, stripHtml } from "../../helpers/tree-walker.js";
+import { extractHeadings, extractImages, countWords, extractTextContent } from "../../helpers/tree-walker.js";
 import { fetchPrimaryPublishedUrl } from "../../helpers/preview-url.js";
 
 const TITLE_ALIASES = ["pageTitle", "title", "metaTitle", "seoTitle"];

@@ -34,7 +34,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const groupsResult = await chainCms("get-all-member-groups", { cursor: undefined });
     if (!groupsResult.ok) return groupsResult.errorResult;
     const groupMatch = (groupsResult.data.items ?? []).find(
-      (g: any) => g.name?.toLowerCase() === groupName.toLowerCase(),
+      (g) => g.name?.toLowerCase() === groupName.toLowerCase(),
     );
     if (!groupMatch) {
       return createToolResultError({
@@ -61,11 +61,11 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       orderBy: "username",
     });
     if (!result.ok) return result.errorResult;
-    const items: any[] = result.data.items ?? [];
+    const items = result.data.items ?? [];
 
     return createToolResult({
       groupName,
-      items: items.map((m: any) => ({
+      items: items.map((m) => ({
         id: m.id ?? "",
         name: m.variants?.[0]?.name ?? "Unknown",
         email: m.email ?? "",

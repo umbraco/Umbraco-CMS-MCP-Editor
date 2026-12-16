@@ -40,11 +40,11 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!docResult.ok) return docResult.errorResult;
     const doc = docResult.data;
 
-    const existingVariants: any[] = doc.variants ?? [];
-    const existingValues: any[] = doc.values ?? [];
+    const existingVariants = doc.variants ?? [];
+    const existingValues = doc.values ?? [];
     const pageName = existingVariants[0]?.name ?? "Unknown";
 
-    const variantExists = existingVariants.some((v: any) => v.culture === culture);
+    const variantExists = existingVariants.some((v) => v.culture === culture);
     if (variantExists) {
       return createToolResultError({ isError: true, content: [{ type: "text", text: `Variant for ${culture} already exists on this page` }] });
     }

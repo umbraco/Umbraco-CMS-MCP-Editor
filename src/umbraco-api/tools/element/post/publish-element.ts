@@ -22,13 +22,13 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ id }) => {
     const elResult = await chainCms("get-element-by-id", { id });
     if (!elResult.ok) return elResult.errorResult;
-    const el = elResult.data as any;
+    const el = elResult.data;
     const elementName = el.variants?.[0]?.name ?? "Unknown";
 
     // Mirror publish-document: one publishSchedules entry per culture (invariant
     // content yields a single `culture: null` entry). An empty array is a no-op.
     const variantCultures: Array<string | null> = (el.variants ?? []).length
-      ? el.variants.map((v: any) => v.culture ?? null)
+      ? el.variants.map((v) => v.culture ?? null)
       : [null];
     const publishResult = await chainCms("publish-element", {
       id,
