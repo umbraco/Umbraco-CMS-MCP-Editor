@@ -79,11 +79,19 @@ export async function probeSubtree(
     const data = result.data as { items?: unknown[]; total?: number } | undefined;
     const items = (data?.items ?? []) as Array<{ id: string; hasChildren?: boolean; variants?: { name?: string }[]; name?: string }>;
 
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       count += 1;
       if (sampleNames.length < 5) sampleNames.push(itemName(item));
       if (count >= limit) {
-        return { descendantCount: count, truncated: true, sampleNames };
+        // Only truncated if something is left unwalked: later items on this
+        // page, further pages, queued folders, or this item's own children.
+        // A subtree of exactly `limit` items is complete, not truncated.
+        const unwalked =
+          index < items.length - 1 ||
+          (data?.total ?? items.length) > items.length ||
+          queue.length > 0 ||
+          (item.hasChildren ?? false);
+        return { descendantCount: count, truncated: truncated || unwalked, sampleNames };
       }
       if (item.hasChildren) queue.push(item.id);
     }
