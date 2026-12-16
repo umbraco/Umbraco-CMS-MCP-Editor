@@ -70,7 +70,9 @@ describe("bulk-set-block-property", () => {
     );
     const inspectData = getStructuredContent(inspectResult) as any;
 
-    if (!inspectData?.blockProperties?.length || !inspectData.blockProperties[0]?.blocks?.length) {    }
+    // The test needs a block (with at least one property) on the first root page.
+    expect(inspectData?.blockProperties?.length ?? 0).toBeGreaterThan(0);
+    expect(inspectData.blockProperties[0]?.blocks?.length ?? 0).toBeGreaterThan(0);
 
     const firstBlockProp = inspectData.blockProperties[0];
     const firstBlock = firstBlockProp.blocks[0];

@@ -32,7 +32,8 @@ describe("rollback-page", () => {
     const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
     const versionsData = getStructuredContent(versionsResult) as any;
 
-    if (!versionsData?.versions?.length || versionsData.versions.length < 2) {    }
+    // Rollback needs a previous version of the demo-site root page to target.
+    expect(versionsData?.versions?.length ?? 0).toBeGreaterThanOrEqual(2);
 
     const targetVersion = versionsData.versions[1];
     const result = await callTool(
