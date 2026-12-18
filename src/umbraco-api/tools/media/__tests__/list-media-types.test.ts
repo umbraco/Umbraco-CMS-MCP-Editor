@@ -2,9 +2,9 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listMediaTypesTool from "../get/list-media-types.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-media-types", () => {
   setupTestEnvironment();
@@ -15,7 +15,7 @@ describe("list-media-types", () => {
       const extra = createMockRequestHandlerExtra();
       const result = await callTool(listMediaTypesTool, { parentId: undefined }, extra);
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(listMediaTypesTool, result);
       expect(data.items).toBeInstanceOf(Array);
       expect(data.total).toEqual(expect.any(Number));
     },
@@ -28,7 +28,7 @@ describe("list-media-types", () => {
     const extra = createMockRequestHandlerExtra();
     const result = await callTool(listMediaTypesTool, { parentId: undefined }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listMediaTypesTool, result);
 
     expect(data.items.length).toBeGreaterThan(0);
     for (const item of data.items) {

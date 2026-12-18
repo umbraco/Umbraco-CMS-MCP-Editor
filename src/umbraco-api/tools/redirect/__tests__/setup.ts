@@ -16,9 +16,9 @@ export { createEditorSnapshotResult as createSnapshotResult } from "../../../../
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listRedirectsTool from "../get/list-redirects.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -36,7 +36,7 @@ export async function initRedirectTestState(
   const result = await listRedirectsTool.handler({ filter: undefined }, extra);
   let firstRedirectId: string | undefined;
   if (!result.isError) {
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listRedirectsTool, result);
     if (data?.items?.length > 0) {
       firstRedirectId = data.items[0].id;
     }
@@ -47,5 +47,5 @@ export async function initRedirectTestState(
 }
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

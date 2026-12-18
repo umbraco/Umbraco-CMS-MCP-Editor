@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initLanguageTestState,
   createElicitation,
   expectElicitationCancel,
@@ -12,6 +11,7 @@ import {
 } from "./setup.js";
 import deleteLanguageTool from "../delete/delete-language.js";
 import getLanguageTool from "../get/get-language.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -48,7 +48,7 @@ describe("delete-language", () => {
     const result = await deleteLanguageTool.handler({ isoCode: TEST_LANGUAGE_ISO }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteLanguageTool, result);
     expect(data).toBeDefined();
     expect(data.isoCode).toBe(TEST_LANGUAGE_ISO);
     expect(data.message).toContain("deleted");

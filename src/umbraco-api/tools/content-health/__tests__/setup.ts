@@ -18,8 +18,8 @@ export { createEditorSnapshotResult as createSnapshotResult } from "../../../../
 export { ContentHealthBuilder } from "./helpers/content-health-builder.js";
 export { ContentHealthTestHelper } from "./helpers/content-health-test-helper.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listChildrenTool from "../../content/get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -53,7 +53,7 @@ export async function initContentHealthTestState(
     );
   }
 
-  const listData = getStructuredContent(listResult) as any;
+  const listData = getToolOutput(listChildrenTool, listResult);
   if (!listData?.items?.length) {
     throw new Error("No root pages found — Umbraco instance has no content");
   }

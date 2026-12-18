@@ -2,21 +2,19 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initTranslationTestState,
 } from "./setup.js";
 import listUntranslatedTool from "../get/list-untranslated.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-untranslated", () => {
   setupTestEnvironment();
 
   const extra = createMockRequestHandlerExtra();
-  let multiLanguage: boolean;
   let secondaryCulture: string;
 
   beforeAll(async () => {
     const state = await initTranslationTestState(extra);
-    multiLanguage = state.multiLanguage;
     secondaryCulture = state.secondaryCulture;
   }, 60000);
 
@@ -28,7 +26,7 @@ describe("list-untranslated", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listUntranslatedTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));

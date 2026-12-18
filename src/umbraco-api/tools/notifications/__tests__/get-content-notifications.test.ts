@@ -15,11 +15,11 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
 import listChildrenTool from "../../content/get/list-children.js";
 import getContentNotificationsTool from "../get/get-content-notifications.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-content-notifications", () => {
   setupTestEnvironment();
@@ -34,7 +34,7 @@ describe("get-content-notifications", () => {
         { parentId: undefined },
         extra,
       );
-      const browseData = getStructuredContent(browseResult) as any;
+      const browseData = getToolOutput(listChildrenTool, browseResult);
       if (!browseResult.isError && browseData?.items?.length > 0) {
         cmsAvailable = true;
         testPageId = browseData.items[0].id;
@@ -53,7 +53,7 @@ describe("get-content-notifications", () => {
       return;
     }
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getContentNotificationsTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(testPageId);
     expect(Array.isArray(data.subscriptions)).toBe(true);
@@ -73,10 +73,10 @@ describe("get-content-notifications", () => {
     const result = await getContentNotificationsTool.handler({ id: testPageId }, extra);
     if (result.isError) return;
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getContentNotificationsTool, result);
     const derived = data.subscriptions
-      .filter((s: any) => s.subscribed)
-      .map((s: any) => s.actionId);
+      .filter(s => s.subscribed)
+      .map(s => s.actionId);
     expect(data.subscribedActionIds).toEqual(derived);
   }, 30000);
 });

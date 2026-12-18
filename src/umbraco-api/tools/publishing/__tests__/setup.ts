@@ -16,11 +16,10 @@ export { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
-import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listChildrenTool from "../../content/get/list-children.js";
 import { mcpClientManager } from "../../../mcp-client.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -38,7 +37,7 @@ export async function initPublishingTestState(
   const result = await listChildrenTool.handler({ parentId: undefined }, extra);
   if (result.isError) throw new Error("Failed to list root pages");
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listChildrenTool, result);
   if (!data?.items?.length) throw new Error("No root pages found");
 
   const testPageId: string = data.items[0].id;
@@ -56,5 +55,5 @@ export async function initPublishingTestState(
 }
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

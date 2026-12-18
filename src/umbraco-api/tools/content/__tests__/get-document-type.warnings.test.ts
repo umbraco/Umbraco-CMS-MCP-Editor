@@ -14,9 +14,10 @@
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import { mcpClientManager } from "../../../mcp-client.js";
-import { getStructuredContent, getResultText } from "@umbraco-cms/mcp-server-sdk/testing";
+import { getResultText } from "@umbraco-cms/mcp-server-sdk/testing";
 import getDocumentTypeTool from "../get/get-document-type.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import type { GetDocumentTypeByIdOutput } from "@umbraco-cms/mcp-dev/tool-types";
 
 type DocType = GetDocumentTypeByIdOutput;
@@ -99,16 +100,16 @@ describe("get-document-type warnings", () => {
     );
     failingIds.add("bad");
 
-    const result = await callTool(getDocumentTypeTool, { id: "host" }, {});
+    const result = await callTool(getDocumentTypeTool, { id: "host" }, {} as Parameters<typeof getDocumentTypeTool.handler>[1]);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getDocumentTypeTool, result);
     // Still returns 200 with the properties it could resolve.
-    expect(data.properties.map((p: any) => p.alias)).toContain("seoTitle");
+    expect(data.properties.map((p) => p.alias)).toContain("seoTitle");
     // ...and gains a warning identifying the composition that failed.
     expect(data.warnings).toHaveLength(1);
-    expect(data.warnings[0]).toContain("bad");
-    expect(data.warnings[0]).toContain("missing");
+    expect(data.warnings![0]).toContain("bad");
+    expect(data.warnings![0]).toContain("missing");
   });
 
   it("omits warnings entirely when no composition fails", async () => {
@@ -121,11 +122,11 @@ describe("get-document-type warnings", () => {
       }),
     );
 
-    const result = await callTool(getDocumentTypeTool, { id: "host" }, {});
+    const result = await callTool(getDocumentTypeTool, { id: "host" }, {} as Parameters<typeof getDocumentTypeTool.handler>[1]);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
-    expect(data.properties.map((p: any) => p.alias)).toContain("seoTitle");
+    const data = getToolOutput(getDocumentTypeTool, result);
+    expect(data.properties.map((p) => p.alias)).toContain("seoTitle");
     expect(data.warnings).toBeUndefined();
   });
 
@@ -138,7 +139,7 @@ describe("get-document-type warnings", () => {
       };
     });
 
-    const result = await callTool(getDocumentTypeTool, { id: "host" }, {});
+    const result = await callTool(getDocumentTypeTool, { id: "host" }, {} as Parameters<typeof getDocumentTypeTool.handler>[1]);
 
     expect(result.isError).toBe(true);
     const problemDetails = JSON.parse(getResultText(result)) as { status?: unknown; title?: unknown; detail?: unknown };

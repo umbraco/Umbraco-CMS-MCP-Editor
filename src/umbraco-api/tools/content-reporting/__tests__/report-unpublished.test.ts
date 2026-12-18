@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { initContentTestState } from "../../content/__tests__/setup.js";
 import reportUnpublishedTool from "../get/report-unpublished.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Report Unpublished";
 
@@ -44,17 +44,17 @@ describe("report-unpublished", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportUnpublishedTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(typeof data.scannedPages).toBe("number");
     expect(typeof data.total).toBe("number");
 
-    const found = data.items.find((item: any) => item.id === createdId);
+    const found = data.items.find(item => item.id === createdId);
     expect(found).toBeDefined();
     expect(found).toHaveProperty("id");
     expect(found).toHaveProperty("name");
     expect(found).toHaveProperty("state");
-    expect(found.state).not.toBe("Published");
+    expect(found!.state).not.toBe("Published");
   }, 30000);
 });

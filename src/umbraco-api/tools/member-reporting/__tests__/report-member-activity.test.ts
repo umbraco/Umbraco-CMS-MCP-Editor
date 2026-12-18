@@ -3,9 +3,9 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import reportMemberActivityTool from "../get/report-member-activity.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-member-activity", () => {
   setupTestEnvironment();
@@ -16,7 +16,7 @@ describe("report-member-activity", () => {
     const result = await callTool(reportMemberActivityTool, { inactiveDays: 90 }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMemberActivityTool, result);
     expect(data).toBeDefined();
     expect(data.threshold).toBe(90);
     expect(data.inactiveCount).toEqual(expect.any(Number));
@@ -27,7 +27,7 @@ describe("report-member-activity", () => {
   it("response satisfies the tool's output schema", async () => {
     const result = await callTool(reportMemberActivityTool, { inactiveDays: 90 }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMemberActivityTool, result);
     for (const item of data.items) {
       expect(typeof item.memberType).toBe("string");
     }

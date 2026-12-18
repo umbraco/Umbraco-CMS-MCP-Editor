@@ -15,26 +15,52 @@
  *   import { callTool } from "../../../../testing/call-tool-with-validation.js";
  *   const result = await callTool(myTool, { id }, extra);
  *
- * The helper is intentionally typed loosely — matching the SDK's ToolDefinition
- * generics (CursorPaginatedArgs, ZodObject vs ZodTypeAny, etc.) adds friction
- * without value. The runtime parse is what matters.
+ * `args` and `extra` are typed from the tool's own handler, so a test passing an
+ * input the tool doesn't accept fails to compile. For a deliberately invalid
+ * input, use `// @ts-expect-error <reason>` on the call.
  */
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
-// Loose typing on purpose — see the file-level comment.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function callTool(tool: any, args: any, extra: any): Promise<any> {
-  const result = await tool.handler(args, extra);
+interface ValidatableTool {
+  name: string;
+  // `never` parameters accept any handler signature; callers get the real
+  // types back through Parameters<T["handler"]>.
+  handler: (args: never, extra: never) => unknown;
+  outputSchema?: unknown;
+}
+
+/**
+ * The SDK types a handler's args with every schema key present, optional ones
+ * as `T | undefined`. Callers (like the MCP wire) may omit those keys, so make
+ * any key that accepts `undefined` optional.
+ */
+type UndefinedKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
+export type ToolArgs<T> = T extends object
+  ? Omit<T, UndefinedKeys<T>> & Partial<Pick<T, UndefinedKeys<T>>>
+  : T;
+
+interface SafeParseSchema {
+  safeParse: (value: unknown) =>
+    | { success: true }
+    | { success: false; error: { issues: Array<{ path: PropertyKey[]; message: string }> } };
+}
+
+export async function callTool<T extends ValidatableTool>(
+  tool: T,
+  args: ToolArgs<Parameters<T["handler"]>[0]>,
+  extra: Parameters<T["handler"]>[1],
+): Promise<CallToolResult> {
+  const result = (await (tool.handler as (a: typeof args, e: typeof extra) => unknown)(args, extra)) as CallToolResult;
 
   // Skip schema validation for error results — error responses use a different
   // problem-details shape that doesn't satisfy the tool's success-path schema.
   if (result.isError) return result;
 
   if (tool.outputSchema && result.structuredContent !== undefined) {
-    const parsed = tool.outputSchema.safeParse(result.structuredContent);
+    const parsed = (tool.outputSchema as SafeParseSchema).safeParse(result.structuredContent);
     if (!parsed.success) {
       const issues = parsed.error.issues
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .map((i: any) => `  ${i.path.join(".")}: ${i.message}`)
+        .map((i) => `  ${i.path.map(String).join(".")}: ${i.message}`)
         .join("\n");
       throw new Error(
         `Tool "${tool.name}" returned a response that doesn't satisfy its outputSchema. ` +

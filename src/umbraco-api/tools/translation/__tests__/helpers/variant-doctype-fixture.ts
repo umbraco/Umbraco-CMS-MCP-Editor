@@ -15,6 +15,7 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { ContentTestHelper } from "../../../content/__tests__/helpers/content-test-helper.js";
 
 /** A property to create on the fixture's doctype. */
@@ -67,7 +68,7 @@ export class VariantDoctypeFixture {
     if (getResult.isError) {
       throw new Error("VariantDoctypeFixture: get-document-type-by-id failed after create");
     }
-    const dt = extractChainedResult(getResult) as any;
+    const dt = extractChainedResult(getResult) as CmsTools["get-document-type-by-id"]["output"];
 
     // Step 3: update to enable variesByCulture
     const updateResult = await mcpClientManager.callTool("cms", "update-document-type", {
@@ -84,7 +85,7 @@ export class VariantDoctypeFixture {
         isElement: dt.isElement,
         // A property only holds per-culture values when it varies by culture too
         // — the doctype flag alone is not enough.
-        properties: (dt.properties ?? []).map((p: any) => ({ ...p, variesByCulture: true })),
+        properties: (dt.properties ?? []).map((p) => ({ ...p, variesByCulture: true })),
         containers: dt.containers ?? [],
         allowedTemplates: dt.allowedTemplates ?? [],
         defaultTemplate: dt.defaultTemplate ?? null,

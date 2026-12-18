@@ -9,13 +9,14 @@ import { describe, it, expect, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   MediaManagementBuilder,
   MediaManagementTestHelper,
   extractChainedResult,
 } from "./setup.js";
 import editMediaTool from "../put/edit-media.js";
 import { mcpClientManager } from "../../../mcp-client.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 const TEST_IMAGE_NAME = "_Test Edit Media Pixel";
 const TEST_IMAGE_RENAME_NAME = "_Test Edit Media Rename";
@@ -51,13 +52,13 @@ describe("edit-media", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(editMediaTool, result);
     expect(data.id).toBe(image.getId());
     expect(data.updatedFields).toEqual(["altText"]);
 
     const mediaResult = await mcpClientManager.callTool("cms", "get-media-by-id", { id: image.getId() });
-    const media = extractChainedResult(mediaResult) as any;
-    const alt = media.values?.find((v: any) => v.alias === "altText");
+    const media: CmsTools["get-media-by-id"]["output"] = extractChainedResult(mediaResult);
+    const alt = media.values?.find((v) => v.alias === "altText");
     expect(alt?.value).toBe("A transparent test pixel");
   }, 60000);
 
@@ -73,7 +74,7 @@ describe("edit-media", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(editMediaTool, result);
     expect(data.name).toBe(RENAMED);
     expect(data.updatedFields).toEqual(["name"]);
   }, 60000);

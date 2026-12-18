@@ -3,21 +3,23 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initContentTestState,
   ContentBuilder,
   ContentTestHelper,
 } from "./setup.js";
 import duplicatePageTool from "../post/duplicate-page.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 const TEST_PAGE_NAME = "_Test Duplicate Source";
 const NORMALIZED_UUID = "00000000-0000-0000-0000-000000000000";
 
 /** Normalise both `id` (new copy) and `sourceId` in the duplicate-page response so snapshots are stable. */
-function normaliseDuplicateResult(result: any, newId: string, sourceId: string) {
+function normaliseDuplicateResult(result: CallToolResult, newId: string, sourceId: string) {
   const normalised = createSnapshotResult(result, newId);
-  if (normalised?.structuredContent?.sourceId === sourceId) {
-    normalised.structuredContent.sourceId = NORMALIZED_UUID;
+  const content = normalised?.structuredContent as { sourceId?: string } | undefined;
+  if (content?.sourceId === sourceId) {
+    content.sourceId = NORMALIZED_UUID;
   }
   return normalised;
 }
@@ -62,7 +64,7 @@ describe("duplicate-page", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(duplicatePageTool, result);
     createdIds.push(data.id);
     expect(data.id).not.toBe(source.getId());
 

@@ -16,6 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools, CmsToolsName } from "@umbraco-cms/mcp-dev/tool-types";
 import { ContentTestHelper } from "./content-test-helper.js";
 
 export const SLIDER_CONFIG = [
@@ -45,7 +46,7 @@ export interface PresetFixture {
   cleanup(): Promise<void>;
 }
 
-async function cms(tool: string, args: Record<string, unknown>): Promise<any> {
+async function cms<T extends CmsToolsName>(tool: T, args: Record<string, unknown>): Promise<CmsTools[T]["output"]> {
   const result = await mcpClientManager.callTool("cms", tool, args);
   if (result.isError) {
     throw new Error(`${tool} failed: ${JSON.stringify(result.content)}`);
@@ -152,5 +153,5 @@ export async function createPresetFixture(): Promise<PresetFixture> {
 /** A document's stored value for `alias` (invariant), or `undefined` when it has none. */
 export async function getDocumentValue(documentId: string, alias: string): Promise<unknown> {
   const doc = await cms("get-document-by-id", { id: documentId });
-  return (doc.values ?? []).find((v: any) => v.alias === alias)?.value;
+  return (doc.values ?? []).find((v) => v.alias === alias)?.value;
 }

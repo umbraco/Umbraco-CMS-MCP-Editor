@@ -23,11 +23,9 @@ export { BlueprintTestHelper } from "./helpers/blueprint-test-helper.js";
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
-import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
-import { mcpClientManager } from "../../../mcp-client.js";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listChildrenTool from "../../content/get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -56,7 +54,7 @@ export async function initBlueprintTestState(
     throw new Error("Failed to list root pages: " + JSON.stringify(rootResult));
   }
 
-  const rootData = getStructuredContent(rootResult) as any;
+  const rootData = getToolOutput(listChildrenTool, rootResult);
   if (!rootData?.items?.length) {
     throw new Error("No root pages found — Umbraco instance has no content");
   }
@@ -73,5 +71,5 @@ export async function initBlueprintTestState(
  * Call this at the top level of a describe block.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

@@ -5,10 +5,10 @@
  * Uses MCP chaining (not direct API calls).
  */
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import listMemberGroupsTool from "../../../member-group/get/list-member-groups.js";
 import createMemberGroupTool from "../../../member-group/post/create-member-group.js";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
 
 type Extra = Parameters<typeof listMemberGroupsTool.handler>[1];
 
@@ -19,7 +19,7 @@ export class MemberReportingTestHelper {
    */
   static async ensureMemberGroupExists(extra: Extra): Promise<{ createdGroupId: string | null }> {
     const groupsResult = await listMemberGroupsTool.handler({}, extra);
-    const groupsData = getStructuredContent(groupsResult) as any;
+    const groupsData = getToolOutput(listMemberGroupsTool, groupsResult);
 
     if (groupsData?.items?.length) {
       return { createdGroupId: null };
@@ -33,7 +33,7 @@ export class MemberReportingTestHelper {
     if (createResult.isError) {
       return { createdGroupId: null };
     }
-    const createData = getStructuredContent(createResult) as any;
+    const createData = getToolOutput(createMemberGroupTool, createResult);
     return { createdGroupId: createData?.id ?? null };
   }
 
@@ -55,7 +55,7 @@ export class MemberReportingTestHelper {
    */
   static async getGroupName(extra: Extra): Promise<string | null> {
     const groupsResult = await listMemberGroupsTool.handler({}, extra);
-    const groupsData = getStructuredContent(groupsResult) as any;
+    const groupsData = getToolOutput(listMemberGroupsTool, groupsResult);
     if (!groupsData?.items?.length) return null;
     return groupsData.items[0].name ?? null;
   }

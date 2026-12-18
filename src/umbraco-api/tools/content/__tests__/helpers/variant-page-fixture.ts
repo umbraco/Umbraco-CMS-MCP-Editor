@@ -16,6 +16,7 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { VariantDoctypeFixture } from "../../../translation/__tests__/helpers/variant-doctype-fixture.js";
 import { initTranslationTestState } from "../../../translation/__tests__/setup.js";
 
@@ -56,7 +57,7 @@ export class VariantPageFixture {
   }
 
   /** Raw CMS document, for asserting on variants and per-culture values. */
-  static async getDocument(id: string): Promise<any> {
+  static async getDocument(id: string): Promise<CmsTools["get-document-by-id"]["output"]> {
     const result = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
     if (result.isError) {
       throw new Error(`VariantPageFixture: get-document-by-id failed: ${JSON.stringify(extractChainedResult(result))}`);

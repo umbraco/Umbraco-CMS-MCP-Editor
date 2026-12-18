@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBulkOperationsTestState,
   createElicitation,
   expectElicitationCancel,
@@ -10,6 +9,7 @@ import {
 } from "./setup.js";
 import listChildrenTool from "../../content/get/list-children.js";
 import bulkSchedulePublishTool from "../post/bulk-schedule-publish.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -36,11 +36,12 @@ describe("bulk-schedule-publish", () => {
 
   it("should bulk schedule multiple pages to publish at a future date", async () => {
     // Use existing blog articles (already published with valid content)
-    const blogChildren = getStructuredContent(
+    const blogChildren = getToolOutput(
+      listChildrenTool,
       await listChildrenTool.handler({ parentId: blogPageId }, extra),
-    ) as any;
+    );
     if (blogChildren.items?.length < 2) throw new Error("Need at least 2 blog articles");
-    const articleIds = blogChildren.items.slice(0, 2).map((i: any) => i.id);
+    const articleIds = blogChildren.items.slice(0, 2).map((i) => i.id);
 
     const result = await bulkSchedulePublishTool.handler(
       { ids: articleIds, publishDate: FUTURE_DATE },
@@ -48,7 +49,7 @@ describe("bulk-schedule-publish", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSchedulePublishTool, result);
     expect(data.results).toBeInstanceOf(Array);
     expect(data.results.length).toBe(2);
     expect(data.successCount).toBe(2);

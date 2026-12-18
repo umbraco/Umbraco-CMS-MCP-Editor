@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
@@ -10,6 +9,7 @@ import { initContentTestState } from "../../content/__tests__/setup.js";
 import { createBlockListFixture, type BlockListFixture } from "../../content/__tests__/helpers/block-fixture.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import auditPageContentTool from "../get/audit-page-content.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Audit Content";
 
@@ -40,7 +40,7 @@ describe("audit-page-content", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(auditPageContentTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(createdId);
     expect(typeof data.bodyContent).toBe("string");
@@ -76,7 +76,7 @@ describe("audit-page-content – published URL (regression for #233)", () => {
   it("returns a real published URL for a published page", async () => {
     const result = await callTool(auditPageContentTool, { id: publishedId! }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(auditPageContentTool, result);
 
     expect(typeof data.url).toBe("string");
     expect(data.url.length).toBeGreaterThan(0);
@@ -107,7 +107,7 @@ describe("audit-page-content – block extraction (regression)", () => {
     const result = await callTool(auditPageContentTool, { id: fixture.pageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(auditPageContentTool, result);
 
     // bodyContent must include text extracted from inside the block
     expect(data.bodyContent).toContain("_seeded block value");

@@ -10,7 +10,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
 } from "./setup.js";
 import {
   ContentBuilder,
@@ -25,6 +24,8 @@ import editPageTool from "../../content/put/edit-page.js";
 import { expectPublished } from "../../../../testing/state-assertions.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { mcpClientManager } from "../../../mcp-client.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 const TEST_PAGE_NAME_WITH_VALUES = "_Test Save Publish With Values";
 const TEST_PAGE_NAME_NO_VALUES = "_Test Save Publish No Values";
@@ -58,8 +59,8 @@ function mockAtomicToolUnavailable() {
  */
 async function createVariantDocTypeWithTitleAndSubtitle(): Promise<string> {
   const findTextstring = await mcpClientManager.callTool("cms", "find-data-type", { name: "Textstring" });
-  const textstringId = (extractChainedResult(findTextstring)?.items ?? [])
-    .find((d: any) => d.name === "Textstring")?.id;
+  const textstringId = ((extractChainedResult(findTextstring) as CmsTools["find-data-type"]["output"] | undefined)?.items ?? [])
+    .find((d) => d.name === "Textstring")?.id;
   if (!textstringId) throw new Error("Built-in \"Textstring\" data type not found");
 
   const alias = `_test_save_publish_variant_doctype_${Date.now()}`;
@@ -82,13 +83,13 @@ async function createVariantDocTypeWithTitleAndSubtitle(): Promise<string> {
   if (!id) throw new Error("create-document-type did not return an id");
 
   const getResult = await mcpClientManager.callTool("cms", "get-document-type-by-id", { id });
-  const dt = extractChainedResult(getResult) as any;
+  const dt = extractChainedResult(getResult) as CmsTools["get-document-type-by-id"]["output"];
 
   // Document-type-level variesByCulture is necessary but not sufficient —
   // each PropertyType also carries its own variesByCulture flag, which
   // defaults to false and must be flipped per property or Umbraco rejects
   // culture-tagged values for it ("Property type culture variance mismatch").
-  const culturedProperties = (dt.properties ?? []).map((p: any) => ({ ...p, variesByCulture: true }));
+  const culturedProperties = (dt.properties ?? []).map((p) => ({ ...p, variesByCulture: true }));
 
   const updateResult = await mcpClientManager.callTool("cms", "update-document-type", {
     id,
@@ -219,7 +220,7 @@ describe("save-and-publish", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(saveAndPublishTool, result);
       expect(data.saved).toBe(true);
       expect(data.published).toBe(true);
       expect(data.updatedFields).toEqual(["title"]);
@@ -280,7 +281,7 @@ describe("save-and-publish", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(saveAndPublishTool, result);
       expect(data.saved).toBe(true);
       expect(data.published).toBe(false);
       expect(data.message).toContain("but publish failed");
@@ -314,12 +315,12 @@ describe("save-and-publish", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(saveAndPublishTool, result);
       expect(data.saved).toBe(true);
       expect(data.published).toBe(true);
 
       const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: doc.getId() });
-      const updatedValues: any[] = extractChainedResult(docResult)?.values ?? [];
+      const updatedValues = (extractChainedResult(docResult) as CmsTools["get-document-by-id"]["output"] | undefined)?.values ?? [];
       expect(updatedValues.find((v) => v.alias === "subtitle")?.value).toBe("Updated Subtitle");
       // The untouched "title" field must survive mergeValues in the fallback path unchanged.
       expect(updatedValues.find((v) => v.alias === "title")?.value).toBe("Original Title");
@@ -380,7 +381,7 @@ describe("save-and-publish", () => {
         );
 
         expect(result.isError).toBeFalsy();
-        const data = getStructuredContent(result) as any;
+        const data = getToolOutput(saveAndPublishTool, result);
         expect(data.saved).toBe(true);
         expect(data.published).toBe(true);
       } finally {
@@ -388,7 +389,7 @@ describe("save-and-publish", () => {
       }
 
       const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: docId });
-      const updatedValues: any[] = extractChainedResult(docResult)?.values ?? [];
+      const updatedValues = (extractChainedResult(docResult) as CmsTools["get-document-by-id"]["output"] | undefined)?.values ?? [];
       const valueFor = (alias: string, culture: string) =>
         updatedValues.find((v) => v.alias === alias && v.culture === culture)?.value;
 
