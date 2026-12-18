@@ -27,22 +27,22 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // create-element-folder returns a bodyless 201 (id in the Location header,
     // not the chained payload), so resolve the new folder's id by finding it by
     // name among the parent's children (or the Library root).
-    let createdId: string = (createResult.data as any)?.id ?? "";
+    let createdId: string = (createResult.data as { id?: string } | undefined)?.id ?? "";
     let location = "at the root";
     if (!createdId) {
       const listResult = parentId
         ? await chainCms("get-element-children", { parentId })
         : await chainCms("get-element-root", {});
       if (listResult.ok) {
-        const match = ((listResult.data as any).items ?? [])
-          .filter((i: any) => i.isFolder)
-          .find((i: any) => (i.variants?.[0]?.name ?? i.name) === name);
+        const match = (listResult.data.items ?? [])
+          .filter((i) => i.isFolder)
+          .find((i) => (i.variants?.[0]?.name ?? i.name) === name);
         if (match) createdId = match.id;
       }
     }
     if (parentId) {
       const folderResult = await chainCms("get-element-folder", { id: parentId });
-      if (folderResult.ok) location = `under "${(folderResult.data as any).name ?? "Unknown"}"`;
+      if (folderResult.ok) location = `under "${folderResult.data.name ?? "Unknown"}"`;
     }
 
     return createToolResult({

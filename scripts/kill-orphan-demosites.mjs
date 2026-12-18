@@ -135,7 +135,7 @@ console.log(`Found ${procs.length} demo-site process(es). Checking...\n`);
 let killed = 0;
 let kept = 0;
 
-for (const { pid, comm, args } of procs) {
+for (const { pid, comm } of procs) {
   const label = `PID ${pid} (${comm})`;
   const cwd = getProcessCwd(pid);
 

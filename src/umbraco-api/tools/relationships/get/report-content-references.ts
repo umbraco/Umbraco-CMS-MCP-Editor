@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -36,10 +37,14 @@ interface ReferencedByEntry {
  * published URLs for the document entries in a single batch request (never
  * one `get-document-urls` call per referencing page).
  */
-async function buildReferencedBy(refItems: any[]): Promise<ReferencedByEntry[]> {
+type ReferenceItem =
+  | CmsTools["get-document-by-id-referenced-by"]["output"]["items"][number]
+  | CmsTools["get-media-by-id-referenced-by"]["output"]["items"][number];
+
+async function buildReferencedBy(refItems: ReferenceItem[]): Promise<ReferencedByEntry[]> {
   const docRefIds = refItems
     .filter((ref) => ref.$type === "DocumentReferenceResponseModel")
-    .map((ref) => ref.id as string);
+    .map((ref) => ref.id);
   const urlsById = await fetchPrimaryPublishedUrlsBatch(docRefIds);
 
   return refItems.map((ref) => {

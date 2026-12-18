@@ -43,12 +43,12 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     // Filter out folders
     const mediaItems = treeItems.filter(
-      (item: any) => !FOLDER_MEDIA_TYPES.includes(item.mediaType?.alias ?? item.contentTypeAlias ?? "")
+      (item) => !FOLDER_MEDIA_TYPES.includes(item.mediaType?.alias ?? item.contentTypeAlias ?? "")
     );
 
     // Enrich each item with size and dimension data
     const enriched = await Promise.all(
-      mediaItems.map(async (item: any) => {
+      mediaItems.map(async (item) => {
         try {
           const [mediaResult, urlResult] = await Promise.all([
             chainCms("get-media-by-id", { id: item.id }),
@@ -61,21 +61,21 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
           if (mediaResult.ok) {
             const media = mediaResult.data;
-            const values: any[] = media.values ?? [];
+            const values = media.values ?? [];
 
-            const bytesValue = values.find((v: any) => v.alias === "umbracoBytes");
+            const bytesValue = values.find((v) => v.alias === "umbracoBytes");
             if (bytesValue && typeof bytesValue.value === "number") {
               fileSizeKb = Math.round(bytesValue.value / 1024);
             } else if (bytesValue && typeof bytesValue.value === "string") {
               fileSizeKb = Math.round((parseInt(bytesValue.value, 10) || 0) / 1024);
             }
 
-            const widthValue = values.find((v: any) => v.alias === "umbracoWidth");
+            const widthValue = values.find((v) => v.alias === "umbracoWidth");
             if (widthValue && widthValue.value != null) {
               width = typeof widthValue.value === "number" ? widthValue.value : parseInt(String(widthValue.value), 10) || null;
             }
 
-            const heightValue = values.find((v: any) => v.alias === "umbracoHeight");
+            const heightValue = values.find((v) => v.alias === "umbracoHeight");
             if (heightValue && heightValue.value != null) {
               height = typeof heightValue.value === "number" ? heightValue.value : parseInt(String(heightValue.value), 10) || null;
             }

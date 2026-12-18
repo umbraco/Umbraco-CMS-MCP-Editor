@@ -7,6 +7,22 @@
 
 import { chainCms } from "../../cms-chain.js";
 import { fetchPrimaryPublishedUrlsBatch } from "./preview-url.js";
+import {
+  isBlockListOrGridValue,
+  isRteWithBlocks,
+  type BlockDataEntry,
+  type BlockPropertyValue,
+} from "./block-builder.js";
+
+/** A picker / URL-picker object: the reference lives under one of these keys. */
+interface PickerLike {
+  contentId?: unknown;
+  mediaKey?: unknown;
+  unique?: unknown;
+  id?: unknown;
+  key?: unknown;
+  url?: unknown;
+}
 
 // UUID v4 pattern for detecting picker references
 const UUID_REGEX = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -19,41 +35,14 @@ export interface ExtractedLinks {
 }
 
 /**
- * Check if a value is a BlockList or BlockGrid structure.
- */
-function isBlockListOrGridValue(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Array.isArray(value.contentData)
-  );
-}
-
-/**
- * Check if a value is Rich Text with embedded blocks.
- */
-function isRteWithBlocks(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    typeof value.markup === "string" &&
-    value.blocks !== null &&
-    typeof value.blocks === "object" &&
-    Array.isArray(value.blocks?.contentData)
-  );
-}
-
-/**
  * Check if a value is a plain Rich Text value (markup string, no blocks).
  */
-function isPlainRteValue(value: any): boolean {
+function isPlainRteValue(value: unknown): value is { markup: string } {
   return (
     value !== null &&
     typeof value === "object" &&
     !Array.isArray(value) &&
-    typeof value.markup === "string" &&
+    typeof (value as { markup?: unknown }).markup === "string" &&
     !isRteWithBlocks(value)
   );
 }
@@ -116,8 +105,8 @@ function extractUuids(value: string): string[] {
 /**
  * Recursively extract block property values from BlockList/BlockGrid/RTE blocks.
  */
-function extractBlockValues(contentData: any[]): any[] {
-  const values: any[] = [];
+function extractBlockValues(contentData: BlockDataEntry[]): BlockPropertyValue[] {
+  const values: BlockPropertyValue[] = [];
   for (const block of contentData) {
     if (Array.isArray(block.values)) {
       values.push(...block.values);
@@ -139,7 +128,7 @@ function extractBlockValues(contentData: any[]): any[] {
  * Note: We cannot reliably distinguish content picker UUIDs from media picker
  * UUIDs at this level — callers should resolve IDs against both endpoints.
  */
-export function extractLinksFromValues(values: any[]): ExtractedLinks {
+export function extractLinksFromValues(values: BlockPropertyValue[]): ExtractedLinks {
   const allUuids = new Set<string>();
   const externalUrlMap = new Map<string, string>(); // url -> domain
 
@@ -173,7 +162,7 @@ export function extractLinksFromValues(values: any[]): ExtractedLinks {
     }
   }
 
-  function processValue(v: any): void {
+  function processValue(v: BlockPropertyValue): void {
     const val = v.value;
 
     if (val === null || val === undefined) return;
@@ -199,17 +188,18 @@ export function extractLinksFromValues(values: any[]): ExtractedLinks {
             allUuids.add(uuid.toLowerCase());
           }
         } else if (typeof item === "object" && item !== null) {
+          const picker = item as PickerLike;
           // Multi-node picker: { contentId: uuid } or { mediaKey: uuid } or { unique: uuid }
-          const id = item.contentId ?? item.mediaKey ?? item.unique ?? item.id ?? item.key;
+          const id = picker.contentId ?? picker.mediaKey ?? picker.unique ?? picker.id ?? picker.key;
           if (typeof id === "string") {
             for (const uuid of extractUuids(id)) {
               allUuids.add(uuid.toLowerCase());
             }
           }
           // Multi-URL picker: { url: "...", ... }
-          if (typeof item.url === "string" && isExternalUrl(item.url)) {
-            const domain = getDomain(item.url);
-            if (domain) externalUrlMap.set(item.url, domain);
+          if (typeof picker.url === "string" && isExternalUrl(picker.url)) {
+            const domain = getDomain(picker.url);
+            if (domain) externalUrlMap.set(picker.url, domain);
           }
         }
       }
@@ -240,7 +230,8 @@ export function extractLinksFromValues(values: any[]): ExtractedLinks {
       }
 
       // Single picker object: { contentId: uuid } or { mediaKey: uuid }
-      const id = val.contentId ?? val.mediaKey ?? val.unique ?? val.id ?? val.key;
+      const picker = val as PickerLike;
+      const id = picker.contentId ?? picker.mediaKey ?? picker.unique ?? picker.id ?? picker.key;
       if (typeof id === "string") {
         for (const uuid of extractUuids(id)) {
           allUuids.add(uuid.toLowerCase());
@@ -248,9 +239,9 @@ export function extractLinksFromValues(values: any[]): ExtractedLinks {
       }
 
       // URL picker: { url: "..." }
-      if (typeof val.url === "string" && isExternalUrl(val.url)) {
-        const domain = getDomain(val.url);
-        if (domain) externalUrlMap.set(val.url, domain);
+      if (typeof picker.url === "string" && isExternalUrl(picker.url)) {
+        const domain = getDomain(picker.url);
+        if (domain) externalUrlMap.set(picker.url, domain);
       }
     }
   }
