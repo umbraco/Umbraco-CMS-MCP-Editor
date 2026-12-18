@@ -64,7 +64,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     }
 
     const propsTuple = values.map(v => ({ alias: v.alias, value: v.value })) as [
-      { alias: string; value: any }, ...{ alias: string; value: any }[]
+      { alias: string; value: unknown }, ...{ alias: string; value: unknown }[]
     ];
     const updateResult = await chainCms("update-block-property", {
       documentId: id,

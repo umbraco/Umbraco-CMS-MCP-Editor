@@ -18,27 +18,36 @@ const outputSchema = z.object({
   publishedUrls: publishedUrlsSchema,
 });
 
+/** The fields a block-bearing property value may carry; all optional until checked. */
+interface BlockShapedValue {
+  contentData?: unknown;
+  settingsData?: unknown;
+  markup?: unknown;
+  blocks?: { contentData?: unknown } | null;
+}
+
 /**
  * Check if a value is block-based content and return a summary instead of the raw data.
  */
-function summariseIfBlock(value: any): any {
+function summariseIfBlock(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
+  const v = value as BlockShapedValue;
 
   // BlockList/BlockGrid
-  if (Array.isArray(value.contentData) && Array.isArray(value.settingsData)) {
+  if (Array.isArray(v.contentData) && Array.isArray(v.settingsData)) {
     return {
       _blockSummary: true,
-      blockCount: value.contentData.length,
+      blockCount: v.contentData.length,
       hint: "Use inspect-blocks to see block details and edit-block to update block content",
     };
   }
 
   // RTE with blocks
-  if (typeof value.markup === "string" && value.blocks && Array.isArray(value.blocks?.contentData)) {
-    const blockCount = value.blocks.contentData.length;
+  if (typeof v.markup === "string" && v.blocks && Array.isArray(v.blocks.contentData)) {
+    const blockCount = v.blocks.contentData.length;
     return {
       _blockSummary: true,
-      markup: value.markup,
+      markup: v.markup,
       blockCount,
       hint: blockCount > 0 ? "Use inspect-blocks to see embedded block details" : undefined,
     };

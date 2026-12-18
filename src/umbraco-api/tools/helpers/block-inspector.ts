@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { extractInnerProblemDetails } from "../../cms-chain.js";
-import { findSettingsKey, isBlockListOrGridValue, isRteWithBlocks } from "./block-builder.js";
+import { findSettingsKey, isBlockListOrGridValue, isRteWithBlocks, type BlockDataEntry } from "./block-builder.js";
 
 /** A property value as the block helpers walk it. Same shape as the v18 line's. */
 export interface WalkableValue {
@@ -189,11 +189,11 @@ export interface InspectedBlockContainer {
 
 /** Flatten a `contentData` array into the inspected-block shape. */
 export function extractBlocks(contentData: unknown[]): InspectedBlock[] {
-  return contentData.map((block: any) => ({
+  return (contentData as (BlockDataEntry | null | undefined)[]).map((block) => ({
     contentKey: block?.key ?? "",
     contentTypeKey: block?.contentTypeKey ?? "",
     properties: Array.isArray(block?.values)
-      ? block.values.map((v: any) => ({ alias: v?.alias ?? "", value: v?.value }))
+      ? block.values.map((v) => ({ alias: v?.alias ?? "", value: v?.value }))
       : [],
   }));
 }

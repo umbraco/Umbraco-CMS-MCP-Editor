@@ -38,16 +38,16 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!docResult.ok) return docResult.errorResult;
     const doc = docResult.data;
 
-    const existingVariants: any[] = doc.variants ?? [];
-    const existingValues: any[] = doc.values ?? [];
+    const existingVariants = doc.variants ?? [];
+    const existingValues = doc.values ?? [];
     const pageName = existingVariants[0]?.name ?? "Unknown";
 
     // Step 2: Find values for the source culture
-    const sourceValues = existingValues.filter((v: any) => v.culture === sourceCulture);
-    const copiedFields = sourceValues.map((v: any) => v.alias);
+    const sourceValues = existingValues.filter((v) => v.culture === sourceCulture);
+    const copiedFields = sourceValues.map((v) => v.alias);
 
     // Step 3: Build copied values with the target culture
-    const copiedValues = sourceValues.map((v: any) => ({
+    const copiedValues = sourceValues.map((v) => ({
       ...v,
       culture: targetCulture,
     }));
@@ -55,7 +55,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // Step 4: Confirm. Show the editor exactly what's at stake — how many fields
     // will be copied, and whether the target variant already has content that
     // will be replaced.
-    const existingTargetFieldCount = existingValues.filter((v: any) => v.culture === targetCulture).length;
+    const existingTargetFieldCount = existingValues.filter((v) => v.culture === targetCulture).length;
     const overwriteWarning = existingTargetFieldCount > 0
       ? ` ⚠️  This will overwrite ${existingTargetFieldCount} existing ${targetCulture} field(s).`
       : "";
@@ -65,14 +65,14 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     }
 
     // Step 5: Merge — replace existing targetCulture values with copied ones, add any new ones
-    const copiedAliases = new Set(copiedValues.map((v: any) => v.alias));
+    const copiedAliases = new Set(copiedValues.map((v) => v.alias));
     const retainedValues = existingValues.filter(
-      (v: any) => !(v.culture === targetCulture && copiedAliases.has(v.alias))
+      (v) => !(v.culture === targetCulture && copiedAliases.has(v.alias))
     );
     const mergedValues = [...retainedValues, ...copiedValues];
 
     // Step 6: Ensure target culture variant exists
-    const targetVariantExists = existingVariants.some((v: any) => v.culture === targetCulture);
+    const targetVariantExists = existingVariants.some((v) => v.culture === targetCulture);
     const updatedVariants = targetVariantExists
       ? existingVariants
       : [...existingVariants, { culture: targetCulture, name: pageName, segment: null }];

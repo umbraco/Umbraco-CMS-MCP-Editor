@@ -28,7 +28,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!result.ok) return result.errorResult;
     const data = result.data;
     return createToolResult({
-      items: (data.items ?? []).map((item: any) => ({
+      items: (data.items ?? []).map((item) => ({
         id: item.id,
         name: item.name ?? "",
       })),

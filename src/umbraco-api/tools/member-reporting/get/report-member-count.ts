@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -20,6 +21,8 @@ const outputSchema = z.object({
 const PAGE_SIZE = 100;
 const MEMBER_CAP = 500;
 
+type FindMemberOutput = CmsTools["find-member"]["output"];
+
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "report-member-count",
   description: "Returns a breakdown of member counts by type and group. Analyses up to 500 members — results may be incomplete on larger sites. Data maps naturally to pie or bar charts.",
@@ -29,14 +32,14 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   annotations: { readOnlyHint: true },
   handler: async () => {
     // Fetch all members via paginated calls (capped at 500)
-    const allMembers: any[] = [];
+    const allMembers: FindMemberOutput["items"] = [];
     let cursor: string | undefined = encodeCursor({ s: 0, t: PAGE_SIZE });
 
     while (allMembers.length < MEMBER_CAP) {
-      const result = await chainCms("find-member", { cursor: cursor as string | undefined, orderBy: "username" });
+      const result = await chainCms("find-member", { cursor, orderBy: "username" });
       if (!result.ok) return result.errorResult;
-      const data: any = result.data;
-      const items: any[] = data.items ?? [];
+      const data: FindMemberOutput = result.data;
+      const items = data.items ?? [];
       allMembers.push(...items);
       const nextCursor: string | null | undefined = data.nextCursor;
       if (!nextCursor || items.length === 0) break;
@@ -53,7 +56,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     // Fetch all member groups.
     const groupResult = await chainCms("get-all-member-groups", {});
     if (!groupResult.ok) return groupResult.errorResult;
-    const allGroups: any[] = groupResult.data.items ?? [];
+    const allGroups = groupResult.data.items ?? [];
 
     // Count members per group via a server-side filtered query per group.
     // find-member's per-item `groups` field isn't reliably populated by the

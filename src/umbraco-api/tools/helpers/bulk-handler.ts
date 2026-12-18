@@ -22,7 +22,7 @@ export interface BulkItemDetail {
    * block-property edits) don't need it.
    */
   cultures?: Array<string | null>;
-  extra?: Record<string, any>;
+  extra?: Record<string, unknown>;
 }
 
 export interface BulkResult {
@@ -94,7 +94,7 @@ export async function fetchBulkItemDetails(ids: string[]): Promise<BulkItemDetai
         const versionResult = await chainCms("get-document-version", {
           documentId: id, cursor: encodeCursor({ s: 0, t: 1 }),
         });
-        const versionData: any = versionResult.ok ? versionResult.data : null;
+        const versionData = versionResult.ok ? versionResult.data : null;
         const currentVersionId = versionData?.items?.[0]?.id ?? "";
 
         return { id, name, currentVersionId, cultures };

@@ -67,7 +67,6 @@ npm run build          # Build with tsup
 npm run compile        # Type-check only
 npm run lint           # ESLint (flat config in eslint.config.js)
 npm run lint:fix       # ESLint with auto-fix
-npm run generate       # Generate API client from OpenAPI spec (Orval)
 npm run inspect        # Run MCP inspector
 npm run test           # All integration tests
 npm run test:one       # Single test file (requires --testPathPattern)
@@ -80,7 +79,7 @@ npm run test:e2e       # Playwright E2E tests for hosted worker
 
 **Important:** Do NOT use `npm test --` to run a single file — it has a hardcoded `--testPathPattern=__tests__` that matches everything, so both patterns apply and all 126 suites run. Always use `npm run test:one` for single-file iteration.
 
-**Linting:** `npm run lint` runs in the PR checks (`test.yml`, after compile) and must report **0 errors**. Warnings are allowed: `@typescript-eslint/no-explicit-any` is a warning because of the ~900 existing `any`s (mostly in tests), but don't add new ones. Prefix an intentionally unused variable or argument with `_`. Generated code, `demo-site*`, `docs/` and `.claude/` (including worktrees) are ignored in `eslint.config.js`.
+**Linting:** `npm run lint` runs in the PR checks (`test.yml`, after compile) and must report **0 errors**. `@typescript-eslint/no-explicit-any` is an **error** in production code — type chained results with `CmsTools["<tool>"]["output"]` and use `unknown` plus type guards for free-form values. In tests and `src/testing/` it's a warning because of the ~750 existing `any`s there; don't add new ones. Prefix an intentionally unused variable or argument with `_`. Generated code, `demo-site*`, `docs/` and `.claude/` (including worktrees) are ignored in `eslint.config.js`.
 
 **Always use npm scripts** (`npm run compile`, `npm run lint`, `npm test`, `npm run build`) — never run `node`, `npx tsc`, or `jest` directly.
 
@@ -102,9 +101,6 @@ Run Umbraco in the background, wait for `.demo-site-port` to exist and the base 
 ```
 src/
 ├── umbraco-api/
-│   ├── api/
-│   │   ├── client.ts          # API client configuration
-│   │   └── generated/         # Orval-generated client and Zod schemas
 │   ├── tools/
 │   │   └── {collection-name}/
 │   │       ├── index.ts       # ToolCollectionExport

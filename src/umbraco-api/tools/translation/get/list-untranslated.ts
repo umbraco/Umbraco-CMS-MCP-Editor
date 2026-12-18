@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -33,11 +34,11 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       : await chainCms("get-document-root", { cursor });
     if (!treeResult.ok) return treeResult.errorResult;
     const treeData = treeResult.data;
-    const treeItems: any[] = treeData.items ?? [];
+    const treeItems = treeData.items ?? [];
 
     // Step 2: For each item, fetch full document to check variants
     const docResults = await Promise.all(
-      treeItems.map(async (item: any) => {
+      treeItems.map(async (item) => {
         const docResult = await chainCms("get-document-by-id", { id: item.id });
         if (!docResult.ok) return null;
         const doc = docResult.data;
@@ -47,17 +48,17 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     // Step 3: Filter to items that do NOT have the specified culture variant
     const untranslated = docResults
-      .filter((entry): entry is { id: string; doc: any } => entry !== null)
+      .filter((entry): entry is { id: string; doc: CmsTools["get-document-by-id"]["output"] } => entry !== null)
       .filter(({ doc }) => {
-        const variants: any[] = doc.variants ?? [];
-        return !variants.some((v: any) => v.culture === culture);
+        const variants = doc.variants ?? [];
+        return !variants.some((v) => v.culture === culture);
       })
       .map(({ doc }) => {
-        const variants: any[] = doc.variants ?? [];
+        const variants = doc.variants ?? [];
         return {
           id: doc.id,
           name: variants[0]?.name ?? "Unknown",
-          availableCultures: variants.map((v: any) => v.culture).filter(Boolean),
+          availableCultures: variants.map((v) => v.culture).filter(Boolean),
         };
       });
 

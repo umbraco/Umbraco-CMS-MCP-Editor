@@ -40,12 +40,12 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     // Filter out folders
     const mediaItems = treeItems.filter(
-      (item: any) => !FOLDER_MEDIA_TYPES.includes(item.mediaType?.alias ?? item.contentTypeAlias ?? "")
+      (item) => !FOLDER_MEDIA_TYPES.includes(item.mediaType?.alias ?? item.contentTypeAlias ?? "")
     );
 
     // Enrich each item with full media data
     const enriched = await Promise.all(
-      mediaItems.map(async (item: any) => {
+      mediaItems.map(async (item) => {
         try {
           const mediaResult = await chainCms("get-media-by-id", { id: item.id });
           const urlResult = await chainCms("get-media-urls", { id: [item.id] });

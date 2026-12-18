@@ -174,24 +174,56 @@ export async function buildBlockWriteResult(id: string, pageName: string, conten
   });
 }
 
-export function isBlockListOrGridValue(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Array.isArray(value.contentData)
-  );
+/** A property value inside a block's `values` array. */
+export interface BlockPropertyValue {
+  alias: string;
+  culture?: string | null;
+  segment?: string | null;
+  value?: unknown;
 }
 
-export function isRteWithBlocks(value: any): boolean {
+/** One `contentData` / `settingsData` entry of a block value. */
+export interface BlockDataEntry {
+  key: string;
+  contentTypeKey: string;
+  values?: BlockPropertyValue[];
+}
+
+/** A layout entry; BlockGrid entries nest further entries under `areas`. */
+export interface BlockLayoutEntry {
+  contentKey: string;
+  settingsKey?: string | null;
+  areas?: Array<{ key?: string; items?: BlockLayoutEntry[] }>;
+}
+
+/** A BlockList / BlockGrid property value. */
+export interface BlockListOrGridValue {
+  layout?: Record<string, BlockLayoutEntry[]>;
+  contentData: BlockDataEntry[];
+  settingsData?: BlockDataEntry[];
+  expose?: Array<{ contentKey: string; culture?: string | null; segment?: string | null }>;
+}
+
+/** A Rich Text property value with embedded blocks. */
+export interface RteWithBlocksValue {
+  markup: string;
+  blocks: BlockListOrGridValue;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isBlockListOrGridValue(value: unknown): value is BlockListOrGridValue {
+  return isPlainObject(value) && Array.isArray(value.contentData);
+}
+
+export function isRteWithBlocks(value: unknown): value is RteWithBlocksValue {
   return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
+    isPlainObject(value) &&
     typeof value.markup === "string" &&
-    value.blocks !== null &&
-    typeof value.blocks === "object" &&
-    Array.isArray(value.blocks?.contentData)
+    isPlainObject(value.blocks) &&
+    Array.isArray(value.blocks.contentData)
   );
 }
 
