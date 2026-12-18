@@ -93,8 +93,7 @@ describe("create-variant", () => {
       const result = await callTool(
         createVariantTool,
         { id: invariantPageId, culture: secondaryCulture },
-        // @ts-expect-error bare {} extra (existing behaviour): the call errors before the handler reads extra
-        {},
+        extra,
       );
 
       expect(result.isError).toBe(true);
