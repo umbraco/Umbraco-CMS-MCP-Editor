@@ -15,18 +15,21 @@ describe("list-dictionary", () => {
   setupTestEnvironment();
 
   const extra = createMockRequestHandlerExtra();
+  let createdId: string | undefined;
 
   beforeAll(async () => {
-    // Create a dictionary item so the list has known data
+    // Create a dictionary item so the list has known data. The name-based
+    // cleanup only clears a leftover from an earlier, interrupted run.
     await DictionaryTestHelper.cleanup(TEST_DICTIONARY_NAME);
-    await new DictionaryBuilder()
+    const item = await new DictionaryBuilder()
       .withName(TEST_DICTIONARY_NAME)
       .withTranslation("en-US", "List test value")
       .create();
+    createdId = item.getId();
   }, 60000);
 
   afterAll(async () => {
-    await DictionaryTestHelper.cleanup(TEST_DICTIONARY_NAME);
+    if (createdId) await DictionaryTestHelper.cleanupById(createdId);
   }, 30000);
 
   it("should list dictionary entries including the created item", async () => {

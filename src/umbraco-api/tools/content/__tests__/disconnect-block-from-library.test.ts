@@ -43,11 +43,8 @@ describe("disconnect-block-from-library", () => {
       propertyAlias: LIBRARY_PROPERTY_ALIAS,
       contentKey: f.blockKey,
       name: `${name} Element`,
-      parentFolderId: undefined,
-      // @ts-expect-error publish is optional on the wire (default true); the handler's type is post-default
-      publish: undefined,
-      culture: undefined,
-      segment: undefined,
+      // What an MCP client gets when it omits `publish`: Zod applies the default.
+      publish: true,
     }, extra);
     expect(result.isError).toBeFalsy();
     const elementId = getToolOutput(transferTool, result).elementId;
@@ -128,11 +125,8 @@ describe("disconnect-block-from-library", () => {
       propertyAlias: LIBRARY_PROPERTY_ALIAS,
       contentKey: f.blockKey,
       name: "_Test disconnect multilingual Element",
-      parentFolderId: undefined,
-      // @ts-expect-error publish is optional on the wire (default true); the handler's type is post-default
-      publish: undefined,
-      culture: undefined,
-      segment: undefined,
+      // What an MCP client gets when it omits `publish`: Zod applies the default.
+      publish: true,
     }, extra));
     f.trackElement(transferred.elementId);
 

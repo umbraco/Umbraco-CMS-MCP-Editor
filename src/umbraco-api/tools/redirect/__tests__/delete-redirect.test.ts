@@ -179,8 +179,7 @@ describe("delete-redirect", () => {
     const result = await callTool(
       deleteRedirectTool,
       { id: NON_EXISTENT_UUID },
-      // @ts-expect-error bare {} extra (existing behaviour): the call errors before the handler reads extra
-      {},
+      extra,
     );
     expect(result.isError).toBe(true);
     // beta.43 of @umbraco-cms/mcp-server-sdk stopped setting structuredContent

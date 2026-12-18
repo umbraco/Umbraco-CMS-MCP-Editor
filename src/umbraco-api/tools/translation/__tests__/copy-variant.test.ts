@@ -112,8 +112,7 @@ describe("copy-variant", () => {
       const result = await callTool(
         copyVariantTool,
         { id: invariantPageId, sourceCulture: defaultCulture, targetCulture: secondaryCulture },
-        // @ts-expect-error bare {} extra (existing behaviour): the call errors before the handler reads extra
-        {},
+        extra,
       );
 
       expect(result.isError).toBe(true);
