@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   getResultText,
   initTranslationTestState,
 } from "./setup.js";
@@ -13,6 +12,7 @@ import { findInvariantDoctypeInfo } from "./helpers/invariant-doctype.js";
 import { VariantDoctypeFixture } from "./helpers/variant-doctype-fixture.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("create-variant", () => {
   setupTestEnvironment();
@@ -55,7 +55,7 @@ describe("create-variant", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createVariantTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(variantPageId);
     expect(data.culture).toBe(secondaryCulture);
@@ -93,6 +93,7 @@ describe("create-variant", () => {
       const result = await callTool(
         createVariantTool,
         { id: invariantPageId, culture: secondaryCulture },
+        // @ts-expect-error bare {} extra (existing behaviour): the call errors before the handler reads extra
         {},
       );
 

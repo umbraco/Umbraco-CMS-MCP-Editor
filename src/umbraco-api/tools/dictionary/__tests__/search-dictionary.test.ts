@@ -2,10 +2,10 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initDictionaryTestState,
 } from "./setup.js";
 import searchDictionaryTool from "../get/search-dictionary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("search-dictionary", () => {
   setupTestEnvironment();
@@ -20,7 +20,7 @@ describe("search-dictionary", () => {
     const result = await searchDictionaryTool.handler({ query: "a" }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(searchDictionaryTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
@@ -38,7 +38,7 @@ describe("search-dictionary", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(searchDictionaryTool, result);
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
   }, 30000);

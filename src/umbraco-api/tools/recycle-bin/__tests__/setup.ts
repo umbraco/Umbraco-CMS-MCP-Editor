@@ -30,5 +30,5 @@ import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js
  * Call this at the top level of a describe block.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

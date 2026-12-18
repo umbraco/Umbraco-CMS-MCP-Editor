@@ -41,9 +41,10 @@ describe("get-media", () => {
       // - it doesn't touch the plain-string `urls`, whose origin (random local
       //   port) and media folder differ per run.
       const snapshot = createSnapshotResult(result, image.getId());
-      snapshot.structuredContent.mediaType = data.mediaType;
-      snapshot.structuredContent.urls = snapshot.structuredContent.urls.map(
-        (url: string) =>
+      const snapshotContent = snapshot.structuredContent as { mediaType: string; urls: string[] };
+      snapshotContent.mediaType = data.mediaType;
+      snapshotContent.urls = snapshotContent.urls.map(
+        (url) =>
           url
             .replace(/^https?:\/\/[^/]+/i, "")
             .replace(/\/media\/[a-z0-9]+\//i, "/media/NORMALIZED_PATH/"),

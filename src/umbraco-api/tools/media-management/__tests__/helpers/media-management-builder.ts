@@ -4,7 +4,7 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
-import { MediaManagementTestHelper, type MediaTreeItem } from "./media-management-test-helper.js";
+import { MediaManagementTestHelper } from "./media-management-test-helper.js";
 
 // Minimal 1x1 transparent PNG
 const TINY_PNG_BASE64 =

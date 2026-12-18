@@ -17,6 +17,7 @@ import {
   ElementBuilder,
   ElementTestHelper,
 } from "./setup.js";
+import type { SnapshotResult } from "../../../../testing/snapshot-helpers.js";
 import getElementTool from "../get/get-element.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 
@@ -27,9 +28,10 @@ const NORMALIZED_UUID = "00000000-0000-0000-0000-000000000000";
 /** get-element returns `elementType: { id }` — not one of the SDK's auto-normalized
  * reference fields (documentType/mediaType/parent/document/user) — so normalize it
  * by hand for a stable snapshot across test runs (each run provisions a fresh type). */
-function normaliseElementTypeId(result: any, elementTypeId: string) {
-  if (result?.structuredContent?.elementType?.id === elementTypeId) {
-    result.structuredContent.elementType.id = NORMALIZED_UUID;
+function normaliseElementTypeId(result: SnapshotResult, elementTypeId: string) {
+  const content = result?.structuredContent as { elementType?: { id?: string } } | undefined;
+  if (content?.elementType?.id === elementTypeId) {
+    content.elementType.id = NORMALIZED_UUID;
   }
   return result;
 }

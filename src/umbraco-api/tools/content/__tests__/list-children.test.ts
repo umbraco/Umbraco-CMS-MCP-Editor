@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initContentTestState,
   ContentBuilder,
   ContentTestHelper,
 } from "./setup.js";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import listChildrenTool from "../get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test List Children";
 
@@ -44,16 +44,16 @@ describe("list-children", () => {
     const result = await listChildrenTool.handler({ parentId: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listChildrenTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(typeof data.total).toBe("number");
     expect(data.total).toBeGreaterThan(0);
 
     // Verify our created page appears in the list
-    const found = data.items.find((item: any) => item.id === createdId);
+    const found = data.items.find((item) => item.id === createdId);
     expect(found).toBeDefined();
-    expect(found.name).toContain(TEST_PAGE_NAME);
+    expect(found!.name).toContain(TEST_PAGE_NAME);
   }, 30000);
 
   it("should accept cursor parameter", async () => {
@@ -63,7 +63,7 @@ describe("list-children", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listChildrenTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(typeof data.total).toBe("number");

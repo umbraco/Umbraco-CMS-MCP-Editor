@@ -2,9 +2,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import getRedirectStatusTool from "../get/get-redirect-status.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-redirect-status", () => {
   setupTestEnvironment();
@@ -14,7 +14,7 @@ describe("get-redirect-status", () => {
     const result = await getRedirectStatusTool.handler({}, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getRedirectStatusTool, result);
     expect(data).toBeDefined();
     expect(data.isEnabled).toEqual(expect.any(Boolean));
     expect(data.message).toEqual(expect.any(String));

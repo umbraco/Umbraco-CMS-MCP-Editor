@@ -3,13 +3,13 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initDictionaryTestState,
   DictionaryTestHelper,
   DEFAULT_ISO_CODE,
 } from "./setup.js";
 import createDictionaryTool from "../post/create-dictionary.js";
 import getDictionaryTool from "../get/get-dictionary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_DICTIONARY_NAME = "_Test Create Dictionary";
 
@@ -38,7 +38,7 @@ describe("create-dictionary", () => {
 
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createDictionaryTool, result);
     expect(data.name).toBe(TEST_DICTIONARY_NAME);
 
     // Verify via get-dictionary if we got an ID

@@ -2,13 +2,13 @@ import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   expectElicitationCancel,
   MediaManagementBuilder,
   MediaManagementTestHelper,
 } from "./setup.js";
 import moveMediaTool from "../put/move-media.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const SOURCE_FOLDER_NAME = "_Test Move Media Source";
 const TARGET_FOLDER_NAME = "_Test Move Media Target";
@@ -49,7 +49,7 @@ describe("move-media", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(moveMediaTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Moved");
     expect(data.id).toBe(source.getId());
@@ -71,7 +71,7 @@ describe("move-media", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(moveMediaTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Moved");
     expect(data.id).toBe(source.getId());

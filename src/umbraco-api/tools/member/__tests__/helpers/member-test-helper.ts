@@ -4,13 +4,16 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+
+type FindMemberOutput = CmsTools["find-member"]["output"];
 
 export class MemberTestHelper {
   /** Search for a member by query */
-  static async searchMembers(query: string): Promise<any[]> {
+  static async searchMembers(query: string): Promise<FindMemberOutput["items"]> {
     const result = await mcpClientManager.callTool("cms", "find-member", { query });
     if (result.isError) return [];
-    const data = extractChainedResult(result);
+    const data: FindMemberOutput | undefined = extractChainedResult(result);
     return data?.items ?? [];
   }
 

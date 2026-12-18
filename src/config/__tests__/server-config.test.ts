@@ -12,8 +12,7 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 
 // Mock the toolkit's getServerConfig before importing our module
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockGetServerConfig = jest.fn<(...args: any[]) => any>();
+const mockGetServerConfig = jest.fn<(...args: never[]) => Promise<unknown>>();
 jest.unstable_mockModule("@umbraco-cms/mcp-server-sdk", () => ({
   getServerConfig: mockGetServerConfig,
 }));

@@ -24,6 +24,7 @@ import unpublishElementTool from "../post/unpublish-element.js";
 import publishElementTool from "../post/publish-element.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { mcpClientManager } from "../../../mcp-client.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 const TEST_ELEMENT_NAME = "_Test Unpublish Element";
 
@@ -31,7 +32,7 @@ const elicitation = createElicitation();
 
 async function getVariantState(id: string): Promise<string | undefined> {
   const result = await mcpClientManager.callTool("cms", "get-element-by-id", { id });
-  const data = extractChainedResult(result) as any;
+  const data: CmsTools["get-element-by-id"]["output"] | undefined = extractChainedResult(result);
   return data?.variants?.[0]?.state;
 }
 

@@ -13,8 +13,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockChainCms = jest.fn<(...args: any[]) => any>();
+// Each test installs its own implementation with the args it cares about.
+const mockChainCms = jest.fn<(...args: never[]) => Promise<unknown>>();
 const cmsChainPath = fileURLToPath(new URL("../../../cms-chain.ts", import.meta.url));
 const actualCmsChain = await import(cmsChainPath);
 jest.unstable_mockModule(cmsChainPath, () => ({

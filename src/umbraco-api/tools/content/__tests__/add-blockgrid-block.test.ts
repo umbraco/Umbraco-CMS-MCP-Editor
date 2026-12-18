@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   ContentTestHelper,
   extractChainedResult,
 } from "./setup.js";
@@ -12,6 +11,8 @@ import { createBlockGridFixture, createLayoutBlockGridFixture, createSettingsBlo
 import { ContentBuilder } from "./helpers/content-builder.js";
 import { createBlockSnapshotResult } from "./helpers/block-snapshot.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 type GridLayoutItem = {
   contentKey: string;
@@ -23,9 +24,10 @@ type GridLayoutItem = {
 
 async function getBlockGridLayout(pageId: string, propertyAlias: string): Promise<GridLayoutItem[]> {
   const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
-  const doc = extractChainedResult(docResult);
-  const prop = (doc.values ?? []).find((v: any) => v.alias === propertyAlias);
-  return prop?.value?.layout?.["Umbraco.BlockGrid"] ?? [];
+  const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+  const prop = (doc.values ?? []).find((v) => v.alias === propertyAlias);
+  const value = prop?.value as { layout?: Record<string, GridLayoutItem[]> } | undefined;
+  return value?.layout?.["Umbraco.BlockGrid"] ?? [];
 }
 
 describe("add-blockgrid-block", () => {
@@ -66,7 +68,7 @@ describe("add-blockgrid-block", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addBlockgridBlockTool, result);
     expect(data.contentKey).toMatch(/^[0-9a-f-]{36}$/i);
     expect(createBlockSnapshotResult(result, f.pageId)).toMatchSnapshot();
 
@@ -101,7 +103,7 @@ describe("add-blockgrid-block", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addBlockgridBlockTool, result);
     const layout = await getBlockGridLayout(f.pageId, f.propertyAlias);
     expect(layout[0].contentKey).toBe(data.contentKey);
   }, 60000);
@@ -123,7 +125,7 @@ describe("add-blockgrid-block", () => {
       extra,
     );
     expect(beforeResult.isError).toBeFalsy();
-    const beforeData = getStructuredContent(beforeResult) as any;
+    const beforeData = getToolOutput(addBlockgridBlockTool, beforeResult);
 
     const afterResult = await callTool(addBlockgridBlockTool, 
       {
@@ -138,7 +140,7 @@ describe("add-blockgrid-block", () => {
       extra,
     );
     expect(afterResult.isError).toBeFalsy();
-    const afterData = getStructuredContent(afterResult) as any;
+    const afterData = getToolOutput(addBlockgridBlockTool, afterResult);
 
     const layout = await getBlockGridLayout(f.pageId, f.propertyAlias);
     const keys = layout.map(item => item.contentKey);
@@ -171,7 +173,7 @@ describe("add-blockgrid-block", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addBlockgridBlockTool, result);
 
     const layout = await getBlockGridLayout(f.pageId, f.propertyAlias);
     const newEntry = layout.find(item => item.contentKey === data.contentKey);
@@ -269,7 +271,7 @@ describe("add-blockgrid-block", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(addBlockgridBlockTool, result);
       expect(data.contentKey).toMatch(/^[0-9a-f-]{36}$/i);
       expect(data.id).toBe(freshPageId);
 
@@ -295,7 +297,7 @@ describe("add-blockgrid-block", () => {
         contentTypeKey: l.layoutElementTypeId,
       }, extra);
       expect(layoutResult.isError).toBeFalsy();
-      const layoutKey = (getStructuredContent(layoutResult) as any).contentKey;
+      const layoutKey = getToolOutput(addBlockgridBlockTool, layoutResult).contentKey;
 
       const featureResult = await callTool(addBlockgridBlockTool, {
         id: l.pageId,
@@ -306,7 +308,7 @@ describe("add-blockgrid-block", () => {
         parentContentKey: layoutKey,
       }, extra);
       expect(featureResult.isError).toBeFalsy();
-      const featureKey = (getStructuredContent(featureResult) as any).contentKey;
+      const featureKey = getToolOutput(addBlockgridBlockTool, featureResult).contentKey;
 
       const gridLayout = await getBlockGridLayout(l.pageId, l.propertyAlias);
       expect(gridLayout).toHaveLength(1);
@@ -336,14 +338,14 @@ describe("add-blockgrid-block", () => {
         settingsValues,
       }, extra);
       expect(result.isError).toBeFalsy();
-      const contentKey = (getStructuredContent(result) as any).contentKey;
+      const contentKey = getToolOutput(addBlockgridBlockTool, result).contentKey;
 
       // The back office creates a settings entry even when no setting is filled in.
       const { settingsKey, settings } = await getBlockSettingsEntry(h.pageId, h.gridPropertyAlias, contentKey);
       expect(typeof settingsKey).toBe("string");
       expect(settings).toBeDefined();
-      expect(settings.contentTypeKey).toBe(h.elementTypeId);
-      expect(settings.values ?? []).toEqual([]);
+      expect(settings!.contentTypeKey).toBe(h.elementTypeId);
+      expect(settings!.values ?? []).toEqual([]);
     } finally {
       await h.cleanup();
     }

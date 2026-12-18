@@ -3,7 +3,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initRelationshipsTestState,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
@@ -17,6 +16,7 @@ import {
   type ReferenceFixture,
 } from "../../content/__tests__/helpers/reference-fixture.js";
 import reportContentReferencesTool from "../get/report-content-references.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-content-references", () => {
   setupTestEnvironment();
@@ -83,13 +83,13 @@ describe("report-content-references – published URL (regression for #233)", ()
 
   it("returns '' for a draft-only page", async () => {
     const result = await reportContentReferencesTool.handler({ id: draftId!, type: "document" }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportContentReferencesTool, result);
     expect(data.url).toBe("");
   }, 30000);
 
   it("returns a real published URL for a published page", async () => {
     const result = await reportContentReferencesTool.handler({ id: publishedId!, type: "document" }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportContentReferencesTool, result);
     expect(typeof data.url).toBe("string");
     expect(data.url.length).toBeGreaterThan(0);
   }, 30000);
@@ -156,13 +156,13 @@ describe("report-content-references – referencedBy[].url mapping (#239)", () =
     const result = await reportContentReferencesTool.handler({ id: targetId!, type: "document" }, extra);
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportContentReferencesTool, result);
     expect(data.referenceCount).toBeGreaterThanOrEqual(1);
 
-    const match = data.referencedBy.find((ref: any) => ref.id === sourceId);
+    const match = data.referencedBy.find(ref => ref.id === sourceId);
     expect(match).toBeDefined();
-    expect(match.name).toBe("_Test 239 Referencing Source");
-    expect(typeof match.url).toBe("string");
-    expect(match.url.length).toBeGreaterThan(0);
+    expect(match!.name).toBe("_Test 239 Referencing Source");
+    expect(typeof match!.url).toBe("string");
+    expect(match!.url.length).toBeGreaterThan(0);
   }, 60000);
 });

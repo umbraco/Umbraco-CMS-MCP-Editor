@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initContentTestState,
   ContentBuilder,
   ContentTestHelper,
 } from "./setup.js";
 import sortChildrenTool from "../put/sort-children.js";
 import listChildrenTool from "../get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const A = "_Test Sort Children A";
 const B = "_Test Sort Children B";
@@ -62,14 +62,14 @@ describe("sort-children", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(sortChildrenTool, result);
     expect(data.sorted).toBe(2);
 
     const listResult = await listChildrenTool.handler({ parentId: testParentId }, extra);
-    const listData = getStructuredContent(listResult) as any;
+    const listData = getToolOutput(listChildrenTool, listResult);
     const ordered = listData.items
-      .filter((i: any) => i.id === first.getId() || i.id === second.getId())
-      .map((i: any) => i.id);
+      .filter((i) => i.id === first.getId() || i.id === second.getId())
+      .map((i) => i.id);
     expect(ordered).toEqual([second.getId(), first.getId()]);
   }, 60000);
 });

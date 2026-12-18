@@ -11,7 +11,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createSnapshotResult,
   createElicitation,
   extractChainedResult,
@@ -20,13 +19,17 @@ import { mcpClientManager } from "../../../mcp-client.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import deleteBlockTool from "../delete/delete-block.js";
 import { createRteFixture, type RteFixture } from "./helpers/block-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockDataEntry, RteWithBlocksValue } from "../../helpers/block-builder.js";
+import type { BlockLayoutEntry as LayoutEntry } from "../../helpers/block-builder.js";
 
 const SEEDED_BLOCK_KEY = "11111111-1111-4111-8111-111111111111";
 
-async function getPropValue(pageId: string, propertyAlias: string): Promise<any> {
+async function getPropValue(pageId: string, propertyAlias: string): Promise<Partial<RteWithBlocksValue> | null> {
   const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
-  const doc = extractChainedResult(docResult);
-  return (doc.values ?? []).find((v: any) => v.alias === propertyAlias)?.value ?? null;
+  const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+  return ((doc.values ?? []).find((v) => v.alias === propertyAlias)?.value as Partial<RteWithBlocksValue> | undefined) ?? null;
 }
 
 const elicitation = createElicitation();
@@ -62,17 +65,17 @@ describe("delete-block — Rich Text", () => {
       segment: undefined,
     }, extra);
     expect(result.isError).toBeFalsy();
-    expect((getStructuredContent(result) as any).contentKey).toBe(SEEDED_BLOCK_KEY);
+    expect(getToolOutput(deleteBlockTool, result).contentKey).toBe(SEEDED_BLOCK_KEY);
     expect(createSnapshotResult(result, f.pageId)).toMatchSnapshot();
 
     const propValue = await getPropValue(f.pageId, f.propertyAlias);
     expect(typeof propValue?.markup).toBe("string");
-    expect(propValue.markup).not.toContain(`data-content-key="${SEEDED_BLOCK_KEY}"`);
+    expect(propValue!.markup).not.toContain(`data-content-key="${SEEDED_BLOCK_KEY}"`);
 
-    const contentData: any[] = propValue?.blocks?.contentData ?? [];
+    const contentData: BlockDataEntry[] = propValue?.blocks?.contentData ?? [];
     expect(contentData.some(e => e.key === SEEDED_BLOCK_KEY)).toBe(false);
 
-    const layout: any[] = propValue?.blocks?.layout?.["Umbraco.RichText"] ?? [];
+    const layout: LayoutEntry[] = propValue?.blocks?.layout?.["Umbraco.RichText"] ?? [];
     expect(layout.some(e => e.contentKey === SEEDED_BLOCK_KEY)).toBe(false);
   }, 60000);
 });

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initMemberTestState,
   TEST_MEMBER_EMAIL,
   TEST_MEMBER_USERNAME,
@@ -15,6 +14,7 @@ import getMemberTool from "../get/get-member.js";
 import { MemberTestHelper } from "./helpers/member-test-helper.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("create-member", () => {
   setupTestEnvironment();
@@ -54,7 +54,7 @@ describe("create-member", () => {
       // Member may already exist — search for it as fallback
       await new Promise(r => setTimeout(r, 2000));
       const searchResult = await searchMembersTool.handler({ query: TEST_MEMBER_USERNAME }, extra);
-      const searchData = getStructuredContent(searchResult) as any;
+      const searchData = getToolOutput(searchMembersTool, searchResult);
       if (searchData?.items?.length > 0) {
         createdMemberId = searchData.items[0].id;
         // Verify the existing member has the expected shape
@@ -65,7 +65,7 @@ describe("create-member", () => {
       throw new Error("create-member failed and no existing member found to fall back on");
     }
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createMemberTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Created");
     expect(data.name).toBe(TEST_MEMBER_NAME);
@@ -102,12 +102,12 @@ describe("create-member", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createMemberTool, result);
       memberId = data.id;
       expect(memberId).toBeTruthy();
 
       const getResult = await getMemberTool.handler({ id: memberId! }, extra);
-      const memberData = getStructuredContent(getResult) as any;
+      const memberData = getToolOutput(getMemberTool, getResult);
 
       expect(memberData.groups).toContain(groupId);
     } finally {

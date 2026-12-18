@@ -13,7 +13,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   getResultText,
   createSnapshotResult,
   createElementBlockFixture,
@@ -23,7 +22,10 @@ import {
 import editElementBlockTool from "../put/edit-element-block.js";
 import inspectElementBlocksTool from "../get/inspect-element-blocks.js";
 import { mcpClientManager } from "../../../mcp-client.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockListOrGridValue } from "../../helpers/block-builder.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_ELEMENT_NAME = "_Test Edit Element Block";
 const EDITED_CONTENT_VALUE = "Edited element block value";
@@ -36,11 +38,11 @@ async function readBlockValue(
   extra: ReturnType<typeof createMockRequestHandlerExtra>,
 ): Promise<unknown> {
   const inspect = await callTool(inspectElementBlocksTool, { id: fixture.elementId }, extra);
-  const data = getStructuredContent(inspect) as any;
+  const data = getToolOutput(inspectElementBlocksTool, inspect);
   const block = data.blockProperties
-    ?.find((p: any) => p.propertyAlias === fixture.propertyAlias)
-    ?.blocks?.find((b: any) => b.contentKey === fixture.seededBlockKey);
-  return block?.properties?.find((p: any) => p.alias === fixture.blockPropertyAlias)?.value;
+    ?.find((p) => p.propertyAlias === fixture.propertyAlias)
+    ?.blocks?.find((b) => b.contentKey === fixture.seededBlockKey);
+  return block?.properties?.find((p) => p.alias === fixture.blockPropertyAlias)?.value;
 }
 
 /**
@@ -49,12 +51,14 @@ async function readBlockValue(
  */
 async function readSettingsValue(fixture: ElementBlockFixture): Promise<unknown> {
   const raw = await mcpClientManager.callTool("cms", "get-element-by-id", { id: fixture.elementId });
-  const element = extractChainedResult(raw) as any;
-  const propValue = (element.values ?? []).find((v: any) => v.alias === fixture.propertyAlias)?.value;
+  const element: CmsTools["get-element-by-id"]["output"] = extractChainedResult(raw);
+  const propValue = (element.values ?? []).find((v) => v.alias === fixture.propertyAlias)?.value as
+    | BlockListOrGridValue
+    | undefined;
   const settingsEntry = (propValue?.settingsData ?? []).find(
-    (s: any) => s.key === fixture.seededSettingsKey,
+    (s) => s.key === fixture.seededSettingsKey,
   );
-  return (settingsEntry?.values ?? []).find((v: any) => v.alias === fixture.blockPropertyAlias)?.value;
+  return (settingsEntry?.values ?? []).find((v) => v.alias === fixture.blockPropertyAlias)?.value;
 }
 
 describe("edit-element-block", () => {
@@ -84,7 +88,7 @@ describe("edit-element-block", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(editElementBlockTool, result);
     expect(data.contentKey).toBe(fixture.seededBlockKey);
     expect(data.updatedFields).toEqual([fixture.blockPropertyAlias]);
     expect(data.name).toBe(TEST_ELEMENT_NAME);
@@ -113,7 +117,7 @@ describe("edit-element-block", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(editElementBlockTool, result);
     expect(data.message).toContain("settings");
     // The response still echoes the caller's contentKey, not the internal settingsKey.
     expect(data.contentKey).toBe(fixture.seededBlockKey);
@@ -216,7 +220,7 @@ describe("edit-element-block", () => {
     );
 
     expect(result.isError).toBe(true);
-    const text = result.content[0].text as string;
+    const text = getResultText(result);
     expect(text).toContain("partially failed");
     expect(text).toContain("1 of 2 field(s) saved");
 

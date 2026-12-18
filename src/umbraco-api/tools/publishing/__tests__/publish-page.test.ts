@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initPublishingTestState,
   createElicitation,
   NON_EXISTENT_UUID,
@@ -10,6 +9,7 @@ import {
 import publishPageTool from "../post/publish-page.js";
 import { expectPublished } from "../../../../testing/state-assertions.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -33,7 +33,7 @@ describe("publish-page", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(publishPageTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Published");
     expect(data.id).toBe(testPageId);
@@ -66,7 +66,7 @@ describe("publish-page", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(publishPageTool, result);
     expect(data.message).toContain("and all child pages");
     await expectPublished(testPageId, extra);
   }, 60000);

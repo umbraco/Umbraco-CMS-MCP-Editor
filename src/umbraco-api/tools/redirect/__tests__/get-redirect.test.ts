@@ -2,11 +2,11 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initRedirectTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import getRedirectTool from "../get/get-redirect.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-redirect", () => {
   setupTestEnvironment();
@@ -24,7 +24,7 @@ describe("get-redirect", () => {
       const result = await getRedirectTool.handler({ id: firstRedirectId }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(getRedirectTool, result);
       expect(data).toBeDefined();
       expect(data.id).toBe(firstRedirectId);
       expect(data.originalUrl).toEqual(expect.any(String));
@@ -39,7 +39,7 @@ describe("get-redirect", () => {
 
     // The tool returns either an error (isError: true) or a response with
     // minimal data — both are acceptable for a non-existent redirect
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getRedirectTool, result);
     expect(data).toBeDefined();
   }, 30000);
 });

@@ -18,8 +18,8 @@ export { createEditorSnapshotResult as createSnapshotResult } from "../../../../
 export { MediaBuilder } from "./helpers/media-builder.js";
 export { MediaTestHelper } from "./helpers/media-test-helper.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listMediaChildrenTool from "../get/list-media-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 interface MediaTestState {
   testMediaId: string;
@@ -49,7 +49,7 @@ export async function initMediaTestState(
     throw new Error("Failed to list media children: " + JSON.stringify(result));
   }
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listMediaChildrenTool, result);
   if (!data?.items?.length) {
     throw new Error("No media items found at root — cannot initialise media test state");
   }

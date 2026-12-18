@@ -1,8 +1,7 @@
-import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/globals";
+import { describe, it, expect, afterAll, beforeEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   expectElicitationCancel,
 } from "./setup.js";
@@ -10,6 +9,7 @@ import { MemberGroupTestHelper } from "./helpers/member-group-test-helper.js";
 import { MemberGroupBuilder } from "./helpers/member-group-builder.js";
 import deleteMemberGroupTool from "../delete/delete-member-group.js";
 import listMemberGroupsTool from "../get/list-member-groups.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_GROUP_NAME = "_Test Delete Member Group";
 const REJECTION_GROUP_NAME = "_Test Delete Rejection Group";
@@ -37,7 +37,7 @@ describe("delete-member-group", () => {
 
     const result = await deleteMemberGroupTool.handler({ id: group.getId() }, extra);
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteMemberGroupTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Deleted");
     expect(data.id).toBe(group.getId());
@@ -46,7 +46,7 @@ describe("delete-member-group", () => {
   it("should cancel delete when elicitation is rejected", async () => {
     // Find existing group or create one — always track for cleanup
     const listResult = await listMemberGroupsTool.handler({}, extra);
-    const listData = getStructuredContent(listResult) as any;
+    const listData = getToolOutput(listMemberGroupsTool, listResult);
     let targetGroupId: string | undefined;
 
     if (listData?.items?.length) {

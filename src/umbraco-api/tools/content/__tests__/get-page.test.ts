@@ -57,7 +57,7 @@ describe("get-page", () => {
 
   it("returns [] publishedUrls for a draft-only page (regression for #233)", async () => {
     const result = await getPageTool.handler({ id: doc.getId() }, extra);
-    const data = createSnapshotResult(result, doc.getId()).structuredContent as any;
+    const data = createSnapshotResult(result, doc.getId()).structuredContent as { publishedUrls?: unknown };
 
     expect(data.publishedUrls).toEqual([]);
   }, 30000);

@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "@jest/globals";
+import { describe, it, expect, beforeAll, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBlueprintTestState,
   BlueprintBuilder,
   BlueprintTestHelper,
 } from "./setup.js";
 import listBlueprintsTool from "../get/list-blueprints.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_BLUEPRINT_NAME = "_Test List Blueprints";
 
@@ -39,15 +39,15 @@ describe("list-blueprints", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listBlueprintsTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toBeGreaterThan(0);
 
     // Verify our created blueprint appears
-    const found = data.items.find((item: any) => item.name === TEST_BLUEPRINT_NAME);
+    const found = data.items.find((item) => item.name === TEST_BLUEPRINT_NAME);
     expect(found).toBeDefined();
-    expect(found.id).toBeDefined();
+    expect(found!.id).toBeDefined();
   }, 30000);
 
   it("should return items with expected shape", async () => {
@@ -57,7 +57,7 @@ describe("list-blueprints", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listBlueprintsTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));

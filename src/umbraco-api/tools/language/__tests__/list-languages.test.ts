@@ -4,8 +4,8 @@ import {
   createMockRequestHandlerExtra,
   initLanguageTestState,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listLanguagesTool from "../get/list-languages.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-languages", () => {
   setupTestEnvironment();
@@ -20,7 +20,7 @@ describe("list-languages", () => {
     const result = await listLanguagesTool.handler({}, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listLanguagesTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.items.length).toBeGreaterThan(0);

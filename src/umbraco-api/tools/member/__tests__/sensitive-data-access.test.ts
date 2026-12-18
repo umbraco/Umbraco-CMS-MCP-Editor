@@ -8,8 +8,7 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import { fileURLToPath } from "node:url";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockChainCms = jest.fn<(...args: any[]) => any>();
+const mockChainCms = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const cmsChainPath = fileURLToPath(new URL("../../../cms-chain.ts", import.meta.url));
 jest.unstable_mockModule(cmsChainPath, () => ({
   chainCms: mockChainCms,

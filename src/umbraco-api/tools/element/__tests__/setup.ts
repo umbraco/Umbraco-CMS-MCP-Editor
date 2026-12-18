@@ -34,5 +34,5 @@ export { expectElicitationCancel } from "../../../../testing/elicitation-helpers
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

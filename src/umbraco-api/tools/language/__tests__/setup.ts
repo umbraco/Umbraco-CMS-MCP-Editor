@@ -21,9 +21,9 @@ export { LanguageTestHelper } from "./helpers/language-test-helper.js";
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listLanguagesTool from "../get/list-languages.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const TEST_LANGUAGE_ISO = "nb-NO";
 export const TEST_LANGUAGE_NAME = "Norwegian Bokmål";
@@ -53,8 +53,8 @@ export async function initLanguageTestState(
     throw new Error("Failed to list languages: " + JSON.stringify(result));
   }
 
-  const data = getStructuredContent(result) as any;
-  const defaultLang = data?.items?.find((l: any) => l.isDefault);
+  const data = getToolOutput(listLanguagesTool, result);
+  const defaultLang = data?.items?.find(l => l.isDefault);
   if (!defaultLang) {
     throw new Error("No default language found");
   }
@@ -68,5 +68,5 @@ export async function initLanguageTestState(
  * Create a fresh elicitation mock for a test suite.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

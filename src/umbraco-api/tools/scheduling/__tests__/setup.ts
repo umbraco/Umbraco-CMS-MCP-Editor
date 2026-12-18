@@ -15,11 +15,14 @@ export { createEditorSnapshotResult as createSnapshotResult } from "../../../../
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listChildrenTool from "../../content/get/list-children.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -37,7 +40,7 @@ export async function initSchedulingTestState(
   const result = await listChildrenTool.handler({ parentId: undefined }, extra);
   if (result.isError) throw new Error("Failed to list root pages");
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listChildrenTool, result);
   if (!data?.items?.length) throw new Error("No root pages found");
 
   cachedState = { testPageId: data.items[0].id };
@@ -45,20 +48,20 @@ export async function initSchedulingTestState(
 }
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }
 
 /** Check if a document is fully published (all variants published). */
-function isPublished(doc: any): boolean {
+function isPublished(doc: CmsDocument | undefined): boolean {
   const variants = doc?.variants ?? [];
-  return variants.length > 0 && variants.every((v: any) => v.state === "Published");
+  return variants.length > 0 && variants.every((v) => v.state === "Published");
 }
 
 /** Publish the document if it's currently draft. */
 async function ensurePublished(id: string): Promise<void> {
   const doc = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
   if (doc.isError) return;
-  const data = extractChainedResult(doc);
+  const data = extractChainedResult(doc) as CmsDocument | undefined;
   if (isPublished(data)) return;
 
   await mcpClientManager.callTool("cms", "publish-document", {
