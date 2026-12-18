@@ -24,11 +24,11 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ id }) => {
     const result = await chainCms("get-element-by-id", { id });
     if (!result.ok) return result.errorResult;
-    const el = result.data as any;
+    const el = result.data;
     return createToolResult({
       id: el.id,
       name: el.variants?.[0]?.name ?? "Unknown",
-      elementType: { id: el.documentType?.id ?? el.elementType?.id ?? "" },
+      elementType: { id: el.documentType?.id ?? (el as { elementType?: { id?: string } }).elementType?.id ?? "" },
       values: el.values ?? [],
       variants: el.variants ?? [],
     });

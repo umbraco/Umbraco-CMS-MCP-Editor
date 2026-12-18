@@ -19,7 +19,7 @@
 import { z } from "zod";
 import { createToolResultError } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms, extractInnerProblemDetails } from "../../cms-chain.js";
-import { isBlockListOrGridValue, isRteWithBlocks } from "./block-builder.js";
+import { isBlockListOrGridValue, isRteWithBlocks, type BlockDataEntry } from "./block-builder.js";
 
 export { isBlockListOrGridValue, isRteWithBlocks };
 
@@ -127,11 +127,11 @@ export function blockPropertiesSchema(editTool: string) {
 
 /** Flatten a `contentData` array into the inspected-block shape. */
 export function extractBlocks(contentData: unknown[]): InspectedBlock[] {
-  return contentData.map((block: any) => ({
+  return (contentData as (BlockDataEntry | null | undefined)[]).map((block) => ({
     contentKey: block?.key ?? "",
     contentTypeKey: block?.contentTypeKey ?? "",
     properties: Array.isArray(block?.values)
-      ? block.values.map((v: any) => ({ alias: v?.alias ?? "", value: v?.value }))
+      ? block.values.map((v) => ({ alias: v?.alias ?? "", value: v?.value }))
       : [],
   }));
 }

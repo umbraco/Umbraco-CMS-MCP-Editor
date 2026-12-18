@@ -33,9 +33,9 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!result.ok) return result.errorResult;
     const data = result.data;
     const items = data.items ?? [];
-    const publishedUrlsById = await fetchPublishedUrlsBatch(items.map((i: any) => i.id));
+    const publishedUrlsById = await fetchPublishedUrlsBatch(items.map((i) => i.id));
     return createToolResult({
-      items: items.map((item: any) => ({
+      items: items.map((item) => ({
         id: item.id,
         name: item.variants?.[0]?.name ?? "Unknown",
         previewUrl: buildPreviewUrl(item.id),

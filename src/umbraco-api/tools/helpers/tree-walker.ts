@@ -6,6 +6,7 @@
  * Used by reporting and auditing tools.
  */
 
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { chainCms } from "../../cms-chain.js";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { fetchPrimaryPublishedUrlsBatch } from "./preview-url.js";
@@ -17,14 +18,31 @@ export interface TreeWalkOptions {
   scanLimit?: number;
 }
 
+type DocumentOutput = CmsTools["get-document-by-id"]["output"];
+
+/**
+ * A media tree item, as returned by get-media-root / get-media-children.
+ * name / contentTypeAlias / mediaType.alias are read as fallbacks by the media
+ * reports; they're not in the chained output schema.
+ */
+export type MediaTreeItem = (
+  | CmsTools["get-media-root"]["output"]["items"][number]
+  | CmsTools["get-media-children"]["output"]["items"][number]
+) & { name?: string; contentTypeAlias?: string; mediaType: { alias?: string } };
+
+/** A property value as it appears on a document or inside a block's `values`. */
+interface PropertyValueLike {
+  value?: unknown;
+}
+
 export interface WalkedPage {
   id: string;
   name: string;
   url: string;
   documentType: string;
   documentTypeAlias: string;
-  values: any[];
-  variants: any[];
+  values: DocumentOutput["values"];
+  variants: DocumentOutput["variants"];
   state: string;
   depth?: number;
 }
@@ -45,15 +63,15 @@ export async function walkContentTree(
 ): Promise<WalkedPage[]> {
   const { parentId, scanLimit = 100 } = options;
 
-  const treeItems: any[] = [];
+  const treeItems: { id: string }[] = [];
   let cursor: string | undefined = encodeCursor({ s: 0, t: Math.min(scanLimit, 100) });
 
   while (treeItems.length < scanLimit) {
     const treeResult = parentId
-      ? await chainCms("get-document-children", { parentId, cursor: cursor as string | undefined })
-      : await chainCms("get-document-root", { cursor: cursor as string | undefined });
+      ? await chainCms("get-document-children", { parentId, cursor })
+      : await chainCms("get-document-root", { cursor });
     if (!treeResult.ok) break;
-    const treeData: any = treeResult.data;
+    const treeData: { items?: { id: string }[]; nextCursor?: string | null } = treeResult.data;
     treeItems.push(...(treeData?.items ?? []));
     if (!treeData?.nextCursor) break;
     cursor = treeData.nextCursor;
@@ -61,11 +79,11 @@ export async function walkContentTree(
 
   // One get-document-urls request for the whole scan — never per item.
   const urlsById = await fetchPrimaryPublishedUrlsBatch(
-    treeItems.map((item) => item.id).filter((id): id is string => typeof id === "string"),
+    treeItems.map((item) => item.id),
   );
 
   const enriched = await Promise.all(
-    treeItems.map(async (item: any): Promise<WalkedPage | null> => {
+    treeItems.map(async (item): Promise<WalkedPage | null> => {
       try {
         const docResult = await chainCms("get-document-by-id", { id: item.id });
         if (!docResult.ok) return null;
@@ -103,18 +121,18 @@ export async function walkContentTree(
  */
 export async function walkMediaTree(
   options: TreeWalkOptions = {},
-): Promise<any[]> {
+): Promise<MediaTreeItem[]> {
   const { parentId, scanLimit = 100 } = options;
 
-  const allItems: any[] = [];
+  const allItems: MediaTreeItem[] = [];
   let cursor: string | undefined = encodeCursor({ s: 0, t: Math.min(scanLimit, 100) });
 
   while (allItems.length < scanLimit) {
     const result = parentId
-      ? await chainCms("get-media-children", { parentId, cursor: cursor as string | undefined })
-      : await chainCms("get-media-root", { cursor: cursor as string | undefined });
+      ? await chainCms("get-media-children", { parentId, cursor })
+      : await chainCms("get-media-root", { cursor });
     if (!result.ok) break;
-    const data: any = result.data;
+    const data: { items?: MediaTreeItem[]; nextCursor?: string | null } = result.data;
     allItems.push(...(data?.items ?? []));
     if (!data?.nextCursor) break;
     cursor = data.nextCursor;
@@ -150,10 +168,10 @@ export function countWords(text: string): number {
  * Extract plain text from a single block's inner values array (recursive).
  * Handles string values, RTE-with-blocks, and nested BlockList/BlockGrid.
  */
-function extractTextFromBlockValues(innerValues: any[]): string {
+function extractTextFromBlockValues(innerValues: PropertyValueLike[]): string {
   const parts: string[] = [];
   for (const v of innerValues || []) {
-    const text = extractTextFromValue(v.value, v.editorAlias);
+    const text = extractTextFromValue(v.value);
     if (text) parts.push(text);
   }
   return parts.join(" ");
@@ -162,21 +180,23 @@ function extractTextFromBlockValues(innerValues: any[]): string {
 /**
  * Extract plain text from a property value, handling all known value shapes.
  */
-function extractTextFromValue(value: any, editorAlias?: string): string {
+function extractTextFromValue(value: unknown): string {
   if (typeof value === "string") {
     return stripHtml(value);
   }
+  if (!value || typeof value !== "object") return "";
+  const obj = value as { markup?: unknown; blocks?: { contentData?: unknown }; contentData?: unknown };
 
   // Rich Text (Tiptap / TinyMCE) value: { markup: string, blocks: { contentData, ... } }
-  if (value && typeof value === "object" && typeof value.markup === "string") {
-    const markupText = stripHtml(value.markup);
-    const blockText = extractTextFromContentData(value.blocks?.contentData);
+  if (typeof obj.markup === "string") {
+    const markupText = stripHtml(obj.markup);
+    const blockText = extractTextFromContentData(obj.blocks?.contentData);
     return [markupText, blockText].filter(Boolean).join(" ");
   }
 
   // BlockList / BlockGrid value: { layout, contentData, settingsData, expose }
-  if (value && typeof value === "object" && Array.isArray(value.contentData)) {
-    return extractTextFromContentData(value.contentData);
+  if (Array.isArray(obj.contentData)) {
+    return extractTextFromContentData(obj.contentData);
   }
 
   return "";
@@ -185,10 +205,11 @@ function extractTextFromValue(value: any, editorAlias?: string): string {
 /**
  * Walk contentData entries and extract text from each block's inner values.
  */
-function extractTextFromContentData(contentData: any[]): string {
+function extractTextFromContentData(contentData: unknown): string {
+  if (!Array.isArray(contentData)) return "";
   const parts: string[] = [];
-  for (const block of contentData || []) {
-    const blockText = extractTextFromBlockValues(block.values || []);
+  for (const block of contentData as { values?: PropertyValueLike[] }[]) {
+    const blockText = extractTextFromBlockValues(block?.values || []);
     if (blockText) parts.push(blockText);
   }
   return parts.join(" ");
@@ -199,10 +220,10 @@ function extractTextFromContentData(contentData: any[]): string {
  * Handles plain strings, Rich Text with embedded blocks, BlockList, and BlockGrid.
  * Also includes title/metaName field values which were previously excluded.
  */
-export function extractTextContent(values: any[]): string {
+export function extractTextContent(values: PropertyValueLike[]): string {
   const parts: string[] = [];
   for (const v of values || []) {
-    const text = extractTextFromValue(v.value, v.editorAlias);
+    const text = extractTextFromValue(v.value);
     if (text) parts.push(text);
   }
   return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();

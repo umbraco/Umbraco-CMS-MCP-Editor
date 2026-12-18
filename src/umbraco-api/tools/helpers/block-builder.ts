@@ -3,6 +3,7 @@ import { createToolResult, createToolResultError } from "@umbraco-cms/mcp-server
 import { fetchPreviewUrl } from "./preview-url.js";
 import { validateDocumentState, describeValidationOutcome } from "./validate-document.js";
 import { fetchPresetValues } from "./property-value-presets.js";
+import type { BlockContainer, BlockDataValue } from "./library-blocks.js";
 import { resolveDocumentTypeProperties } from "../content/helpers/resolve-document-type-properties.js";
 
 export type BlockValue = { alias: string; value: unknown };
@@ -174,23 +175,34 @@ export async function buildBlockWriteResult(id: string, pageName: string, conten
   });
 }
 
-export function isBlockListOrGridValue(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Array.isArray(value.contentData)
-  );
+/** A property value inside a block's `values` array. */
+export type BlockPropertyValue = BlockDataValue;
+
+/** One `contentData` / `settingsData` entry of a block value. */
+export type BlockDataEntry = BlockContainer["contentData"][number];
+
+/** A BlockList / BlockGrid property value. */
+export type BlockListOrGridValue = BlockContainer & { settingsData?: BlockDataEntry[] };
+
+/** A Rich Text property value with embedded blocks. */
+export interface RteWithBlocksValue {
+  markup: string;
+  blocks: BlockListOrGridValue;
 }
 
-export function isRteWithBlocks(value: any): boolean {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isBlockListOrGridValue(value: unknown): value is BlockListOrGridValue {
+  return isPlainObject(value) && Array.isArray(value.contentData);
+}
+
+export function isRteWithBlocks(value: unknown): value is RteWithBlocksValue {
   return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
+    isPlainObject(value) &&
     typeof value.markup === "string" &&
-    value.blocks !== null &&
-    typeof value.blocks === "object" &&
-    Array.isArray(value.blocks?.contentData)
+    isPlainObject(value.blocks) &&
+    Array.isArray(value.blocks.contentData)
   );
 }

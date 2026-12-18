@@ -27,12 +27,12 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ query, take, skip }) => {
     const result = await chainCms("search-element", { query, cursor: buildChainedCursor(skip, take) });
     if (!result.ok) return result.errorResult;
-    const data = result.data as any;
-    const items: any[] = data.items ?? [];
+    const data = result.data;
+    const items = data.items ?? [];
     return createToolResult({
       items: items.map((item) => ({
         id: item.id,
-        name: item.variants?.[0]?.name ?? item.name ?? "Unknown",
+        name: item.variants?.[0]?.name ?? (item as { name?: string }).name ?? "Unknown",
       })),
       total: data.total ?? items.length,
     });

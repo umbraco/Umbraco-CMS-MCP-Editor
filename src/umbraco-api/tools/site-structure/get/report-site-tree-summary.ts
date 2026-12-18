@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -101,7 +102,14 @@ function budgetExceeded(budget: WalkBudget): boolean {
   return budget.totalRef.count >= NODE_BUDGET || Date.now() >= budget.deadline;
 }
 
-async function fetchTreeLevel(parentId: string | undefined, budget: WalkBudget): Promise<any[]> {
+// name / contentTypeName / documentType.name are present on tree items at
+// runtime on some Umbraco versions but not in the chained output schema.
+type DocumentTreeItem = (
+  | CmsTools["get-document-root"]["output"]["items"][number]
+  | CmsTools["get-document-children"]["output"]["items"][number]
+) & { name?: string; contentTypeName?: string; documentType: { name?: string } };
+
+async function fetchTreeLevel(parentId: string | undefined, budget: WalkBudget): Promise<DocumentTreeItem[]> {
   await budget.semaphore.acquire();
   let result;
   try {

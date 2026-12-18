@@ -13,6 +13,7 @@ import {
   enrichBlockNotFoundError,
   type WalkableValue,
 } from "../../helpers/block-inspector.js";
+import { isBlockListOrGridValue, isRteWithBlocks, type BlockDataEntry } from "../../helpers/block-builder.js";
 import { fetchPreviewUrl, previewUrlSchema } from "../../helpers/preview-url.js";
 import { validateDocumentState, validationResultSchema, type ValidationResult } from "../../helpers/validate-document.js";
 
@@ -51,33 +52,15 @@ interface BlockMatch {
   contentKey: string;
 }
 
-function isBlockListOrGridValue(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Array.isArray(value.contentData)
-  );
-}
-
-function isRteWithBlocks(value: any): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    typeof value.markup === "string" &&
-    value.blocks !== null &&
-    typeof value.blocks === "object" &&
-    Array.isArray(value.blocks?.contentData)
-  );
-}
-
-function findMatchingBlocks(doc: any, propertyAlias: string, contentTypeKey: string): BlockMatch[] {
-  const allValues: Array<{ alias: string; value: any }> = doc.values ?? [];
-  const prop = allValues.find((v: any) => v.alias === propertyAlias);
+function findMatchingBlocks(
+  doc: { values?: Array<{ alias: string; value?: unknown }> },
+  propertyAlias: string,
+  contentTypeKey: string,
+): BlockMatch[] {
+  const prop = (doc.values ?? []).find((v) => v.alias === propertyAlias);
   if (!prop) return [];
 
-  let contentData: any[] = [];
+  let contentData: BlockDataEntry[] = [];
   if (isBlockListOrGridValue(prop.value)) {
     contentData = prop.value.contentData;
   } else if (isRteWithBlocks(prop.value)) {
@@ -85,8 +68,8 @@ function findMatchingBlocks(doc: any, propertyAlias: string, contentTypeKey: str
   }
 
   return contentData
-    .filter((block: any) => block.contentTypeKey === contentTypeKey)
-    .map((block: any) => ({ contentKey: block.key ?? "" }))
+    .filter((block) => block.contentTypeKey === contentTypeKey)
+    .map((block) => ({ contentKey: block.key ?? "" }))
     .filter((b) => b.contentKey !== "");
 }
 
@@ -121,7 +104,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       const versionResult = await chainCms("get-document-version", {
         documentId: id, cursor: encodeCursor({ s: 0, t: 1 }),
       });
-      const versionData: any = versionResult.ok ? versionResult.data : null;
+      const versionData = versionResult.ok ? versionResult.data : null;
       const currentVersionId = versionData?.items?.[0]?.id ?? "";
 
       items.push({ id, name, currentVersionId });
@@ -205,7 +188,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       }
 
       const propsTuple = values.map(v => ({ alias: v.alias, value: v.value })) as [
-        { alias: string; value: any }, ...{ alias: string; value: any }[]
+        { alias: string; value: unknown }, ...{ alias: string; value: unknown }[]
       ];
       const updates = blocks.map(block => ({
         contentKey: block.contentKey,
