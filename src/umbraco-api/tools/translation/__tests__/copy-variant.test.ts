@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   getResultText,
   initTranslationTestState,
   createElicitation,
@@ -15,6 +14,7 @@ import { findInvariantDoctypeInfo } from "./helpers/invariant-doctype.js";
 import { VariantDoctypeFixture } from "./helpers/variant-doctype-fixture.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -60,7 +60,7 @@ describe("copy-variant", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(copyVariantTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(variantPageId);
     expect(data.sourceCulture).toBe(defaultCulture);
@@ -112,6 +112,7 @@ describe("copy-variant", () => {
       const result = await callTool(
         copyVariantTool,
         { id: invariantPageId, sourceCulture: defaultCulture, targetCulture: secondaryCulture },
+        // @ts-expect-error bare {} extra (existing behaviour): the call errors before the handler reads extra
         {},
       );
 

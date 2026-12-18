@@ -2,12 +2,12 @@ import { describe, it, expect, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   MediaManagementBuilder,
   MediaManagementTestHelper,
 } from "./setup.js";
 import sortMediaChildrenTool from "../put/sort-media-children.js";
 import listMediaChildrenTool from "../../media/get/list-media-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const PARENT_FOLDER = "_Test Sort Media Parent";
 const CHILD_A = "_Test Sort Media A";
@@ -48,14 +48,14 @@ describe("sort-media-children", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(sortMediaChildrenTool, result);
     expect(data.sorted).toBe(2);
 
     const childrenResult = await listMediaChildrenTool.handler({ parentId: parent.getId() }, extra);
-    const children = getStructuredContent(childrenResult) as any;
+    const children = getToolOutput(listMediaChildrenTool, childrenResult);
     const orderedIds = (children.items ?? [])
-      .filter((i: any) => i.id === a.getId() || i.id === b.getId())
-      .map((i: any) => i.id);
+      .filter((i) => i.id === a.getId() || i.id === b.getId())
+      .map((i) => i.id);
     expect(orderedIds).toEqual([b.getId(), a.getId()]);
   }, 90000);
 });

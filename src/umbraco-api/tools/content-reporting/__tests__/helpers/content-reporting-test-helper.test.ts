@@ -17,20 +17,20 @@ describe("ContentReportingTestHelper", () => {
 
   it("normalizeIds should replace UUIDs with placeholder", () => {
     const input = { id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", name: "test" };
-    const result = ContentReportingTestHelper.normalizeIds(input) as any;
+    const result = ContentReportingTestHelper.normalizeIds(input);
     expect(result.id).toBe("00000000-0000-0000-0000-000000000000");
     expect(result.name).toBe("test");
   });
 
   it("normalizeIds should handle nested objects", () => {
     const input = { parent: { id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" } };
-    const result = ContentReportingTestHelper.normalizeIds(input) as any;
+    const result = ContentReportingTestHelper.normalizeIds(input);
     expect(result.parent.id).toBe("00000000-0000-0000-0000-000000000000");
   });
 
   it("normalizeIds should handle arrays", () => {
     const input = [{ id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" }];
-    const result = ContentReportingTestHelper.normalizeIds(input) as any;
+    const result = ContentReportingTestHelper.normalizeIds(input);
     expect(result[0].id).toBe("00000000-0000-0000-0000-000000000000");
   });
 });

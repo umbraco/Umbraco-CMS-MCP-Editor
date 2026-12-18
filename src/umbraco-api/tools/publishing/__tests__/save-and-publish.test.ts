@@ -29,6 +29,7 @@ import { expectPublished } from "../../../../testing/state-assertions.js";
 import { chainCms } from "../../../cms-chain.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 const TEST_PAGE_NAME_WITH_VALUES = "_Test Save Publish With Values";
 const TEST_PAGE_NAME_NO_VALUES = "_Test Save Publish No Values";
@@ -364,7 +365,7 @@ describe("save-and-publish (variant content)", () => {
     const dataTypeResult = await mcpClientManager.callTool("cms", "find-data-type", {
       editorAlias: "Umbraco.TextBox",
     });
-    const dataTypeId: string | undefined = (extractChainedResult(dataTypeResult) as any)?.items?.[0]?.id;
+    const dataTypeId: string | undefined = (extractChainedResult(dataTypeResult) as CmsTools["find-data-type"]["output"] | undefined)?.items?.[0]?.id;
     if (!dataTypeId) {
       throw new Error("No Textstring (Umbraco.TextBox) data type found on this Umbraco instance");
     }

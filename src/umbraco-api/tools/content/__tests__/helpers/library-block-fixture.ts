@@ -27,6 +27,7 @@
 import { randomUUID } from "node:crypto";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { ContentBuilder } from "./content-builder.js";
 import { ContentTestHelper } from "./content-test-helper.js";
 
@@ -55,7 +56,7 @@ export interface LibraryTypes {
 let cachedTypes: LibraryTypes | null = null;
 let cachedVariantTypes: (LibraryTypes & { cultures: [string, string] }) | null = null;
 
-function fail(step: string, result: any): never {
+function fail(step: string, result: Parameters<typeof extractChainedResult>[0]): never {
   throw new Error(`${step} failed: ${JSON.stringify(extractChainedResult(result))}`);
 }
 
@@ -146,16 +147,16 @@ async function ensureHostDocType(name: string, alias: string, blockListId: strin
 async function makeCultureVariant(id: string, varyingPropertyAliases: string[]): Promise<void> {
   const current = await mcpClientManager.callTool("cms", "get-document-type-by-id", { id });
   if (current.isError) fail("get-document-type-by-id", current);
-  const dt = extractChainedResult(current) as any;
-  const wanted = (p: any) => varyingPropertyAliases.includes(p.alias);
-  if (dt.variesByCulture && (dt.properties ?? []).every((p: any) => p.variesByCulture === wanted(p))) return;
+  const dt: CmsTools["get-document-type-by-id"]["output"] = extractChainedResult(current);
+  const wanted = (p: { alias: string }) => varyingPropertyAliases.includes(p.alias);
+  if (dt.variesByCulture && (dt.properties ?? []).every((p) => p.variesByCulture === wanted(p))) return;
   const { id: _id, ...data } = dt;
   const updated = await mcpClientManager.callTool("cms", "update-document-type", {
     id,
     data: {
       ...data,
       variesByCulture: true,
-      properties: (dt.properties ?? []).map((p: any) => ({ ...p, variesByCulture: wanted(p) })),
+      properties: (dt.properties ?? []).map((p) => ({ ...p, variesByCulture: wanted(p) })),
     },
   });
   if (updated.isError) fail("update-document-type (variesByCulture)", updated);

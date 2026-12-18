@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBulkOperationsTestState,
   createElicitation,
   expectElicitationCancel,
@@ -13,6 +12,7 @@ import bulkPublishTool from "../post/bulk-publish.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { z } from "zod";
 import { expectPublished } from "../../../../testing/state-assertions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -56,7 +56,7 @@ describe("bulk-publish", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkPublishTool, result);
     expect(data.message).toContain("10");
   }, 10000);
 
@@ -67,7 +67,7 @@ describe("bulk-publish", () => {
 
     // Called directly, the handler's own guard returns a no-op result.
     const result = await callTool(bulkPublishTool, { ids: [], includeDescendants: false }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkPublishTool, result);
     expect(data.message).toBe("No page IDs provided");
     expect(data.successCount).toBe(0);
     expect(data.failureCount).toBe(0);
@@ -101,7 +101,7 @@ describe("bulk-publish", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkPublishTool, result);
     expect(data.successCount).toBe(2);
     expect(data.failureCount).toBe(0);
     await expectPublished(article1.getId(), extra);
@@ -123,7 +123,7 @@ describe("bulk-publish", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkPublishTool, result);
     expect(data.successCount).toBe(1);
     expect(data.failureCount).toBe(0);
     expect(data.results[0].publishPending).toBeFalsy();

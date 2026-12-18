@@ -9,7 +9,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   extractChainedResult,
   createElicitation,
   NON_EXISTENT_UUID,
@@ -30,6 +29,9 @@ import {
   type LibraryBlockFixture,
   type MultilingualLibraryBlockFixture,
 } from "./helpers/library-block-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockListOrGridValue } from "../../helpers/block-builder.js";
 
 const ELEMENT_NAME = "_Test Add Library Block Element";
 const elicitation = createElicitation();
@@ -51,9 +53,9 @@ describe("add-library-block", () => {
   let f: LibraryBlockFixture;
   let elementId: string;
 
-  async function inspect(): Promise<any> {
+  async function inspect() {
     const result = await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra);
-    return (getStructuredContent(result) as any).blockProperties[0];
+    return getToolOutput(inspectBlocksTool, result).blockProperties[0];
   }
 
   beforeAll(async () => {
@@ -81,21 +83,21 @@ describe("add-library-block", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addLibraryBlockTool, result);
     expect(data.elementId).toBe(elementId);
     expect(data.elementName).toBe(ELEMENT_NAME);
     expect(data.elementPublished).toBe(true);
     expect(data.message).toMatch(/^Added Library Element/);
 
     const prop = await inspect();
-    expect(prop.blocks.map((b: any) => b.contentKey)).toEqual([f.blockKey]);
+    expect(prop.blocks.map((b) => b.contentKey)).toEqual([f.blockKey]);
     expect(prop.libraryBlocks).toHaveLength(1);
-    expect(prop.libraryBlocks[0]).toMatchObject({ elementId, elementName: ELEMENT_NAME, state: "Published" });
+    expect(prop.libraryBlocks![0]).toMatchObject({ elementId, elementName: ELEMENT_NAME, state: "Published" });
 
     // Placed before the local block in the layout, like the back office's position choice.
-    const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
-    const layout = doc.values.find((v: any) => v.alias === LIBRARY_PROPERTY_ALIAS).value.layout["Umbraco.BlockList"];
-    expect(layout.map((e: any) => e.contentKey)).toEqual([elementId, f.blockKey]);
+    const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
+    const layout = (doc.values.find((v) => v.alias === LIBRARY_PROPERTY_ALIAS)!.value as BlockListOrGridValue).layout!["Umbraco.BlockList"];
+    expect(layout.map((e) => e.contentKey)).toEqual([elementId, f.blockKey]);
     expect(layout[0].isExternalContent).toBe(true);
   }, 60000);
 
@@ -111,7 +113,7 @@ describe("add-library-block", () => {
     expect(result.isError).toBeFalsy();
     const prop = await inspect();
     expect(prop.libraryBlocks).toBeUndefined();
-    expect(prop.blocks.map((b: any) => b.contentKey)).toEqual([f.blockKey]);
+    expect(prop.blocks.map((b) => b.contentKey)).toEqual([f.blockKey]);
 
     const element = await mcpClientManager.callTool("cms", "get-element-by-id", { id: elementId });
     expect(element.isError).toBeFalsy();
@@ -122,11 +124,11 @@ describe("add-library-block", () => {
     let placementLayoutKey: string;
 
     async function settingsValueOf(elementIdOrKey: string): Promise<unknown> {
-      const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
-      const value = doc.values.find((v: any) => v.alias === LIBRARY_PROPERTY_ALIAS).value;
-      const entry = value.layout["Umbraco.BlockList"].find((e: any) => e.contentKey === elementIdOrKey || e.key === elementIdOrKey);
-      const settings = value.settingsData.find((s: any) => s.key === entry.settingsKey);
-      return settings?.values.find((v: any) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)?.value;
+      const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
+      const value = doc.values.find((v) => v.alias === LIBRARY_PROPERTY_ALIAS)!.value as BlockListOrGridValue;
+      const entry = value.layout!["Umbraco.BlockList"].find((e) => e.contentKey === elementIdOrKey || e.key === elementIdOrKey);
+      const settings = value.settingsData!.find((s) => s.key === entry!.settingsKey);
+      return settings?.values!.find((v) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)?.value;
     }
 
     it("sets the placement's settings with settingsValues", async () => {
@@ -142,10 +144,10 @@ describe("add-library-block", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      placementLayoutKey = (getStructuredContent(result) as any).layoutKey;
+      placementLayoutKey = getToolOutput(addLibraryBlockTool, result).layoutKey!;
       const prop = await inspect();
-      const lib = prop.libraryBlocks.find((b: any) => b.elementId === settingsElementId);
-      expect(lib.settingsKey).toBeDefined();
+      const lib = prop.libraryBlocks!.find((b) => b.elementId === settingsElementId);
+      expect(lib!.settingsKey).toBeDefined();
       expect(await settingsValueOf(settingsElementId)).toBe("Placement settings");
     }, 60000);
 
@@ -162,8 +164,8 @@ describe("add-library-block", () => {
 
       expect(result.isError).toBeFalsy();
       expect(await settingsValueOf(placementLayoutKey)).toBe("Edited placement settings");
-      const element = extractChainedResult(await mcpClientManager.callTool("cms", "get-element-by-id", { id: settingsElementId }));
-      expect(element.values.find((v: any) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS).value).toBe("Shared content");
+      const element: CmsTools["get-element-by-id"]["output"] = extractChainedResult(await mcpClientManager.callTool("cms", "get-element-by-id", { id: settingsElementId }));
+      expect(element.values.find((v) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)!.value).toBe("Shared content");
     }, 60000);
 
     it("points edit-block at edit-element when asked to edit a Library block's content", async () => {
@@ -206,7 +208,7 @@ describe("add-library-block", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(addLibraryBlockTool, result);
       expect(data.elementPublished).toBe(false);
       expect(data.unpublishedCultures).toEqual([second]);
       expect(data.message).toContain(`not published in ${second}`);
@@ -224,7 +226,7 @@ describe("add-library-block", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(addLibraryBlockTool, result);
       expect(data.elementPublished).toBe(true);
       expect(data.unpublishedCultures).toBeUndefined();
     }, 60000);

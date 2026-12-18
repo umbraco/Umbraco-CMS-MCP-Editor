@@ -12,9 +12,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import reportMediaMissingAltTool from "../get/report-media-missing-alt.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-media-missing-alt", () => {
   setupTestEnvironment();
@@ -28,7 +28,7 @@ describe("report-media-missing-alt", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMediaMissingAltTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(typeof data.totalImages).toBe("number");

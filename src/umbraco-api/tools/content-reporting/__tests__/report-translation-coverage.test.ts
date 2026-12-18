@@ -3,8 +3,8 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import reportTranslationCoverageTool from "../get/report-translation-coverage.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-translation-coverage", () => {
   setupTestEnvironment();
@@ -18,7 +18,7 @@ describe("report-translation-coverage", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportTranslationCoverageTool, result);
     expect(data).toBeDefined();
     expect(data.languages).toBeInstanceOf(Array);
     expect(data.languages.length).toBeGreaterThan(0);

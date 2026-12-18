@@ -14,11 +14,12 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   ElementTestHelper,
 } from "./setup.js";
 import createElementTool from "../post/create-element.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import { CompositionDoctypeFixture } from "../../content/__tests__/helpers/composition-doctype-fixture.js";
 import { randomUUID } from "node:crypto";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
@@ -59,7 +60,7 @@ describe("create-element", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    lastCreatedId = (result.structuredContent as any)?.id;
+    lastCreatedId = getToolOutput(createElementTool, result)?.id;
     expect(lastCreatedId).toBeTruthy();
 
     expect(createSnapshotResult(result, lastCreatedId)).toMatchSnapshot();
@@ -103,7 +104,7 @@ describe("create-element", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createElementTool, result);
       lastCreatedId = data.id;
       expect(typeof data.id).toBe("string");
     }, 30000);
@@ -166,10 +167,12 @@ describe("create-element", () => {
         extra,
       );
       expect(result.isError).toBeFalsy();
-      lastCreatedId = (getStructuredContent(result) as any).id;
+      lastCreatedId = getToolOutput(createElementTool, result).id;
 
-      const element = extractChainedResult(await mcpClientManager.callTool("cms", "get-element-by-id", { id: lastCreatedId }));
-      const slider = (element.values ?? []).find((v: any) => v.alias === "presetSlider")?.value;
+      const element: CmsTools["get-element-by-id"]["output"] = extractChainedResult(
+        await mcpClientManager.callTool("cms", "get-element-by-id", { id: lastCreatedId }),
+      );
+      const slider = (element.values ?? []).find((v) => v.alias === "presetSlider")?.value;
       expect(slider).toEqual(SLIDER_PRESET);
     }, 30000);
   });

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   ContentTestHelper,
   extractChainedResult,
   NON_EXISTENT_UUID,
@@ -15,11 +14,14 @@ import { createRteFixture, createSettingsBlockHostFixture, getBlockSettingsEntry
 import { ContentBuilder } from "./helpers/content-builder.js";
 import { createBlockSnapshotResult } from "./helpers/block-snapshot.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { RteWithBlocksValue } from "../../helpers/block-builder.js";
 
-async function getRteValue(pageId: string, propertyAlias: string): Promise<{ markup?: string; blocks?: { layout?: any; contentData?: any[] } } | undefined> {
+async function getRteValue(pageId: string, propertyAlias: string): Promise<Partial<RteWithBlocksValue> | undefined> {
   const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
-  const doc = extractChainedResult(docResult);
-  return (doc.values ?? []).find((v: any) => v.alias === propertyAlias)?.value;
+  const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+  return (doc.values ?? []).find((v) => v.alias === propertyAlias)?.value as Partial<RteWithBlocksValue> | undefined;
 }
 
 describe("add-rte-block", () => {
@@ -56,14 +58,14 @@ describe("add-rte-block", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addRteBlockTool, result);
     expect(data.contentKey).toMatch(/^[0-9a-f-]{36}$/i);
     expect(createBlockSnapshotResult(result, f.pageId)).toMatchSnapshot();
 
     // Block content registered
     const inspect = await inspectBlocksTool.handler({ id: f.pageId, propertyAlias: f.propertyAlias }, extra);
-    const prop = (getStructuredContent(inspect) as any).blockProperties.find((p: any) => p.propertyAlias === f.propertyAlias);
-    expect(prop.blocks.length).toBeGreaterThanOrEqual(2);
+    const prop = getToolOutput(inspectBlocksTool, inspect).blockProperties.find((p) => p.propertyAlias === f.propertyAlias);
+    expect(prop!.blocks.length).toBeGreaterThanOrEqual(2);
 
     // Markup carries the tag, after the seeded one
     const value = await getRteValue(f.pageId, f.propertyAlias);
@@ -90,7 +92,7 @@ describe("add-rte-block", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addRteBlockTool, result);
 
     const value = await getRteValue(f.pageId, f.propertyAlias);
     expect(value!.markup!.startsWith(`<umb-rte-block data-content-key="${data.contentKey}"`)).toBe(true);
@@ -115,7 +117,7 @@ describe("add-rte-block", () => {
       extra,
     );
     expect(beforeResult.isError).toBeFalsy();
-    const beforeData = getStructuredContent(beforeResult) as any;
+    const beforeData = getToolOutput(addRteBlockTool, beforeResult);
 
     const afterResult = await callTool(addRteBlockTool, 
       {
@@ -132,7 +134,7 @@ describe("add-rte-block", () => {
       extra,
     );
     expect(afterResult.isError).toBeFalsy();
-    const afterData = getStructuredContent(afterResult) as any;
+    const afterData = getToolOutput(addRteBlockTool, afterResult);
 
     const value = await getRteValue(f.pageId, f.propertyAlias);
     const markup = value!.markup!;
@@ -237,7 +239,7 @@ describe("add-rte-block", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(addRteBlockTool, result);
       expect(data.contentKey).toMatch(/^[0-9a-f-]{36}$/i);
       expect(data.id).toBe(freshPageId);
 
@@ -260,7 +262,7 @@ describe("add-rte-block", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(addRteBlockTool, result);
     const value = await getRteValue(f.pageId, f.propertyAlias);
     expect(value?.markup).toContain(`data-content-key="${data.contentKey}"`);
   }, 60000);
@@ -283,14 +285,14 @@ describe("add-rte-block", () => {
         settingsValues,
       }, extra);
       expect(result.isError).toBeFalsy();
-      const contentKey = (getStructuredContent(result) as any).contentKey;
+      const contentKey = getToolOutput(addRteBlockTool, result).contentKey;
 
       // The back office creates a settings entry even when no setting is filled in.
       const { settingsKey, settings } = await getBlockSettingsEntry(h.pageId, h.rtePropertyAlias, contentKey);
       expect(typeof settingsKey).toBe("string");
       expect(settings).toBeDefined();
-      expect(settings.contentTypeKey).toBe(h.elementTypeId);
-      expect(settings.values ?? []).toEqual([]);
+      expect(settings!.contentTypeKey).toBe(h.elementTypeId);
+      expect(settings!.values ?? []).toEqual([]);
     } finally {
       await h.cleanup();
     }

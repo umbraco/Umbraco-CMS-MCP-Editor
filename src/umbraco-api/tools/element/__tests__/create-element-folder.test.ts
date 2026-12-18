@@ -14,11 +14,12 @@ import { randomUUID } from "node:crypto";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   extractChainedResult,
 } from "./setup.js";
 import createElementFolderTool from "../post/create-element-folder.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 
 // Element folder names appear to be enforced unique beyond just their direct
@@ -61,7 +62,7 @@ describe("create-element-folder", () => {
     const name = uniqueFolderName("Root");
     const result = await callTool(createElementFolderTool, { name, parentId: undefined }, extra);
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createElementFolderTool, result);
     if (data?.id) createdIds.push(data.id);
 
     expect(result.isError).toBeFalsy();
@@ -75,7 +76,7 @@ describe("create-element-folder", () => {
   it("should return error for a duplicate folder name at the same parent", async () => {
     const name = uniqueFolderName("Duplicate");
     const first = await callTool(createElementFolderTool, { name, parentId: undefined }, extra);
-    const firstData = getStructuredContent(first) as any;
+    const firstData = getToolOutput(createElementFolderTool, first);
     if (firstData?.id) createdIds.push(firstData.id);
     expect(first.isError).toBeFalsy();
 
@@ -89,7 +90,7 @@ describe("create-element-folder", () => {
     const childName = uniqueFolderName("Child");
 
     const parentResult = await callTool(createElementFolderTool, { name: parentName, parentId: undefined }, extra);
-    const parentData = getStructuredContent(parentResult) as any;
+    const parentData = getToolOutput(createElementFolderTool, parentResult);
     if (parentData?.id) createdIds.push(parentData.id);
     expect(parentResult.isError).toBeFalsy();
     expect(parentData.id).toBeTruthy();
@@ -99,7 +100,7 @@ describe("create-element-folder", () => {
       { name: childName, parentId: parentData.id },
       extra,
     );
-    const childData = getStructuredContent(childResult) as any;
+    const childData = getToolOutput(createElementFolderTool, childResult);
     if (childData?.id) createdIds.push(childData.id);
 
     expect(childResult.isError).toBeFalsy();
@@ -111,13 +112,13 @@ describe("create-element-folder", () => {
     const childrenResult = await mcpClientManager.callTool("cms", "get-element-children", {
       parentId: parentData.id,
     });
-    const childrenData = extractChainedResult(childrenResult) as any;
-    const found = (childrenData.items ?? []).find((item: any) => item.id === childData.id);
+    const childrenData: CmsTools["get-element-children"]["output"] = extractChainedResult(childrenResult);
+    const found = (childrenData.items ?? []).find((item) => item.id === childData.id);
     expect(found).toBeDefined();
-    expect(found.name ?? found.variants?.[0]?.name).toBe(childName);
+    expect(found!.name ?? found!.variants?.[0]?.name).toBe(childName);
 
     const rootResult = await mcpClientManager.callTool("cms", "get-element-root", {});
-    const rootData = extractChainedResult(rootResult) as any;
-    expect((rootData.items ?? []).some((item: any) => item.id === childData.id)).toBe(false);
+    const rootData: CmsTools["get-element-root"]["output"] = extractChainedResult(rootResult);
+    expect((rootData.items ?? []).some((item) => item.id === childData.id)).toBe(false);
   }, 30000);
 });

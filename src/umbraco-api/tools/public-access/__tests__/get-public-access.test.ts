@@ -14,7 +14,6 @@ import {
   setupTestEnvironment,
   setupElicitationMock,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
 import getPublicAccessTool from "../get/get-public-access.js";
@@ -24,10 +23,11 @@ import listChildrenTool from "../../content/get/list-children.js";
 import listMemberGroupsTool from "../../member-group/get/list-member-groups.js";
 import createMemberGroupTool from "../../member-group/post/create-member-group.js";
 import deleteMemberGroupTool from "../../member-group/delete/delete-member-group.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_GROUP_NAME = "Public Access Get Test Group";
 
-const elicitation = setupElicitationMock(jest.fn as any);
+const elicitation = setupElicitationMock(() => jest.fn<() => Promise<unknown>>());
 
 describe("get-public-access", () => {
   setupTestEnvironment();
@@ -44,7 +44,7 @@ describe("get-public-access", () => {
     try {
       const rootResult = await listChildrenTool.handler({ parentId: undefined }, extra);
       if (rootResult.isError) return;
-      const rootData = getStructuredContent(rootResult) as any;
+      const rootData = getToolOutput(listChildrenTool, rootResult);
       if (!rootData?.items?.length) return;
 
       cmsAvailable = true;
@@ -53,14 +53,14 @@ describe("get-public-access", () => {
       errorPageId = rootData.items[2]?.id ?? loginPageId;
 
       const groupsResult = await listMemberGroupsTool.handler({}, extra);
-      const groupsData = getStructuredContent(groupsResult) as any;
+      const groupsData = getToolOutput(listMemberGroupsTool, groupsResult);
       if (groupsData?.items?.length) {
         testGroupId = groupsData.items[0].id;
         testGroupName = groupsData.items[0].name;
       } else {
         const createResult = await createMemberGroupTool.handler({ name: TEST_GROUP_NAME }, extra);
         if (!createResult.isError) {
-          const created = getStructuredContent(createResult) as any;
+          const created = getToolOutput(createMemberGroupTool, createResult);
           testGroupId = created?.id;
           testGroupName = TEST_GROUP_NAME;
         }
@@ -105,7 +105,7 @@ describe("get-public-access", () => {
     const result = await getPublicAccessTool.handler({ id: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getPublicAccessTool, result);
     expect(data).toBeDefined();
     expect(data.hasRestrictions).toBe(false);
     expect(data.memberGroups).toEqual([]);
@@ -136,9 +136,9 @@ describe("get-public-access", () => {
     const result = await getPublicAccessTool.handler({ id: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getPublicAccessTool, result);
     expect(data.hasRestrictions).toBe(true);
-    expect(data.memberGroups.map((g: any) => g.name)).toContain(testGroupName);
+    expect(data.memberGroups.map((g) => g.name)).toContain(testGroupName);
     expect(data.loginPageId).toBe(loginPageId);
     expect(data.errorPageId).toBe(errorPageId);
   }, 30000);

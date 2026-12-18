@@ -5,9 +5,10 @@ import {
   initContentTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
-import { getStructuredContent, getResultText } from "@umbraco-cms/mcp-server-sdk/testing";
+import { getResultText } from "@umbraco-cms/mcp-server-sdk/testing";
 import getDocumentTypeTool from "../get/get-document-type.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import { CompositionDoctypeFixture } from "./helpers/composition-doctype-fixture.js";
 
 describe("get-document-type", () => {
@@ -24,7 +25,7 @@ describe("get-document-type", () => {
   it("returns the property schema for a document type", async () => {
     const result = await callTool(getDocumentTypeTool, { id: testDocumentTypeId }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getDocumentTypeTool, result);
     expect(data).toBeDefined();
     expect(typeof data.alias).toBe("string");
     expect(data.alias.length).toBeGreaterThan(0);
@@ -37,7 +38,7 @@ describe("get-document-type", () => {
     // walks compositions to merge them into the result.
     const result = await callTool(getDocumentTypeTool, { id: testDocumentTypeId }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getDocumentTypeTool, result);
     expect(data.properties.length).toBeGreaterThan(0);
     for (const prop of data.properties) {
       expect(typeof prop.alias).toBe("string");
@@ -76,10 +77,10 @@ describe("get-document-type", () => {
     it("merges properties inherited through a composition into the host's property list (no warnings)", async () => {
       const result = await callTool(getDocumentTypeTool, { id: hostDocTypeId }, extra);
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(getDocumentTypeTool, result);
       // The host doc type has NO properties of its own — this alias only
       // appears if the composition walk actually merged it in.
-      expect(data.properties.map((p: any) => p.alias)).toContain(propertyAlias);
+      expect(data.properties.map((p) => p.alias)).toContain(propertyAlias);
       expect(data.warnings).toBeUndefined();
     }, 30000);
   });

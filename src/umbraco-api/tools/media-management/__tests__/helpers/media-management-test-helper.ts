@@ -26,7 +26,8 @@ export class MediaManagementTestHelper {
       });
       if (result.isError) return undefined;
       const data = extractChainedResult(result);
-      return (data?.items ?? []).find((item: any) => item.name === name);
+      const items: MediaTreeItem[] = data?.items ?? [];
+      return items.find((item) => item.name === name);
     } catch {
       return undefined;
     }

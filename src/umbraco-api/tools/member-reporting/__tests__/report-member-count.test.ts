@@ -3,7 +3,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import {
   initMemberReportingTestState,
   cleanupMemberReportingTestState,
@@ -16,6 +15,7 @@ import { MemberTestHelper } from "../../member/__tests__/helpers/member-test-hel
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import listMemberTypesTool from "../../member/get/list-member-types.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-member-count", () => {
   setupTestEnvironment();
@@ -34,7 +34,7 @@ describe("report-member-count", () => {
     const result = await callTool(reportMemberCountTool, {}, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMemberCountTool, result);
     expect(data).toBeDefined();
     expect(data.totalMembers).toEqual(expect.any(Number));
     expect(data.byType).toBeInstanceOf(Array);
@@ -44,7 +44,7 @@ describe("report-member-count", () => {
   it("response satisfies the tool's output schema", async () => {
     const result = await callTool(reportMemberCountTool, {}, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMemberCountTool, result);
     for (const entry of data.byType) {
       expect(typeof entry.memberType).toBe("string");
     }
@@ -64,7 +64,7 @@ describe("report-member-count", () => {
 
     // Resolve the member type for member creation
     const typeResult = await listMemberTypesTool.handler({}, extra);
-    const typeData = getStructuredContent(typeResult) as any;
+    const typeData = getToolOutput(listMemberTypesTool, typeResult);
     const memberTypeId: string = typeData?.items?.[0]?.id;
     expect(memberTypeId).toBeDefined();
 
@@ -87,7 +87,7 @@ describe("report-member-count", () => {
     try {
       const result = await callTool(reportMemberCountTool, {}, extra);
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(reportMemberCountTool, result);
       const byGroup: Array<{ group: string; count: number }> = data.byGroup;
 
       // Every row's "group" field should be a name, never a uuid

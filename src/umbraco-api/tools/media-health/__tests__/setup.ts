@@ -15,8 +15,8 @@ export {
 
 export { createEditorSnapshotResult as createSnapshotResult } from "../../../../testing/snapshot-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listMediaChildrenTool from "../../media/get/list-media-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 interface MediaHealthTestState {
   hasMedia: boolean;
@@ -40,7 +40,7 @@ export async function initMediaHealthTestState(
     return { hasMedia: false };
   }
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listMediaChildrenTool, result);
   const hasMedia = Array.isArray(data?.items) && data.items.length > 0;
 
   return { hasMedia };

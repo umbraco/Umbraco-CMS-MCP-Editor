@@ -56,7 +56,7 @@ describe("resolvePageCulture", () => {
     const result = await resolvePageCulture("doctype", culture, options);
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    return getResultText(result.errorResult as any);
+    return getResultText(result.errorResult);
   }
 
   it("resolves to null, without looking up languages, for an invariant document type", async () => {

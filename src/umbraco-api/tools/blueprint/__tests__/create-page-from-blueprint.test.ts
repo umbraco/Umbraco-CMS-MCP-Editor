@@ -3,7 +3,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   extractChainedResult,
   BlueprintBuilder,
   NON_EXISTENT_UUID,
@@ -14,6 +13,17 @@ import createPageFromBlueprintTool from "../post/create-page-from-blueprint.js";
 import { createBlockListFixture, type BlockListFixture } from "../../content/__tests__/helpers/block-fixture.js";
 import { VariantPageFixture } from "../../content/__tests__/helpers/variant-page-fixture.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
+
+/** The block keys of the fixture's BlockList value (seeded with settings, so both arrays exist). */
+type BlockListKeys = { contentData: { key: string }[]; settingsData: { key: string }[] };
+
+/** The ids the snapshots replace with placeholders. */
+type CreatedPageSnapshotContent = { blueprint: { id: string }; documentTypeId: string };
 
 const SOURCE_PAGE_NAME = "_Test Blueprint Source";
 const BLUEPRINT_NAME = "_Test Page From Blueprint";
@@ -21,7 +31,7 @@ const PAGE_NAME = "_Test Created From Blueprint";
 
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
-async function getDocument(id: string): Promise<any> {
+async function getDocument(id: string): Promise<CmsDocument> {
   const result = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
   if (result.isError) throw new Error(`get-document-by-id failed: ${JSON.stringify(extractChainedResult(result))}`);
   return extractChainedResult(result);
@@ -81,36 +91,39 @@ describe("create-page-from-blueprint", () => {
         extra,
       );
 
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageFromBlueprintTool, result);
       createdPageIds.push(data.id);
 
       const toolSnapshot = createSnapshotResult(result, data.id);
-      toolSnapshot.structuredContent.blueprint.id = "<blueprint-id>";
-      toolSnapshot.structuredContent.documentTypeId = "<document-type-id>";
+      const snapshotContent = toolSnapshot.structuredContent as CreatedPageSnapshotContent;
+      snapshotContent.blueprint.id = "<blueprint-id>";
+      snapshotContent.documentTypeId = "<document-type-id>";
       expect(toolSnapshot).toMatchSnapshot("tool result");
 
       const doc = await getDocument(data.id);
       expect(normalize({
         state: doc.variants[0].state,
-        blocks: doc.values.find((v: any) => v.alias === fixture.propertyAlias),
+        blocks: doc.values.find((v) => v.alias === fixture.propertyAlias),
       })).toMatchSnapshot("created page blocks");
     }, 60000);
 
     // Compares two pages against each other and the blueprint, which a
     // snapshot can't express (keys are normalized away), so this one asserts.
     it("gives each new page its own block keys", async () => {
-      const first = getStructuredContent(
+      const first = getToolOutput(
+        createPageFromBlueprintTool,
         await callTool(createPageFromBlueprintTool, { blueprintId: blueprint.getId(), name: PAGE_NAME }, extra),
-      ) as any;
+    );
       createdPageIds.push(first.id);
-      const second = getStructuredContent(
+      const second = getToolOutput(
+        createPageFromBlueprintTool,
         await callTool(createPageFromBlueprintTool, { blueprintId: blueprint.getId(), name: PAGE_NAME }, extra),
-      ) as any;
+    );
       createdPageIds.push(second.id);
 
       const keysOf = async (id: string) => {
-        const value = (await getDocument(id)).values.find((v: any) => v.alias === fixture.propertyAlias)?.value;
-        return [...value.contentData.map((b: any) => b.key), ...value.settingsData.map((b: any) => b.key)];
+        const value = (await getDocument(id)).values.find((v) => v.alias === fixture.propertyAlias)?.value as BlockListKeys;
+        return [...value.contentData.map((b) => b.key), ...value.settingsData.map((b) => b.key)];
       };
       const firstKeys = await keysOf(first.id);
       const secondKeys = await keysOf(second.id);
@@ -143,21 +156,22 @@ describe("create-page-from-blueprint", () => {
     let cultures: Record<string, string>;
 
     /** Snapshot the tool result and the created page's variants and values. */
-    async function snapshotCreatedPage(result: any): Promise<void> {
-      const data = getStructuredContent(result) as any;
+    async function snapshotCreatedPage(result: CallToolResult): Promise<void> {
+      const data = getToolOutput(createPageFromBlueprintTool, result);
       createdPageIds.push(data.id);
 
       const toolSnapshot = createSnapshotResult(result, data.id);
-      toolSnapshot.structuredContent.blueprint.id = "<blueprint-id>";
-      toolSnapshot.structuredContent.documentTypeId = "<document-type-id>";
+      const snapshotContent = toolSnapshot.structuredContent as CreatedPageSnapshotContent;
+      snapshotContent.blueprint.id = "<blueprint-id>";
+      snapshotContent.documentTypeId = "<document-type-id>";
       expect(normalize(toolSnapshot, cultures)).toMatchSnapshot("tool result");
 
       const doc = await getDocument(data.id);
       expect(normalize({
-        variants: doc.variants.map((v: any) => ({ culture: v.culture, name: v.name, state: v.state })),
+        variants: doc.variants.map((v) => ({ culture: v.culture, name: v.name, state: v.state })),
         values: doc.values
-          .filter((v: any) => v.alias === propertyAlias)
-          .map((v: any) => ({ alias: v.alias, culture: v.culture, value: v.value })),
+          .filter((v) => v.alias === propertyAlias)
+          .map((v) => ({ alias: v.alias, culture: v.culture, value: v.value })),
       }, cultures)).toMatchSnapshot("created page");
     }
 

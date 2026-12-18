@@ -47,7 +47,7 @@ describe("search-media", () => {
       // createSnapshotResult treats `mediaType` as an id-reference object;
       // restore this tool's plain-string alias before snapshotting.
       const snapshot = createSnapshotResult(result, folder.getId());
-      snapshot.structuredContent.items[0].mediaType = data.items[0].mediaType;
+      (snapshot.structuredContent as { items: { mediaType: string }[] }).items[0].mediaType = data.items[0].mediaType;
       expect(snapshot).toMatchSnapshot();
     } finally {
       await folder.delete();

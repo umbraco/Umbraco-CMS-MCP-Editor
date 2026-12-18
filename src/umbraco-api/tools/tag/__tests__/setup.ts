@@ -7,7 +7,6 @@
  * never call the Umbraco API directly.
  */
 
-import { jest } from "@jest/globals";
 
 export {
   setupTestEnvironment,
@@ -17,8 +16,8 @@ export {
 
 export { createEditorSnapshotResult as createSnapshotResult } from "../../../../testing/snapshot-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listTagsTool from "../get/list-tags.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 interface TagTestState {
   existingTagGroup: string | null;
@@ -48,7 +47,7 @@ export async function initTagTestState(
     throw new Error("Failed to list tags: " + JSON.stringify(result));
   }
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listTagsTool, result);
   const existingTagGroup: string | null = data?.items?.[0]?.group ?? null;
 
   const state: TagTestState = { existingTagGroup };

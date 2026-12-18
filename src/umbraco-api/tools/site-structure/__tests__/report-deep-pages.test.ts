@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { initContentTestState } from "../../content/__tests__/setup.js";
 import reportDeepPagesTool from "../get/report-deep-pages.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Report Deep";
 
@@ -51,7 +51,7 @@ describe("report-deep-pages", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportDeepPagesTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(data.scannedPages).toBeGreaterThan(0);
@@ -68,10 +68,10 @@ describe("report-deep-pages", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportDeepPagesTool, result);
 
-    const draftItem = data.items.find((i: any) => i.id === createdId);
-    const publishedItem = data.items.find((i: any) => i.id === publishedId);
+    const draftItem = data.items.find((i) => i.id === createdId);
+    const publishedItem = data.items.find((i) => i.id === publishedId);
 
     expect(draftItem?.url).toBe("");
     expect(typeof publishedItem?.url).toBe("string");
