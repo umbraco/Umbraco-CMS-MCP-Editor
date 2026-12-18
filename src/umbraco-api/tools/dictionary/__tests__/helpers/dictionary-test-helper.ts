@@ -103,4 +103,13 @@ export class DictionaryTestHelper {
       console.log(`Error cleaning up dictionary item '${name}':`, error);
     }
   }
+
+  /** Permanently delete a dictionary item by id — preferred over name-based cleanup */
+  static async cleanupById(id: string): Promise<void> {
+    try {
+      await mcpClientManager.callTool("cms", "delete-dictionary-item", { id });
+    } catch (error) {
+      console.log(`Error deleting dictionary item '${id}':`, error);
+    }
+  }
 }

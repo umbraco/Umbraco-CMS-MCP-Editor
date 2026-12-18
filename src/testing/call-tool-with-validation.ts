@@ -18,6 +18,9 @@
  * `args` and `extra` are typed from the tool's own handler, so a test passing an
  * input the tool doesn't accept fails to compile. For a deliberately invalid
  * input, use `// @ts-expect-error <reason>` on the call.
+ *
+ * The types only check the test's own code. What matches the live MCP wire is
+ * the runtime outputSchema parse below — that's the part that matters most.
  */
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
