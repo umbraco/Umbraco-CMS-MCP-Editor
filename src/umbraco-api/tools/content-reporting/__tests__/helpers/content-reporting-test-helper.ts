@@ -7,8 +7,8 @@
  * snapshot testing.
  */
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import reportRecentlyChangedTool from "../../get/report-recently-changed.js";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
 
 export class ContentReportingTestHelper {
   /**
@@ -30,7 +30,7 @@ export class ContentReportingTestHelper {
       );
     }
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportRecentlyChangedTool, result);
     if (!data || typeof data.scannedPages !== "number") {
       throw new Error(
         "Content reporting connectivity check returned unexpected data: " +
@@ -43,9 +43,9 @@ export class ContentReportingTestHelper {
    * Normalize IDs in a response for snapshot testing.
    * Replaces all UUID-shaped strings with a fixed placeholder.
    */
-  static normalizeIds(data: unknown): unknown {
+  static normalizeIds<T>(data: T): T {
     if (Array.isArray(data)) {
-      return data.map(item => this.normalizeIds(item));
+      return data.map(item => this.normalizeIds(item)) as T;
     }
 
     if (data && typeof data === "object") {
@@ -65,7 +65,7 @@ export class ContentReportingTestHelper {
           normalized[key] = this.normalizeIds(value);
         }
       }
-      return normalized;
+      return normalized as T;
     }
 
     return data;

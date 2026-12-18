@@ -53,7 +53,7 @@ describe("ContentReportingBuilder", () => {
       items: [{ id: "00000000-1111-2222-3333-444444444444", count: 5 }],
     };
 
-    const normalized = ContentReportingTestHelper.normalizeIds(input) as any;
+    const normalized = ContentReportingTestHelper.normalizeIds(input);
 
     expect(normalized.id).toBe("00000000-0000-0000-0000-000000000000");
     expect(normalized.name).toBe("Test Page");

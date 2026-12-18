@@ -10,12 +10,12 @@ import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   RecycleBinBuilder,
   RecycleBinTestHelper,
 } from "./setup.js";
 import emptyRecycleBinTool from "../delete/empty-recycle-bin.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test Empty RecycleBin";
 const elicitation = createElicitation();
@@ -48,7 +48,7 @@ describe("empty-recycle-bin", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(emptyRecycleBinTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Emptied");
 
@@ -69,7 +69,7 @@ describe("empty-recycle-bin", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(emptyRecycleBinTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("cancelled");
 

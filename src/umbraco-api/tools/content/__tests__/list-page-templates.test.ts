@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "@jest/glob
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   ContentBuilder,
   ContentTestHelper,
 } from "./setup.js";
@@ -12,6 +11,7 @@ import {
   teardownTemplateFixture,
   type TemplateFixture,
 } from "./helpers/template-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-page-templates", () => {
   setupTestEnvironment();
@@ -45,7 +45,7 @@ describe("list-page-templates", () => {
     const result = await listPageTemplatesTool.handler({ id: doc.getId() }, extra);
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listPageTemplatesTool, result);
     expect(data.id).toBe(doc.getId());
 
     expect(data.default).toEqual({
@@ -58,8 +58,8 @@ describe("list-page-templates", () => {
     expect(data.current).toEqual(data.default);
 
     expect(data.allowed).toHaveLength(2);
-    const a = data.allowed.find((t: any) => t.id === fixture.templateAId);
-    const b = data.allowed.find((t: any) => t.id === fixture.templateBId);
+    const a = data.allowed.find((t) => t.id === fixture.templateAId);
+    const b = data.allowed.find((t) => t.id === fixture.templateBId);
     expect(a).toEqual({
       id: fixture.templateAId,
       name: fixture.templateAName,

@@ -32,8 +32,7 @@
 import { jest, describe, it, expect, beforeEach, afterAll } from "@jest/globals";
 import { fileURLToPath } from "node:url";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockChainCms = jest.fn<(...args: any[]) => any>();
+const mockChainCms = jest.fn<(toolName: string) => Promise<unknown>>();
 const cmsChainPath = fileURLToPath(new URL("../../../cms-chain.ts", import.meta.url));
 const actualCmsChain = await import(cmsChainPath);
 jest.unstable_mockModule(cmsChainPath, () => ({
@@ -41,8 +40,7 @@ jest.unstable_mockModule(cmsChainPath, () => ({
   chainCms: mockChainCms,
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockResolveUserName = jest.fn<(...args: any[]) => any>();
+const mockResolveUserName = jest.fn<(userId: string) => Promise<string>>();
 const resolveUserNamesPath = fileURLToPath(
   new URL("../../helpers/resolve-user-names.ts", import.meta.url),
 );
@@ -52,9 +50,10 @@ jest.unstable_mockModule(resolveUserNamesPath, () => ({
 }));
 
 const { default: rollbackPageTool } = await import("../post/rollback-page.js");
-const { createMockRequestHandlerExtra, getStructuredContent } = await import(
+const { createMockRequestHandlerExtra } = await import(
   "@umbraco-cms/mcp-server-sdk/testing"
 );
+const { getToolOutput } = await import("../../../../testing/tool-output.js");
 const { setupEditorElicitation } = await import("../../../../testing/setup-elicitation.js");
 
 const TEST_PAGE_ID = "11111111-1111-4111-8111-111111111111";
@@ -98,7 +97,7 @@ function baseChainCmsMock(versionUser: { id: string } | undefined) {
 
 describe("rollback-page — resolveUserName wiring", () => {
   const extra = createMockRequestHandlerExtra();
-  const elicitation = setupEditorElicitation(jest.fn as any);
+  const elicitation = setupEditorElicitation(jest.fn);
 
   beforeEach(() => {
     mockChainCms.mockReset();
@@ -119,7 +118,7 @@ describe("rollback-page — resolveUserName wiring", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(rollbackPageTool, result);
     expect(data.message).toContain("Rolled back");
 
     expect(mockResolveUserName).not.toHaveBeenCalled();

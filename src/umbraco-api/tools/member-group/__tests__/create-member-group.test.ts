@@ -2,10 +2,10 @@ import { describe, it, expect, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { MemberGroupTestHelper } from "./helpers/member-group-test-helper.js";
 import createMemberGroupTool from "../post/create-member-group.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_GROUP_NAME = "_Test Create Member Group";
 
@@ -29,7 +29,7 @@ describe("create-member-group", () => {
 
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createMemberGroupTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Created");
     expect(data.name).toBe(TEST_GROUP_NAME);

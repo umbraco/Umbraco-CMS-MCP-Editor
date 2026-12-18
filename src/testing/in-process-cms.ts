@@ -10,6 +10,25 @@
 
 import { createPermissiveCodegenUser, type McpClientManager } from "@umbraco-cms/mcp-server-sdk";
 import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+/** The slice of a chained CMS tool this module calls. */
+interface CmsTool {
+  name: string;
+  handler: (args: Record<string, unknown>, extra: ReturnType<typeof createMockRequestHandlerExtra>) => Promise<CallToolResult>;
+}
+
+/** The members of `@umbraco-cms/mcp-dev/collections` used here (its .d.ts doesn't declare them all). */
+interface CmsCollectionsModule {
+  collections: Array<{ tools: CmsTool[] | ((user: unknown, context: { umbracoVersion?: string }) => CmsTool[]) }>;
+  UmbracoManagementClient: { getClient: () => unknown };
+  initializeUmbracoFetch?: (config: { clientId: string; clientSecret: string; baseUrl: string }) => void;
+  configureApiClient?: (factory: () => unknown) => void;
+  setUmbracoVersion?: (version: string) => void;
+}
+
+/** `process`, carrying the tool map cached across Jest VM contexts. */
+const processCache = process as typeof process & { __cmsToolMap?: Map<string, CmsTool> };
 
 // The in-process CMS map must expose EVERY chainable CMS tool — a hardcoded
 // section/permission list silently drops any tool behind a section a new
@@ -19,16 +38,15 @@ import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testi
 const permissiveUser = createPermissiveCodegenUser();
 
 /** Build the CMS tool map lazily. Cached on `process` across VM contexts. */
-async function getCmsToolMap(): Promise<Map<string, any>> {
-  if ((process as any).__cmsToolMap) {
-    return (process as any).__cmsToolMap;
+async function getCmsToolMap(): Promise<Map<string, CmsTool>> {
+  if (processCache.__cmsToolMap) {
+    return processCache.__cmsToolMap;
   }
 
   // Dynamic import — only happens once (Node's ESM loader caches modules).
-  // Cast to `any` for the SDK re-exports; the hand-maintained collections.d.ts
-  // in cms-dev doesn't declare them yet.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const collectionsModule = (await import("@umbraco-cms/mcp-dev/collections")) as any;
+  // Cast for the SDK re-exports; the hand-maintained collections.d.ts in
+  // cms-dev doesn't declare them yet.
+  const collectionsModule = (await import("@umbraco-cms/mcp-dev/collections")) as unknown as CmsCollectionsModule;
   const { collections, UmbracoManagementClient } = collectionsModule;
   const sdk = await import("@umbraco-cms/mcp-server-sdk");
 
@@ -47,7 +65,7 @@ async function getCmsToolMap(): Promise<Map<string, any>> {
   configureApiClient(() => UmbracoManagementClient.getClient());
 
   const buildToolMap = (umbracoVersion?: string) => {
-    const map = new Map<string, any>();
+    const map = new Map<string, CmsTool>();
     for (const collection of collections) {
       const tools = typeof collection.tools === "function"
         ? collection.tools(permissiveUser, { umbracoVersion })
@@ -70,17 +88,19 @@ async function getCmsToolMap(): Promise<Map<string, any>> {
     toolMap = buildToolMap(umbracoVersion);
   }
 
-  (process as any).__cmsToolMap = toolMap;
+  processCache.__cmsToolMap = toolMap;
   return toolMap;
 }
 
 /** The connected Umbraco's version, or undefined if it can't be read. */
-async function readUmbracoVersion(tool: any): Promise<string | undefined> {
+async function readUmbracoVersion(tool: CmsTool | undefined): Promise<string | undefined> {
   if (!tool) return undefined;
   try {
     const result = await tool.handler({}, createMockRequestHandlerExtra());
     if (result?.isError) return undefined;
-    const data = result?.structuredContent ?? JSON.parse(result?.content?.[0]?.text ?? "{}");
+    const first = result?.content?.[0];
+    const data = (result?.structuredContent ??
+      JSON.parse(first?.type === "text" ? first.text : "{}")) as { version?: unknown } | undefined;
     return typeof data?.version === "string" ? data.version : undefined;
   } catch {
     return undefined;
@@ -111,9 +131,9 @@ export function connectInProcess(manager: McpClientManager): void {
       const extra = createMockRequestHandlerExtra();
       const result = await tool.handler(args ?? {}, extra);
       return result;
-    } catch (error: any) {
+    } catch (error) {
       return {
-        content: [{ type: "text" as const, text: error.message ?? String(error) }],
+        content: [{ type: "text" as const, text: error instanceof Error ? error.message : String(error) }],
         isError: true,
       };
     }

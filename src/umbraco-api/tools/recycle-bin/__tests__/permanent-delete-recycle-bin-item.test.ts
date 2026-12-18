@@ -11,13 +11,13 @@ import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   expectElicitationCancel,
   RecycleBinBuilder,
   RecycleBinTestHelper,
 } from "./setup.js";
 import permanentDeleteTool from "../delete/permanent-delete-recycle-bin-item.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test PermDelete RecycleBin";
 const CHILD_FOLDER_NAME = "_Test PermDelete RecycleBin Child";
@@ -52,7 +52,7 @@ describe("permanent-delete-recycle-bin-item", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(permanentDeleteTool, result);
     expect(data.message).toContain("Permanently deleted");
     expect(data.id).toBe(trashed.getId());
 
@@ -72,7 +72,7 @@ describe("permanent-delete-recycle-bin-item", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(permanentDeleteTool, result);
     expect(data.message).toContain("Permanently deleted");
     expect(data.id).toBe(trashed.getId());
     expect(data.descendantCount).toBeGreaterThanOrEqual(1);

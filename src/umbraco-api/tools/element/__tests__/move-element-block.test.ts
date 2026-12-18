@@ -18,7 +18,7 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
+  getResultText,
   createSnapshotResult,
   createElementBlockFixture,
   extractChainedResult,
@@ -27,16 +27,37 @@ import {
 import moveElementBlockTool from "../put/move-element-block.js";
 import inspectElementBlocksTool from "../get/inspect-element-blocks.js";
 import { mcpClientManager } from "../../../mcp-client.js";
-import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { callTool, type ToolArgs } from "../../../../testing/call-tool-with-validation.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_ELEMENT_NAME = "_Test Move Element Block";
 const UNKNOWN_KEY = "99999999-9999-4999-8999-999999999999";
 
-async function readLayout(fixture: ElementBlockFixture): Promise<any[]> {
-  const element = extractChainedResult(
+/** The stored layout of a BlockList / BlockGrid value, as these tests read it back. */
+interface StoredLayoutItem {
+  contentKey: string;
+  settingsKey?: string;
+  areas: Array<{ key: string; items: StoredLayoutItem[] }>;
+}
+type StoredBlockValue = { layout: Record<string, StoredLayoutItem[]> };
+type StoredRteValue = { markup: string };
+
+/** A move-element-block error result's ProblemDetails body. */
+interface MoveProblem {
+  title?: string;
+  availableBlocks: Array<{ key: string; contentTypeKey: string }>;
+}
+
+type MoveArgs = Omit<ToolArgs<Parameters<typeof moveElementBlockTool.handler>[0]>, "id" | "propertyAlias">;
+
+async function readLayout(fixture: ElementBlockFixture): Promise<StoredLayoutItem[]> {
+  const element: CmsTools["get-element-by-id"]["output"] = extractChainedResult(
     await mcpClientManager.callTool("cms", "get-element-by-id", { id: fixture.elementId }),
-  ) as any;
-  const propValue = (element.values ?? []).find((v: any) => v.alias === fixture.propertyAlias)?.value;
+  );
+  const propValue = (element.values ?? []).find((v) => v.alias === fixture.propertyAlias)?.value as
+    | Partial<StoredBlockValue>
+    | undefined;
   return propValue?.layout?.["Umbraco.BlockList"] ?? [];
 }
 
@@ -46,13 +67,10 @@ describe("move-element-block", () => {
   const extra = createMockRequestHandlerExtra();
   let fixture: ElementBlockFixture;
 
-  function move(args: Record<string, unknown>) {
+  function move(args: MoveArgs) {
     return callTool(moveElementBlockTool, {
       id: fixture.elementId,
       propertyAlias: fixture.propertyAlias,
-      culture: undefined,
-      segment: undefined,
-      relativeToContentKey: undefined,
       ...args,
     }, extra);
   }
@@ -70,10 +88,10 @@ describe("move-element-block", () => {
   it("moves a block first, reporting the new order with labels, and keeps settings paired", async () => {
     const result = await move({ contentKey: fixture.seededBlockNoSettingsKey, position: "first" });
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(moveElementBlockTool, result);
     expect(data.moved).toBe(true);
-    expect(data.blockOrder.map((b: any) => b.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
-    expect(data.blockOrder.map((b: any) => b.label)).toEqual([
+    expect(data.blockOrder.map((b) => b.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
+    expect(data.blockOrder.map((b) => b.label)).toEqual([
       "_seeded element block value (no settings)",
       "_seeded element block value",
     ]);
@@ -81,18 +99,18 @@ describe("move-element-block", () => {
     expect(data.blockOrder[0].elementType).toMatch(/^_Test Block Element /);
     expect(createSnapshotResult({
       ...result,
-      structuredContent: { ...data, blockOrder: data.blockOrder.map((b: any) => ({ ...b, elementType: "<element-type>" })) },
+      structuredContent: { ...data, blockOrder: data.blockOrder.map((b) => ({ ...b, elementType: "<element-type>" })) },
     }, fixture.elementId)).toMatchSnapshot();
 
     const layout = await readLayout(fixture);
-    expect(layout.map((e: any) => e.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
+    expect(layout.map((e) => e.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
     expect(layout[1].settingsKey).toBe(fixture.seededSettingsKey);
 
     // inspect-element-blocks reads the moved order back, not contentData order (#407).
     const inspected = await callTool(inspectElementBlocksTool, { id: fixture.elementId, propertyAlias: fixture.propertyAlias }, extra);
     expect(inspected.isError).toBeFalsy();
-    const [property] = (getStructuredContent(inspected) as any).blockProperties;
-    expect(property.blocks.map((b: any) => b.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
+    const [property] = getToolOutput(inspectElementBlocksTool, inspected).blockProperties;
+    expect(property.blocks.map((b) => b.contentKey)).toEqual([fixture.seededBlockNoSettingsKey, fixture.seededBlockKey]);
     expect(property.blocks[1].settingsKey).toBe(fixture.seededSettingsKey);
   }, 60000);
 
@@ -103,8 +121,8 @@ describe("move-element-block", () => {
       relativeToContentKey: fixture.seededBlockNoSettingsKey,
     });
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
-    expect(data.blockOrder.map((b: any) => b.contentKey)).toEqual([fixture.seededBlockKey, fixture.seededBlockNoSettingsKey]);
+    const data = getToolOutput(moveElementBlockTool, result);
+    expect(data.blockOrder.map((b) => b.contentKey)).toEqual([fixture.seededBlockKey, fixture.seededBlockNoSettingsKey]);
   }, 60000);
 
   it("succeeds with moved: false when the block is already in place", async () => {
@@ -114,7 +132,7 @@ describe("move-element-block", () => {
       relativeToContentKey: fixture.seededBlockKey,
     });
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(moveElementBlockTool, result);
     expect(data.moved).toBe(false);
     expect(data.message).toContain("nothing changed");
   }, 60000);
@@ -122,7 +140,7 @@ describe("move-element-block", () => {
   it("returns the property's actual blocks for an unknown contentKey", async () => {
     const result = await move({ contentKey: UNKNOWN_KEY, position: "last" });
     expect(result.isError).toBe(true);
-    const problem = JSON.parse(result.content[0].text);
+    const problem = JSON.parse(getResultText(result)) as MoveProblem;
     expect(problem.availableBlocks).toEqual([
       { key: fixture.seededBlockKey, contentTypeKey: fixture.blockElementTypeId },
       { key: fixture.seededBlockNoSettingsKey, contentTypeKey: fixture.blockElementTypeId },
@@ -132,7 +150,7 @@ describe("move-element-block", () => {
   it("rejects before/after without relativeToContentKey", async () => {
     const result = await move({ contentKey: fixture.seededBlockKey, position: "before" });
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain("relativeToContentKey is required");
+    expect(getResultText(result)).toContain("relativeToContentKey is required");
   }, 60000);
 
   describe("BlockGrid and RTE", () => {
@@ -164,22 +182,19 @@ describe("move-element-block", () => {
     });
     const expose = (keys: string[]) => keys.map((contentKey) => ({ contentKey, culture: null, segment: null }));
 
-    function moveIn(propertyAlias: string, args: Record<string, unknown>) {
+    function moveIn(propertyAlias: string, args: MoveArgs) {
       return callTool(moveElementBlockTool, {
         id: gridFixture.elementId,
         propertyAlias,
-        culture: undefined,
-        segment: undefined,
-        relativeToContentKey: undefined,
         ...args,
       }, extra);
     }
 
-    async function readValue(propertyAlias: string): Promise<any> {
-      const element = extractChainedResult(
+    async function readValue<T extends StoredBlockValue | StoredRteValue>(propertyAlias: string): Promise<T> {
+      const element: CmsTools["get-element-by-id"]["output"] = extractChainedResult(
         await mcpClientManager.callTool("cms", "get-element-by-id", { id: gridFixture.elementId }),
-      ) as any;
-      return (element.values ?? []).find((v: any) => v.alias === propertyAlias)?.value;
+      );
+      return (element.values ?? []).find((v) => v.alias === propertyAlias)?.value as T;
     }
 
     beforeAll(async () => {
@@ -232,23 +247,23 @@ describe("move-element-block", () => {
     it("moves a grid block last within its area and reports the area", async () => {
       const result = await moveIn(gridFixture.gridPropertyAlias!, { contentKey: GRID_A, position: "last" });
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(moveElementBlockTool, result);
       expect(data.moved).toBe(true);
-      expect(data.blockOrder.map((b: any) => b.contentKey)).toEqual([GRID_B, GRID_A]);
-      expect(data.blockOrder.map((b: any) => b.label)).toEqual(["Grid block B", "Grid block A"]);
+      expect(data.blockOrder.map((b) => b.contentKey)).toEqual([GRID_B, GRID_A]);
+      expect(data.blockOrder.map((b) => b.label)).toEqual(["Grid block B", "Grid block A"]);
       expect(data.blockOrder[0].elementType).toMatch(/^_Test Block Element /);
       expect(data.parentContentKey).toBe(GRID_PARENT_KEY);
       expect(data.areaKey).toBe(GRID_AREA_KEY);
 
-      const value = await readValue(gridFixture.gridPropertyAlias!);
-      const parent = value.layout["Umbraco.BlockGrid"].find((e: any) => e.contentKey === GRID_PARENT_KEY);
-      expect(parent.areas[0].items.map((i: any) => i.contentKey)).toEqual([GRID_B, GRID_A]);
+      const value = await readValue<StoredBlockValue>(gridFixture.gridPropertyAlias!);
+      const parent = value.layout["Umbraco.BlockGrid"].find((e) => e.contentKey === GRID_PARENT_KEY);
+      expect(parent!.areas[0].items.map((i) => i.contentKey)).toEqual([GRID_B, GRID_A]);
 
       // inspect-element-blocks reads the moved grid order back, depth-first (#407).
       const inspected = await callTool(inspectElementBlocksTool, { id: gridFixture.elementId, propertyAlias: gridFixture.gridPropertyAlias }, extra);
       expect(inspected.isError).toBeFalsy();
-      const [gridProperty] = (getStructuredContent(inspected) as any).blockProperties;
-      expect(gridProperty.blocks.map((b: any) => b.contentKey)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, GRID_B, GRID_A]);
+      const [gridProperty] = getToolOutput(inspectElementBlocksTool, inspected).blockProperties;
+      expect(gridProperty.blocks.map((b) => b.contentKey)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, GRID_B, GRID_A]);
     }, 60000);
 
     it("passes through the CMS error when moving a grid block next to one in another area", async () => {
@@ -258,7 +273,7 @@ describe("move-element-block", () => {
         relativeToContentKey: GRID_A,
       });
       expect(result.isError).toBe(true);
-      const problem = JSON.parse(result.content[0].text);
+      const problem = JSON.parse(getResultText(result)) as MoveProblem;
       expect(problem.title).toBe("Target in a different container");
       expect(problem.availableBlocks).toEqual([
         { key: GRID_ROOT_KEY, contentTypeKey: gridFixture.blockElementTypeId },
@@ -273,12 +288,12 @@ describe("move-element-block", () => {
         relativeToContentKey: RTE_A,
       });
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(moveElementBlockTool, result);
       expect(data.moved).toBe(true);
-      expect(data.blockOrder.map((b: any) => b.contentKey)).toEqual([RTE_B, RTE_A]);
-      expect(data.blockOrder.map((b: any) => b.label)).toEqual(["RTE block B", "RTE block A"]);
+      expect(data.blockOrder.map((b) => b.contentKey)).toEqual([RTE_B, RTE_A]);
+      expect(data.blockOrder.map((b) => b.label)).toEqual(["RTE block B", "RTE block A"]);
 
-      const value = await readValue(gridFixture.rtePropertyAlias!);
+      const value = await readValue<StoredRteValue>(gridFixture.rtePropertyAlias!);
       expect(value.markup.indexOf(RTE_B)).toBeLessThan(value.markup.indexOf(RTE_A));
       // Before RTE_A, which followed the intro paragraph — so still after it.
       expect(value.markup.indexOf("intro paragraph")).toBeLessThan(value.markup.indexOf(RTE_B));
@@ -286,8 +301,8 @@ describe("move-element-block", () => {
       // inspect-element-blocks reads the moved RTE markup order back (#407).
       const inspected = await callTool(inspectElementBlocksTool, { id: gridFixture.elementId, propertyAlias: gridFixture.rtePropertyAlias }, extra);
       expect(inspected.isError).toBeFalsy();
-      const [rteProperty] = (getStructuredContent(inspected) as any).blockProperties;
-      expect(rteProperty.blocks.map((b: any) => b.contentKey)).toEqual([RTE_B, RTE_A]);
+      const [rteProperty] = getToolOutput(inspectElementBlocksTool, inspected).blockProperties;
+      expect(rteProperty.blocks.map((b) => b.contentKey)).toEqual([RTE_B, RTE_A]);
     }, 60000);
   });
 });

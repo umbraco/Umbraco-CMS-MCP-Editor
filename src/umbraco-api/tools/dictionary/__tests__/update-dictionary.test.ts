@@ -3,7 +3,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initDictionaryTestState,
   DictionaryBuilder,
   DictionaryTestHelper,
@@ -11,6 +10,7 @@ import {
 } from "./setup.js";
 import updateDictionaryTool from "../put/update-dictionary.js";
 import getDictionaryTool from "../get/get-dictionary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_DICTIONARY_NAME = "_Test Update Dictionary";
 
@@ -42,7 +42,7 @@ describe("update-dictionary", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateDictionaryTool, result);
     expect(data.id).toBe(item.getId());
     expect(data.message).toContain("Updated");
     expect(data.updatedLanguages).toContain(DEFAULT_ISO_CODE);

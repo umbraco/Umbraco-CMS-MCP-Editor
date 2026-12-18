@@ -9,12 +9,12 @@ import { describe, it, expect, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   RecycleBinBuilder,
   RecycleBinTestHelper,
 } from "./setup.js";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import listRecycleBinTool from "../get/list-recycle-bin.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test List RecycleBin";
 const CHILD_FOLDER_NAME = "_Test List RecycleBin Child";
@@ -36,7 +36,7 @@ describe("list-recycle-bin", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listRecycleBinTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
@@ -49,7 +49,7 @@ describe("list-recycle-bin", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listRecycleBinTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
@@ -67,10 +67,10 @@ describe("list-recycle-bin", () => {
       extra,
     );
     expect(rootList.isError).toBeFalsy();
-    const rootData = getStructuredContent(rootList) as any;
-    const surfaced = (rootData.items as any[]).find(i => i.id === trashed.getId());
+    const rootData = getToolOutput(listRecycleBinTool, rootList);
+    const surfaced = rootData.items.find(i => i.id === trashed.getId());
     expect(surfaced).toBeDefined();
-    expect(surfaced.hasChildren).toBe(true);
+    expect(surfaced!.hasChildren).toBe(true);
 
     // Drill into the parent — the child should be present.
     const childList = await listRecycleBinTool.handler(
@@ -78,9 +78,9 @@ describe("list-recycle-bin", () => {
       extra,
     );
     expect(childList.isError).toBeFalsy();
-    const childData = getStructuredContent(childList) as any;
+    const childData = getToolOutput(listRecycleBinTool, childList);
     expect(childData.items).toBeInstanceOf(Array);
     expect(childData.items.length).toBeGreaterThanOrEqual(1);
-    expect(childData.items.some((i: any) => i.name === CHILD_FOLDER_NAME)).toBe(true);
+    expect(childData.items.some(i => i.name === CHILD_FOLDER_NAME)).toBe(true);
   }, 90000);
 });

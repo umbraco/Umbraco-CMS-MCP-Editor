@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "@jest/glob
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initContentTestState,
   ContentBuilder,
   ContentTestHelper,
@@ -17,6 +16,7 @@ import {
   teardownReferenceFixture,
   type ReferenceFixture,
 } from "./helpers/reference-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Refs Page";
 const SOURCE_PAGE_NAME = "_Test Refs Source";
@@ -62,7 +62,7 @@ describe("report-page-references", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportPageReferencesTool, result);
     expect(data.total).toBe(0);
     expect(data.items).toEqual([]);
   }, 60000);
@@ -98,13 +98,13 @@ describe("report-page-references", () => {
 
     const result = await reportPageReferencesTool.handler({ id: target.getId() }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportPageReferencesTool, result);
 
     expect(data.total).toBeGreaterThanOrEqual(1);
-    const match = data.items.find((item: any) => item.id === sourceId);
+    const match = data.items.find((item) => item.id === sourceId);
     expect(match).toBeDefined();
-    expect(match.kind).toBe("document");
-    expect(match.name).toBe(SOURCE_PAGE_NAME);
+    expect(match!.kind).toBe("document");
+    expect(match!.name).toBe(SOURCE_PAGE_NAME);
   }, 120000);
 
   it("returns an error for a non-existent page ID", async () => {
@@ -132,7 +132,7 @@ describe("report-page-references", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportPageReferencesTool, result);
     expect(data).toHaveProperty("total");
     expect(Array.isArray(data.items)).toBe(true);
   }, 60000);

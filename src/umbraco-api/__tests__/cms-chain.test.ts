@@ -19,12 +19,13 @@
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
 import { getResultText } from "@umbraco-cms/mcp-server-sdk/testing";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { chainCms } from "../cms-chain.js";
 import { mcpClientManager } from "../mcp-client.js";
 
 describe("chainCms", () => {
-  let spy: ReturnType<typeof jest.spyOn>;
-  let warnSpy: ReturnType<typeof jest.spyOn>;
+  let spy: jest.SpiedFunction<typeof mcpClientManager.callTool>;
+  let warnSpy: jest.SpiedFunction<typeof console.warn>;
 
   beforeEach(() => {
     spy = jest.spyOn(mcpClientManager, "callTool");
@@ -50,10 +51,10 @@ describe("chainCms", () => {
       content: [{ type: "text" as const, text: JSON.stringify(innerProblemDetails) }],
     };
 
-    spy.mockResolvedValueOnce(chainedFailure as any);
+    spy.mockResolvedValueOnce(chainedFailure);
 
-    // Cast through unknown because the test deliberately feeds a fake tool name.
-    const result = await chainCms("validate-document" as any, {} as any);
+    // The input is never sent anywhere (callTool is mocked), so an empty one is fine.
+    const result = await chainCms("validate-document", {} as CmsTools["validate-document"]["input"]);
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
@@ -63,7 +64,7 @@ describe("chainCms", () => {
     // The key assertion: errorResult's single-layer ProblemDetails (read back
     // out of content[0].text) IS the inner ProblemDetails, NOT the chained
     // envelope. Pre-fix this was nested under .structuredContent.structuredContent.
-    const problemDetails = JSON.parse(getResultText(result.errorResult as any));
+    const problemDetails = JSON.parse(getResultText(result.errorResult));
     expect(problemDetails).toEqual(innerProblemDetails);
     expect(problemDetails?.errors?.["$.values[0].value"])
       .toEqual(["The required property 'pageTitle' was empty."]);
@@ -81,13 +82,13 @@ describe("chainCms", () => {
       content: [{ type: "text" as const, text: JSON.stringify(innerProblemDetails) }],
     };
 
-    spy.mockResolvedValueOnce(chainedFailure as any);
+    spy.mockResolvedValueOnce(chainedFailure);
 
-    const result = await chainCms("get-document-by-id" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-by-id", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    expect(JSON.parse(getResultText(result.errorResult as any))).toEqual(innerProblemDetails);
+    expect(JSON.parse(getResultText(result.errorResult))).toEqual(innerProblemDetails);
   });
 
   it("falls back to a synthesized ProblemDetails when neither structuredContent nor text is available", async () => {
@@ -96,13 +97,13 @@ describe("chainCms", () => {
       content: [],
     };
 
-    spy.mockResolvedValueOnce(chainedFailure as any);
+    spy.mockResolvedValueOnce(chainedFailure);
 
-    const result = await chainCms("get-document-by-id" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-by-id", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const sc = JSON.parse(getResultText(result.errorResult as any));
+    const sc = JSON.parse(getResultText(result.errorResult));
     expect(sc).toMatchObject({
       status: 500,
       title: expect.any(String),
@@ -116,13 +117,13 @@ describe("chainCms", () => {
       content: [{ type: "text" as const, text: "Something went wrong talking to Umbraco" }],
     };
 
-    spy.mockResolvedValueOnce(chainedFailure as any);
+    spy.mockResolvedValueOnce(chainedFailure);
 
-    const result = await chainCms("get-document-by-id" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-by-id", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const sc = JSON.parse(getResultText(result.errorResult as any));
+    const sc = JSON.parse(getResultText(result.errorResult));
     // The real message must survive — not be replaced by a generic
     // "no structured details" placeholder that discards it.
     expect(sc.detail).toContain("Something went wrong talking to Umbraco");
@@ -134,12 +135,12 @@ describe("chainCms", () => {
     // result — chainCms must not let that escape as an uncaught rejection.
     spy.mockRejectedValueOnce(new Error("MCP error -32602: Structured content does not match the tool's output schema"));
 
-    const result = await chainCms("get-document-public-access" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-public-access", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
     expect(result.errorResult.isError).toBe(true);
-    const sc = JSON.parse(getResultText(result.errorResult as any));
+    const sc = JSON.parse(getResultText(result.errorResult));
     expect(sc.detail).toContain("get-document-public-access");
     expect(sc.detail).toContain("-32602");
 
@@ -159,11 +160,11 @@ describe("chainCms", () => {
       new Error(`Tool not found: bogus-tool. Available tools: ${availableTools}`),
     );
 
-    const result = await chainCms("get-document-public-access" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-public-access", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const sc = JSON.parse(getResultText(result.errorResult as any));
+    const sc = JSON.parse(getResultText(result.errorResult));
     expect(sc.detail).toContain("Tool not found: bogus-tool.");
     expect(sc.detail).not.toContain("Available tools");
     expect(sc.detail).not.toContain("tool-399");
@@ -181,11 +182,11 @@ describe("chainCms", () => {
     const message = "Upstream request failed. Available tools endpoint returned a 503.";
     spy.mockRejectedValueOnce(new Error(message));
 
-    const result = await chainCms("get-document-public-access" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-public-access", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const sc = JSON.parse(getResultText(result.errorResult as any));
+    const sc = JSON.parse(getResultText(result.errorResult));
     expect(sc.detail).toContain(message);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(message));
   });
@@ -198,9 +199,9 @@ describe("chainCms", () => {
       content: [{ type: "text" as const, text: JSON.stringify(successData) }],
     };
 
-    spy.mockResolvedValueOnce(chainedSuccess as any);
+    spy.mockResolvedValueOnce(chainedSuccess);
 
-    const result = await chainCms("get-document-by-id" as any, { id: "00000000-0000-0000-0000-000000000000" } as any);
+    const result = await chainCms("get-document-by-id", { id: "00000000-0000-0000-0000-000000000000" });
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("expected success result");

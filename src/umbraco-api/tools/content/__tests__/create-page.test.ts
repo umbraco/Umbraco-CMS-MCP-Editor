@@ -3,7 +3,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initContentTestState,
   ContentTestHelper,
 } from "./setup.js";
@@ -13,6 +12,7 @@ import getPageTool from "../get/get-page.js";
 import { CompositionDoctypeFixture } from "./helpers/composition-doctype-fixture.js";
 import { VariantPageFixture } from "./helpers/variant-page-fixture.js";
 import { createPresetFixture, getDocumentValue, SLIDER_PRESET, type PresetFixture } from "./helpers/preset-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Create Page";
 
@@ -51,7 +51,7 @@ describe("create-page", () => {
 
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createPageTool, result);
     lastCreatedId = data.id;
     const verifyResult = await getPageTool.handler({ id: data.id }, extra);
 
@@ -86,14 +86,14 @@ describe("create-page", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageTool, result);
       lastCreatedId = data.id;
       expect(typeof data.id).toBe("string");
 
       // Confirm the composition-inherited value was actually stored, not just accepted.
       const verifyResult = await callTool(getPageTool, { id: data.id }, extra);
-      const verifyData = getStructuredContent(verifyResult) as any;
-      const storedValue = verifyData.values.find((v: any) => v.alias === propertyAlias);
+      const verifyData = getToolOutput(getPageTool, verifyResult);
+      const storedValue = verifyData.values.find((v) => v.alias === propertyAlias);
       expect(storedValue?.value).toBe("Composed SEO Title");
     }, 30000);
 
@@ -149,17 +149,17 @@ describe("create-page", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageTool, result);
       lastCreatedId = data.id;
 
       const doc = await VariantPageFixture.getDocument(data.id);
       expect(data.culture).toBe(defaultCulture);
-      expect(doc.variants.map((v: any) => v.culture)).toEqual([defaultCulture]);
-      const variant = doc.variants.find((v: any) => v.culture === defaultCulture);
+      expect(doc.variants.map((v) => v.culture)).toEqual([defaultCulture]);
+      const variant = doc.variants.find((v) => v.culture === defaultCulture);
       expect(variant?.name).toBe("_Test Create Page Variant Default");
       expect(variant?.state).toBe("Draft");
       // A value without a culture on a culture-variant property lands in the page's culture.
-      const value = doc.values.find((v: any) => v.alias === propertyAlias);
+      const value = doc.values.find((v) => v.alias === propertyAlias);
       expect(value?.culture).toBe(defaultCulture);
       expect(value?.value).toBe("Default culture title");
     }, 30000);
@@ -178,12 +178,12 @@ describe("create-page", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageTool, result);
       lastCreatedId = data.id;
 
       const doc = await VariantPageFixture.getDocument(data.id);
       expect(data.culture).toBe(secondaryCulture);
-      expect(doc.variants.map((v: any) => v.culture)).toEqual([secondaryCulture]);
+      expect(doc.variants.map((v) => v.culture)).toEqual([secondaryCulture]);
     }, 30000);
 
     it("matches the requested culture case-insensitively", async () => {
@@ -200,13 +200,13 @@ describe("create-page", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageTool, result);
       lastCreatedId = data.id;
 
       const doc = await VariantPageFixture.getDocument(data.id);
       expect(data.culture).toBe(secondaryCulture);
-      expect(doc.variants.map((v: any) => v.culture)).toEqual([secondaryCulture]);
-      expect(doc.values.find((v: any) => v.alias === propertyAlias)?.culture).toBe(secondaryCulture);
+      expect(doc.variants.map((v) => v.culture)).toEqual([secondaryCulture]);
+      expect(doc.values.find((v) => v.alias === propertyAlias)?.culture).toBe(secondaryCulture);
     }, 30000);
 
     it("rejects a culture that is not a language on the site, listing the available ones", async () => {
@@ -259,12 +259,12 @@ describe("create-page", () => {
       );
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(createPageTool, result);
       lastCreatedId = data.id;
 
       const doc = await VariantPageFixture.getDocument(data.id);
       expect(data.culture).toBeNull();
-      expect(doc.variants.map((v: any) => v.culture)).toEqual([null]);
+      expect(doc.variants.map((v) => v.culture)).toEqual([null]);
     }, 30000);
   });
 
@@ -283,7 +283,7 @@ describe("create-page", () => {
       const p = presets!;
       const result = await callTool(createPageTool, { name, documentTypeId: p.docTypeId, parentId: undefined, culture: undefined, values }, extra);
       expect(result.isError).toBeFalsy();
-      const id = (getStructuredContent(result) as any).id as string;
+      const id = getToolOutput(createPageTool, result).id as string;
       p.trackPage(id);
       return id;
     }

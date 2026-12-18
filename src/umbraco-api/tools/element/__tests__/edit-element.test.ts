@@ -13,7 +13,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createSnapshotResult,
   ElementBuilder,
   ElementTestHelper,
@@ -21,6 +20,7 @@ import {
 import editElementTool from "../put/edit-element.js";
 import getElementTool from "../get/get-element.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_ELEMENT_NAME = "_Test Edit Element";
 const TEST_TITLE_VALUE = "Edited title value";
@@ -54,8 +54,8 @@ describe("edit-element", () => {
     expect(createSnapshotResult(result, element.getId())).toMatchSnapshot();
 
     const verify = await callTool(getElementTool, { id: element.getId() }, extra);
-    const verifyData = getStructuredContent(verify) as any;
-    const titleValue = verifyData.values.find((v: any) => v.alias === propertyAlias);
+    const verifyData = getToolOutput(getElementTool, verify);
+    const titleValue = verifyData.values.find((v) => v.alias === propertyAlias);
     expect(titleValue?.value).toBe(TEST_TITLE_VALUE);
   }, 30000);
 

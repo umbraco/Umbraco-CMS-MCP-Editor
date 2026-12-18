@@ -117,7 +117,7 @@ describe("resolveEditorAliases", () => {
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const message = getResultText(result.errorResult as any);
+    const message = getResultText(result.errorResult);
     expect(message).toContain("a property on this document type, but its data type has no resolvable editor alias: broken");
     expect(message).toContain("not a property on this document type, own or inherited via composition: doesNotExist");
     // A resolvable alias isn't swept into either failure bucket.
@@ -135,7 +135,7 @@ describe("resolveEditorAliases", () => {
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("expected error result");
-    const message = getResultText(result.errorResult as any);
+    const message = getResultText(result.errorResult);
     expect(message).toContain("maybeOnBad");
     expect(message).toContain("bad");
     expect(message).toMatch(/may actually be valid/);

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initMemberTestState,
   createElicitation,
   expectElicitationCancel,
@@ -11,6 +10,7 @@ import {
 import createMemberTool from "../post/create-member.js";
 import deleteMemberTool from "../delete/delete-member.js";
 import searchMembersTool from "../get/search-members.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -49,19 +49,19 @@ describe("delete-member", () => {
 
     let memberId: string | undefined;
     if (!createResult.isError) {
-      const data = getStructuredContent(createResult) as any;
+      const data = getToolOutput(createMemberTool, createResult);
       memberId = data?.id;
     }
     if (!memberId) {
       await new Promise(r => setTimeout(r, 2000));
       const searchResult = await searchMembersTool.handler({ query: "delete-test" }, extra);
-      const searchData = getStructuredContent(searchResult) as any;
+      const searchData = getToolOutput(searchMembersTool, searchResult);
       if (searchData?.items?.length > 0) memberId = searchData.items[0].id;
     }
 
     const result = await deleteMemberTool.handler({ id: memberId! }, extra);
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteMemberTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Permanently deleted");
     expect(data.id).toBe(memberId);
@@ -71,7 +71,7 @@ describe("delete-member", () => {
     // Find any member to test rejection
     let targetMemberId: string | undefined;
     const searchResult = await searchMembersTool.handler({ query: "test" }, extra);
-    const searchData = getStructuredContent(searchResult) as any;
+    const searchData = getToolOutput(searchMembersTool, searchResult);
     if (searchData?.items?.length > 0) {
       targetMemberId = searchData.items[0].id;
     }

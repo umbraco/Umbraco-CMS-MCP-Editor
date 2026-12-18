@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initDictionaryTestState,
   createElicitation,
   expectElicitationCancel,
@@ -11,6 +10,7 @@ import {
   DEFAULT_ISO_CODE,
 } from "./setup.js";
 import moveDictionaryTool from "../put/move-dictionary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_DICTIONARY_NAME = "_Test Move Dictionary";
 
@@ -51,7 +51,7 @@ describe("move-dictionary", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(moveDictionaryTool, result);
     expect(data.id).toBe(item.getId());
     expect(data.message).toContain("Moved");
   }, 30000);

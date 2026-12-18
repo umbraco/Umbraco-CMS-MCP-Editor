@@ -36,8 +36,8 @@ function defaultsFromSchema(request: ElicitationRequest): Record<string, unknown
   return out;
 }
 
-export function setupEditorElicitation(jestFn: any) {
-  const mock: any = jestFn();
+export function setupEditorElicitation(jestFn: () => jest.Mock) {
+  const mock = jestFn();
 
   const acceptAll = () => {
     mock.mockImplementation(async (request: ElicitationRequest) => ({
@@ -60,7 +60,8 @@ export function setupEditorElicitation(jestFn: any) {
 
   acceptAll();
 
-  setServerRef({ elicitInput: mock } as any);
+  // A partial server: confirmAction only ever calls elicitInput.
+  setServerRef({ elicitInput: mock } as unknown as Parameters<typeof setServerRef>[0]);
 
   return {
     mock,

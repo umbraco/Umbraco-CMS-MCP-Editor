@@ -8,6 +8,7 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 export type RecycleBinKind = "content" | "media";
 
@@ -17,7 +18,14 @@ export interface RecycleBinItem {
   hasChildren?: boolean;
 }
 
-function itemDisplayName(item: any): string {
+type TrashedItem =
+  | CmsTools["get-recycle-bin-document-root"]["output"]["items"][number]
+  | CmsTools["get-recycle-bin-media-root"]["output"]["items"][number];
+
+function itemDisplayName(item: {
+  name?: string | null;
+  variants?: ReadonlyArray<{ name?: string | null }>;
+}): string {
   return item?.variants?.[0]?.name ?? item?.name ?? "";
 }
 
@@ -50,8 +58,8 @@ export class RecycleBinTestHelper {
           cursor: this.cursor(skip, 100),
         });
         if (result.isError) return undefined;
-        const data = extractChainedResult(result);
-        const items: any[] = data?.items ?? [];
+        const data = extractChainedResult(result) as { items?: TrashedItem[] } | undefined;
+        const items = data?.items ?? [];
         const match = items.find(i => itemDisplayName(i) === name);
         if (match) return { id: match.id, name, hasChildren: match.hasChildren };
         if (items.length < 100) break;

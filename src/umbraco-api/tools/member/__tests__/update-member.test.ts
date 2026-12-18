@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   getResultText,
   initMemberTestState,
   createElicitation,
@@ -16,6 +15,7 @@ import updateMemberTool from "../put/update-member.js";
 import getMemberTool from "../get/get-member.js";
 import createMemberTool from "../post/create-member.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -66,7 +66,7 @@ describe("update-member", () => {
       console.error("update-member 'should update a member' failed:", JSON.stringify(result, null, 2));
     }
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateMemberTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Updated");
     expect(data.id).toBe(memberId);
@@ -93,7 +93,7 @@ describe("update-member", () => {
       console.error("update-member 'username' failed:", JSON.stringify(result, null, 2));
     }
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateMemberTool, result);
     expect(data.message).toContain("Updated");
   }, 30000);
 
@@ -123,7 +123,7 @@ describe("update-member", () => {
     // on error results (intentional — see cms-chain.ts's
     // extractInnerProblemDetails doc comment); the ProblemDetails is now
     // only in content[0].text.
-    const data = JSON.parse(getResultText(result as any));
+    const data = JSON.parse(getResultText(result));
     expect(data.status).toBe(403);
     expect(data.title).toContain("Sensitive Data");
   }, 30000);
@@ -150,7 +150,7 @@ describe("update-member", () => {
       console.error("update-member 'password confirmed' failed:", JSON.stringify(result, null, 2));
     }
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateMemberTool, result);
     expect(data.message).toContain("password changed");
     expect(elicitation.mock).toHaveBeenCalled();
   }, 30000);
@@ -179,7 +179,7 @@ describe("update-member", () => {
       console.error("update-member 'password declined' failed:", JSON.stringify(result, null, 2));
     }
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateMemberTool, result);
     expect(data.message).toContain("password reset cancelled");
     expect(data.message).not.toContain("password changed");
     expect(elicitation.mock).toHaveBeenCalled();
@@ -208,7 +208,7 @@ describe("update-member", () => {
       extra,
     );
     expect(createResult.isError).toBeFalsy();
-    const createData = getStructuredContent(createResult) as any;
+    const createData = getToolOutput(createMemberTool, createResult);
     const newMemberId: string = createData.id;
 
     try {
@@ -238,7 +238,7 @@ describe("update-member", () => {
       // Read back and assert the group membership survived
       const getResult = await getMemberTool.handler({ id: newMemberId }, extra);
       expect(getResult.isError).toBeFalsy();
-      const memberData = getStructuredContent(getResult) as any;
+      const memberData = getToolOutput(getMemberTool, getResult);
       expect(memberData.groups).toContain(groupId);
     } finally {
       await MemberTestHelper.cleanup(newMemberId);

@@ -20,7 +20,10 @@
 import { randomUUID } from "node:crypto";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
+import type { BlockDataEntry, BlockListOrGridValue } from "../../../helpers/block-builder.js";
+import type { LayoutEntry } from "../../../helpers/library-blocks.js";
 import { ContentBuilder } from "./content-builder.js";
 import { ContentTestHelper } from "./content-test-helper.js";
 import inspectBlocksTool from "../../get/inspect-blocks.js";
@@ -41,7 +44,16 @@ interface DonorInfo {
 
 type Editor = "Umbraco.BlockList" | "Umbraco.BlockGrid" | "Umbraco.RichText";
 
-async function findDonor(editorAlias: Editor, extra: any): Promise<DonorInfo | null> {
+type Extra = Parameters<typeof inspectBlocksTool.handler>[1];
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
+
+/** The items of a chained `find-data-type` result (empty when it has none). */
+function dataTypeItems(result: Parameters<typeof extractChainedResult>[0]): CmsTools["find-data-type"]["output"]["items"] {
+  const data: CmsTools["find-data-type"]["output"] | undefined = extractChainedResult(result);
+  return data?.items ?? [];
+}
+
+async function findDonor(editorAlias: Editor, extra: Extra): Promise<DonorInfo | null> {
   const state = await initContentTestState(extra);
   const children = await ContentTestHelper.getChildren(state.testPageId, 30);
   // Fixtures create the new page *under* testPageId using the donor's doc type,
@@ -53,20 +65,20 @@ async function findDonor(editorAlias: Editor, extra: any): Promise<DonorInfo | n
 
   for (const candidate of candidates) {
     const inspect = await inspectBlocksTool.handler({ id: candidate.id, propertyAlias: undefined }, extra);
-    const data = getStructuredContent(inspect) as any;
-    const prop = data?.blockProperties?.find((p: any) => p.editorAlias === editorAlias && p.blocks?.length);
+    const data = getToolOutput(inspectBlocksTool, inspect);
+    const prop = data?.blockProperties?.find((p) => p.editorAlias === editorAlias && p.blocks?.length);
     if (!prop) continue;
 
-    const blockWithStringValue = prop.blocks.find((b: any) =>
+    const blockWithStringValue = prop.blocks.find((b) =>
       Array.isArray(b.properties)
-      && b.properties.some((p: any) => typeof p.value === "string"),
+      && b.properties.some((p) => typeof p.value === "string"),
     );
     if (!blockWithStringValue) continue;
-    const stringProp = blockWithStringValue.properties.find((p: any) => typeof p.value === "string");
+    const stringProp = blockWithStringValue.properties.find((p) => typeof p.value === "string")!;
 
     const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: candidate.id });
     if (docResult.isError) continue;
-    const doc = extractChainedResult(docResult);
+    const doc: CmsDocument | undefined = extractChainedResult(docResult);
     if (!doc?.documentType?.id) continue;
 
     // Settings discovery: look at the donor's raw value to find any layout
@@ -75,12 +87,12 @@ async function findDonor(editorAlias: Editor, extra: any): Promise<DonorInfo | n
     // property alias inside it for tests that need to roundtrip a value.
     let settings: DonorInfo["settings"];
     if (editorAlias === "Umbraco.BlockList") {
-      const propValue = (doc.values ?? []).find((v: any) => v.alias === prop.propertyAlias)?.value;
+      const propValue = (doc.values ?? []).find((v) => v.alias === prop.propertyAlias)?.value as BlockListOrGridValue | undefined;
       const layout = propValue?.layout?.["Umbraco.BlockList"] ?? [];
-      const entryWithSettings = layout.find((l: any) => typeof l?.settingsKey === "string" && l.settingsKey.length > 0);
+      const entryWithSettings = layout.find((l) => typeof l?.settingsKey === "string" && l.settingsKey.length > 0);
       if (entryWithSettings) {
-        const settingsEntry = (propValue?.settingsData ?? []).find((s: any) => s.key === entryWithSettings.settingsKey);
-        const stringSettingsProp = (settingsEntry?.values ?? []).find((p: any) => typeof p.value === "string");
+        const settingsEntry = (propValue?.settingsData ?? []).find((s) => s.key === entryWithSettings.settingsKey);
+        const stringSettingsProp = (settingsEntry?.values ?? []).find((p) => typeof p.value === "string");
         if (settingsEntry?.contentTypeKey && stringSettingsProp) {
           settings = {
             settingsElementTypeId: settingsEntry.contentTypeKey,
@@ -198,11 +210,11 @@ const NESTED_PROPERTY_ALIAS = "nestedBlocks";
 async function provisionNestedBlockProperty(elementTypeId: string): Promise<boolean> {
   const current = await mcpClientManager.callTool("cms", "get-document-type-by-id", { id: elementTypeId });
   if (current.isError) return false;
-  const docType = extractChainedResult(current);
-  if (docType.properties.some((p: any) => p.alias === NESTED_PROPERTY_ALIAS)) return true;
+  const docType: CmsTools["get-document-type-by-id"]["output"] = extractChainedResult(current);
+  if (docType.properties.some((p) => p.alias === NESTED_PROPERTY_ALIAS)) return true;
 
   const findNestedDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_NESTED_BLOCKLIST_NAME });
-  let nestedDtId = (extractChainedResult(findNestedDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_NESTED_BLOCKLIST_NAME)?.id;
+  let nestedDtId = dataTypeItems(findNestedDt).find((d) => d.name === PROVISIONED_NESTED_BLOCKLIST_NAME)?.id;
   if (!nestedDtId) {
     const created = await mcpClientManager.callTool("cms", "create-data-type", {
       name: PROVISIONED_NESTED_BLOCKLIST_NAME,
@@ -260,7 +272,7 @@ async function provisionBlockListSettingsDonor(): Promise<Required<DonorInfo> | 
   if (!elementTypeId) return null;
 
   const findListDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_BLOCKLIST_NAME });
-  let blockListDtId = (extractChainedResult(findListDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_BLOCKLIST_NAME)?.id;
+  let blockListDtId = dataTypeItems(findListDt).find((d) => d.name === PROVISIONED_BLOCKLIST_NAME)?.id;
   if (!blockListDtId) {
     const created = await mcpClientManager.callTool("cms", "create-data-type", {
       name: PROVISIONED_BLOCKLIST_NAME,
@@ -318,7 +330,7 @@ async function provisionBlockGridAndRteDonors(): Promise<{
 
   // 3 — BlockGrid datatype configured with the element type
   const findGridDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_BLOCKGRID_NAME });
-  let blockGridDtId = (extractChainedResult(findGridDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_BLOCKGRID_NAME)?.id;
+  let blockGridDtId = dataTypeItems(findGridDt).find((d) => d.name === PROVISIONED_BLOCKGRID_NAME)?.id;
   if (!blockGridDtId) {
     const created = await mcpClientManager.callTool("cms", "create-data-type", {
       name: PROVISIONED_BLOCKGRID_NAME,
@@ -343,7 +355,7 @@ async function provisionBlockGridAndRteDonors(): Promise<{
 
   // 4 — RTE (Tiptap) datatype with the block extension wired up
   const findRteDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_RTE_NAME });
-  let rteDtId = (extractChainedResult(findRteDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_RTE_NAME)?.id;
+  let rteDtId = dataTypeItems(findRteDt).find((d) => d.name === PROVISIONED_RTE_NAME)?.id;
   if (!rteDtId) {
     const created = await mcpClientManager.callTool("cms", "create-data-type", {
       name: PROVISIONED_RTE_NAME,
@@ -416,7 +428,7 @@ interface CreateBlockListFixtureOptions {
   seedNested?: boolean;
 }
 
-export async function createBlockListFixture(extra: any, name: string, options: CreateBlockListFixtureOptions = {}): Promise<BlockListFixture | null> {
+export async function createBlockListFixture(extra: Extra, name: string, options: CreateBlockListFixtureOptions = {}): Promise<BlockListFixture | null> {
   const seedSettings = options.seedSettings === true;
   const seedNested = options.seedNested === true;
   let donor: DonorInfo | null;
@@ -505,7 +517,7 @@ export interface BlockGridFixture extends DonorInfo {
   cleanup(): Promise<void>;
 }
 
-export async function createBlockGridFixture(extra: any, name: string): Promise<BlockGridFixture | null> {
+export async function createBlockGridFixture(extra: Extra, name: string): Promise<BlockGridFixture | null> {
   let donor: DonorInfo | null = await findDonor("Umbraco.BlockGrid", extra);
   let parentId: string | undefined;
   if (!donor) {
@@ -603,7 +615,7 @@ export async function createLayoutBlockGridFixture(name: string): Promise<Layout
   if (!layoutElementTypeId) return null;
 
   const findGridDt = await mcpClientManager.callTool("cms", "find-data-type", { name: PROVISIONED_LAYOUT_BLOCKGRID_NAME });
-  let blockGridDtId = (extractChainedResult(findGridDt)?.items ?? []).find((d: any) => d.name === PROVISIONED_LAYOUT_BLOCKGRID_NAME)?.id;
+  let blockGridDtId = dataTypeItems(findGridDt).find((d) => d.name === PROVISIONED_LAYOUT_BLOCKGRID_NAME)?.id;
   if (!blockGridDtId) {
     const created = await mcpClientManager.callTool("cms", "create-data-type", {
       name: PROVISIONED_LAYOUT_BLOCKGRID_NAME,
@@ -688,7 +700,7 @@ export interface SettingsBlockHostFixture {
 
 async function provisionDataType(name: string, editorAlias: string, editorUiAlias: string, values: unknown[]): Promise<string | undefined> {
   const found = await mcpClientManager.callTool("cms", "find-data-type", { name });
-  const existing = (extractChainedResult(found)?.items ?? []).find((d: any) => d.name === name)?.id;
+  const existing = dataTypeItems(found).find((d) => d.name === name)?.id;
   if (existing) return existing;
   const created = await mcpClientManager.callTool("cms", "create-data-type", { name, editorAlias, editorUiAlias, values });
   return created.isError ? undefined : extractChainedResult(created)?.id;
@@ -764,11 +776,13 @@ export async function createSettingsBlockHostFixture(name: string): Promise<Sett
  * anywhere in a BlockGrid's areas) and its `settingsData` item. Shared by the
  * BlockGrid and RTE empty-settings tests.
  */
-export async function getBlockSettingsEntry(pageId: string, propertyAlias: string, contentKey: string): Promise<{ settingsKey?: string; settings?: any }> {
-  const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId }));
-  const raw = (doc.values ?? []).find((v: any) => v.alias === propertyAlias)?.value;
-  const container = raw?.blocks ?? raw; // RTE nests its block data under `blocks`
-  const find = (items: any[]): any => {
+export async function getBlockSettingsEntry(pageId: string, propertyAlias: string, contentKey: string): Promise<{ settingsKey?: string | null; settings?: BlockDataEntry }> {
+  const doc: CmsDocument = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId }));
+  const raw = (doc.values ?? []).find((v) => v.alias === propertyAlias)?.value as
+    | (Partial<BlockListOrGridValue> & { blocks?: BlockListOrGridValue })
+    | undefined;
+  const container: Partial<BlockListOrGridValue> | undefined = raw?.blocks ?? raw; // RTE nests its block data under `blocks`
+  const find = (items: LayoutEntry[] | undefined): LayoutEntry | undefined => {
     for (const item of items ?? []) {
       if (item?.contentKey === contentKey) return item;
       for (const area of item?.areas ?? []) {
@@ -778,10 +792,10 @@ export async function getBlockSettingsEntry(pageId: string, propertyAlias: strin
     }
     return undefined;
   };
-  const layouts = Object.values(container?.layout ?? {}) as any[][];
+  const layouts = Object.values(container?.layout ?? {});
   const entry = layouts.map(find).find(Boolean);
   const settingsKey = entry?.settingsKey;
-  return { settingsKey, settings: (container?.settingsData ?? []).find((s: any) => s.key === settingsKey) };
+  return { settingsKey, settings: (container?.settingsData ?? []).find((s) => s.key === settingsKey) };
 }
 
 export interface RteFixture extends DonorInfo {
@@ -791,7 +805,7 @@ export interface RteFixture extends DonorInfo {
   cleanup(): Promise<void>;
 }
 
-export async function createRteFixture(extra: any, name: string): Promise<RteFixture | null> {
+export async function createRteFixture(extra: Extra, name: string): Promise<RteFixture | null> {
   let donor: DonorInfo | null = await findDonor("Umbraco.RichText", extra);
   let parentId: string | undefined;
   if (!donor) {

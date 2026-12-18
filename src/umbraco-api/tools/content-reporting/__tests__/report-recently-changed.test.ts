@@ -2,9 +2,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import reportRecentlyChangedTool from "../get/report-recently-changed.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-recently-changed", () => {
   setupTestEnvironment();
@@ -18,7 +18,7 @@ describe("report-recently-changed", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportRecentlyChangedTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.scannedPages).toEqual(expect.any(Number));

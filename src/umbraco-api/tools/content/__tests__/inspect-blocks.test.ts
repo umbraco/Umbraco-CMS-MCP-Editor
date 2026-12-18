@@ -7,10 +7,10 @@ import {
   ContentBuilder,
   ContentTestHelper,
   extractChainedResult,
-  getStructuredContent,
 } from "./setup.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import inspectBlocksTool from "../get/inspect-blocks.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("inspect-blocks", () => {
   setupTestEnvironment();
@@ -38,9 +38,9 @@ describe("inspect-blocks", () => {
         { id: child.id, propertyAlias: undefined },
         extra,
       );
-      const data = getStructuredContent(inspectResult) as any;
+      const data = getToolOutput(inspectBlocksTool, inspectResult);
       const prop = data?.blockProperties?.find(
-        (p: any) => p.editorAlias === "Umbraco.BlockList" && p.blocks?.length,
+        (p) => p.editorAlias === "Umbraco.BlockList" && p.blocks?.length,
       );
       if (!prop) continue;
 
@@ -48,12 +48,12 @@ describe("inspect-blocks", () => {
       // we can copy the alias of (to use in our fixture). String values are the
       // safest — block-of-blocks or media-picker values would pull in nested
       // chrome we don't want in the snapshot.
-      const blockWithStringValue = prop.blocks.find((b: any) =>
+      const blockWithStringValue = prop.blocks.find((b) =>
         Array.isArray(b.properties)
-        && b.properties.some((p: any) => typeof p.value === "string"),
+        && b.properties.some((p) => typeof p.value === "string"),
       );
       if (!blockWithStringValue) continue;
-      const stringProp = blockWithStringValue.properties.find((p: any) => typeof p.value === "string");
+      const stringProp = blockWithStringValue.properties.find((p) => typeof p.value === "string");
 
       const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: child.id });
       if (docResult.isError) continue;
@@ -63,7 +63,7 @@ describe("inspect-blocks", () => {
       donorDocTypeId = doc.documentType.id;
       propertyAlias = prop.propertyAlias;
       elementTypeId = blockWithStringValue.contentTypeKey;
-      blockPropertyAlias = stringProp.alias;
+      blockPropertyAlias = stringProp!.alias;
       break;
     }
 

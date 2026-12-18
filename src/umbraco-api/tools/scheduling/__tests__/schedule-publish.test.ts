@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   findSchedulingParentAndType,
   createElicitation,
   expectElicitationCancel,
@@ -12,6 +11,10 @@ import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
 
 const elicitation = createElicitation();
 
@@ -69,7 +72,7 @@ describe("schedule-publish", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(schedulePublishTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Scheduled");
     expect(data.id).toBe(pageId);
@@ -78,8 +81,8 @@ describe("schedule-publish", () => {
     // Verify the schedule is persisted on the draft variant. A draft-scheduled
     // page isn't visible via get-document-publish (404), so check get-document-by-id.
     const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
-    const variants = extractChainedResult(docResult)?.variants ?? [];
-    const hasSchedule = variants.some((v: any) => v.scheduledPublishDate != null);
+    const variants = (extractChainedResult(docResult) as CmsDocument | undefined)?.variants ?? [];
+    const hasSchedule = variants.some(v => v.scheduledPublishDate != null);
     expect(hasSchedule).toBe(true);
   }, 60000);
 });

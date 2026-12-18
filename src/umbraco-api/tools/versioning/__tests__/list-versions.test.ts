@@ -2,11 +2,11 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initVersioningTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import listVersionsTool from "../get/list-versions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-versions", () => {
   setupTestEnvironment();
@@ -23,7 +23,7 @@ describe("list-versions", () => {
     const result = await listVersionsTool.handler({ id: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listVersionsTool, result);
     expect(data).toBeDefined();
     expect(data.name).toEqual(expect.any(String));
     expect(data.versions).toBeInstanceOf(Array);
@@ -40,7 +40,7 @@ describe("list-versions", () => {
     const result = await listVersionsTool.handler({ id: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listVersionsTool, result);
     expect(data.versions.length).toBeGreaterThan(0);
   }, 30000);
 

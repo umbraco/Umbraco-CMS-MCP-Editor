@@ -67,7 +67,7 @@ describe("ContentBuilder", () => {
   it("should create a document and find it by name", async () => {
     if (!documentTypeId) return;
 
-    const builder = await new ContentBuilder()
+    await new ContentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withDocumentType(documentTypeId)
       .create();
