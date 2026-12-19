@@ -22,6 +22,7 @@
 import { randomUUID } from "node:crypto";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools, CmsToolsName } from "@umbraco-cms/mcp-dev/tool-types";
 import { ElementTestHelper } from "./element-test-helper.js";
 
 /** Deterministic keys for the seeded block, so tests need no discovery step. */
@@ -75,7 +76,7 @@ export interface ElementBlockFixture {
   cleanup(): Promise<void>;
 }
 
-async function call(tool: string, args: Record<string, unknown>): Promise<any> {
+async function call<T extends CmsToolsName>(tool: T, args: Record<string, unknown>): Promise<CmsTools[T]["output"]> {
   const result = await mcpClientManager.callTool("cms", tool, args);
   if (result.isError) {
     throw new Error(`${tool} failed: ${JSON.stringify(extractChainedResult(result))}`);

@@ -10,6 +10,7 @@ export interface MediaTreeItem {
   id: string;
   name?: string;
   hasChildren?: boolean;
+  variants?: Array<{ name: string; culture?: string | null }>;
   mediaType?: string;
 }
 
@@ -26,7 +27,9 @@ export class MediaManagementTestHelper {
       });
       if (result.isError) return undefined;
       const data = extractChainedResult(result);
-      return (data?.items ?? []).find((item: any) => item.name === name);
+      const items: MediaTreeItem[] = data?.items ?? [];
+      // Tree items carry the name on their first variant, not at the top level.
+      return items.find((item) => (item.variants?.[0]?.name ?? item.name) === name);
     } catch {
       return undefined;
     }

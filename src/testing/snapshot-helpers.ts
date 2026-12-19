@@ -32,16 +32,16 @@ const UUID_FIELDS = ["key", "mediaKey", "contentTypeKey", "previousVersionId", "
  * These contain mutable user content in the `value` field that changes between
  * test runs (e.g. when bulk-set-property modifies the Home page title).
  */
-function isPropertyValueEntry(obj: any): boolean {
-  return obj && typeof obj === "object" && "alias" in obj && "editorAlias" in obj && "value" in obj;
+function isPropertyValueEntry(obj: object): boolean {
+  return "alias" in obj && "editorAlias" in obj && "value" in obj;
 }
 
-function normalizeEditorFields(obj: any): any {
+function normalizeEditorFields(obj: unknown): unknown {
   if (obj === null || obj === undefined) return obj;
   if (Array.isArray(obj)) return obj.map(normalizeEditorFields);
   if (typeof obj !== "object") return obj;
 
-  const normalized = { ...obj };
+  const normalized: Record<string, unknown> = { ...obj };
 
   // Strip Umbraco's duplicate-name suffix " (N)" from test page names
   if (typeof normalized.name === "string") {
@@ -102,7 +102,8 @@ function normalizeEditorFields(obj: any): any {
   }
 
   for (const field of UUID_FIELDS) {
-    if (normalized[field] && typeof normalized[field] === "string" && UUID_REGEX.test(normalized[field])) {
+    const fieldValue = normalized[field];
+    if (fieldValue && typeof fieldValue === "string" && UUID_REGEX.test(fieldValue)) {
       normalized[field] = NORMALIZED_UUID;
     }
   }
@@ -128,9 +129,9 @@ function normalizeEditorFields(obj: any): any {
  */
 const SDK_ID_REFERENCE_FIELDS = ["documentType", "mediaType", "parent", "document", "user"];
 
-function wrapStringIdRefFields(obj: any): any {
+function wrapStringIdRefFields(obj: unknown): unknown {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj;
-  const result = { ...obj };
+  const result: Record<string, unknown> = { ...obj };
   for (const field of SDK_ID_REFERENCE_FIELDS) {
     if (typeof result[field] === "string") {
       result[field] = { alias: result[field] };
@@ -139,14 +140,18 @@ function wrapStringIdRefFields(obj: any): any {
   return result;
 }
 
-export function createEditorSnapshotResult(result: any, idToReplace?: string): any {
+/** A tool result after snapshot normalization. */
+export type SnapshotResult = { structuredContent?: unknown; [key: string]: unknown };
+
+export function createEditorSnapshotResult(result: unknown, idToReplace?: string): SnapshotResult {
   // Wrap string ID-reference fields before SDK normalization to prevent
   // the SDK from spreading strings into { "0": "u", "1": "n", ... }
-  const safeResult = result?.structuredContent
-    ? { ...result, structuredContent: wrapStringIdRefFields(result.structuredContent) }
-    : result;
+  const input = result as SnapshotResult | null | undefined;
+  const safeResult = input?.structuredContent
+    ? { ...input, structuredContent: wrapStringIdRefFields(input.structuredContent) }
+    : input;
 
-  const sdkNormalized = createSnapshotResult(safeResult, idToReplace);
+  const sdkNormalized: SnapshotResult = createSnapshotResult(safeResult, idToReplace);
 
   if (sdkNormalized?.structuredContent) {
     sdkNormalized.structuredContent = normalizeEditorFields(sdkNormalized.structuredContent);

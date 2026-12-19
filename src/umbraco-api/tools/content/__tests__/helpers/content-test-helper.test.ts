@@ -11,6 +11,7 @@ import { ContentBuilder } from "./content-builder.js";
 import { ContentTestHelper } from "./content-test-helper.js";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 const TEST_HELPER_NAME = "_Test ContentHelper";
 const TEST_RECYCLE_BIN_NAME = "_Test ContentHelper RecycleBin";
@@ -137,8 +138,8 @@ describe("ContentTestHelper", () => {
     const rootResult = await mcpClientManager.callTool("cms", "get-document-root", {
       cursor: btoa(JSON.stringify({ s: 0, t: 20 })),
     });
-    const rootData = extractChainedResult(rootResult);
-    const parentWithChildren = (rootData?.items ?? []).find((item: any) => item.hasChildren);
+    const rootData: CmsTools["get-document-root"]["output"] | undefined = extractChainedResult(rootResult);
+    const parentWithChildren = (rootData?.items ?? []).find((item) => item.hasChildren);
 
     if (!parentWithChildren) {
       console.warn("No pages with children found — skipping getChildren test");

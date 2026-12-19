@@ -2,13 +2,12 @@ import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
-  expectElicitationCancel,
   MediaManagementBuilder,
   MediaManagementTestHelper,
 } from "./setup.js";
 import bulkMoveMediaTool from "../post/bulk-move-media.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const SOURCE1_NAME = "_Test Bulk Move Source 1";
 const SOURCE2_NAME = "_Test Bulk Move Source 2";
@@ -50,7 +49,7 @@ describe("bulk-move-media", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkMoveMediaTool, result);
     expect(data).toBeDefined();
 
     // CMS may not be able to fetch newly created media details immediately
@@ -80,7 +79,7 @@ describe("bulk-move-media", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkMoveMediaTool, result);
     expect(
       data?.message?.toLowerCase().includes("cancelled") ||
       data?.message?.includes("Could not fetch") ||

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   findSchedulingParentAndType,
   createElicitation,
 } from "./setup.js";
@@ -10,6 +9,7 @@ import listScheduledContentTool from "../get/list-scheduled-content.js";
 import schedulePublishTool from "../post/schedule-publish.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -61,15 +61,15 @@ describe("list-scheduled-content", () => {
     const result = await listScheduledContentTool.handler({ parentId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listScheduledContentTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
     expect(data.scannedPages).toEqual(expect.any(Number));
 
-    const match = data.items.find((item: any) => item.id === pageId);
+    const match = data.items.find(item => item.id === pageId);
     expect(match).toBeDefined();
-    expect(match.scheduledPublishDate).toEqual(expect.any(String));
-    expect(match.name).toBe(token);
+    expect(match!.scheduledPublishDate).toEqual(expect.any(String));
+    expect(match!.name).toBe(token);
   }, 60000);
 });

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   expectElicitationCancel,
   ContentBuilder,
@@ -16,6 +15,7 @@ import {
   teardownTemplateFixture,
   type TemplateFixture,
 } from "./helpers/template-fixture.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const NON_EXISTENT_TEMPLATE_ID = "11111111-2222-3333-4444-555555555555";
 
@@ -70,7 +70,7 @@ describe("set-page-template", () => {
     );
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(setPageTemplateTool, result);
     expect(data.id).toBe(doc.getId());
     expect(data.oldTemplate).toEqual({
       id: fixture.templateAId,
@@ -109,7 +109,7 @@ describe("set-page-template", () => {
     );
     expect(clearResult.isError).toBeFalsy();
 
-    const data = getStructuredContent(clearResult) as any;
+    const data = getToolOutput(setPageTemplateTool, clearResult);
     expect(data.oldTemplate?.id).toBe(fixture.templateBId);
     expect(data.newTemplate).toBeNull();
 

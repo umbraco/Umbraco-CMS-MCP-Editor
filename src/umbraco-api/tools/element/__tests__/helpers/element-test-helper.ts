@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 export interface ElementTreeItem {
   id: string;
@@ -33,8 +34,8 @@ export class ElementTestHelper {
         cursor: this.cursor(),
       });
       if (result.isError) return undefined;
-      const data = extractChainedResult(result);
-      const items = (data?.items ?? []) as any[];
+      const data: CmsTools["get-element-root"]["output"] | undefined = extractChainedResult(result);
+      const items = data?.items ?? [];
       const match = items.find((item) => (item.variants?.[0]?.name ?? item.name) === name);
       if (!match) return undefined;
       return {

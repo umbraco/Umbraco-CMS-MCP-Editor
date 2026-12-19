@@ -6,8 +6,8 @@
  * This collection is read-only — no cleanup is required.
  */
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import listChildrenTool from "../../../content/get/list-children.js";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
 
 /** Minimal shape of a content tree item returned by list-children */
 export interface ContentHealthPageItem {
@@ -30,7 +30,7 @@ export class ContentHealthTestHelper {
       throw new Error("Failed to list root pages: " + JSON.stringify(result));
     }
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listChildrenTool, result);
     if (!data?.items?.length) {
       throw new Error("No root pages found — Umbraco instance has no content");
     }
@@ -42,9 +42,9 @@ export class ContentHealthTestHelper {
    * Normalize IDs in a response for snapshot testing.
    * Replaces all UUID-shaped strings with a fixed placeholder.
    */
-  static normalizeIds(data: unknown): unknown {
+  static normalizeIds<T>(data: T): T {
     if (Array.isArray(data)) {
-      return data.map(item => this.normalizeIds(item));
+      return data.map(item => this.normalizeIds(item)) as T;
     }
 
     if (data && typeof data === "object") {
@@ -60,7 +60,7 @@ export class ContentHealthTestHelper {
           normalized[key] = this.normalizeIds(value);
         }
       }
-      return normalized;
+      return normalized as T;
     }
 
     return data;

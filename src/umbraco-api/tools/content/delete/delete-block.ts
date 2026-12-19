@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withStandardDecorators, createToolResultError, ToolDefinition, requestApproval } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
-import { buildBlockWriteResult, isBlockListOrGridValue, isRteWithBlocks } from "../../helpers/block-builder.js";
+import { buildBlockWriteResult, isBlockListOrGridValue, isRteWithBlocks, type BlockLayoutEntry } from "../../helpers/block-builder.js";
 import { previewUrlSchema } from "../../helpers/preview-url.js";
 import { validationResultSchema } from "../../helpers/validate-document.js";
 
@@ -22,12 +22,7 @@ const outputSchema = z.object({
   validation: validationResultSchema,
 });
 
-type GridLayoutItem = {
-  contentKey: string;
-  areas?: Array<{ key: string; items: GridLayoutItem[] }>;
-};
-
-function gridContainsBlock(items: GridLayoutItem[], contentKey: string): boolean {
+function gridContainsBlock(items: BlockLayoutEntry[], contentKey: string): boolean {
   return items.some(item =>
     item.contentKey === contentKey ||
     (item.areas ?? []).some(area => gridContainsBlock(area.items ?? [], contentKey)),
@@ -41,7 +36,7 @@ type BlockLocation =
 // Confirms the block exists before prompting, so a bad contentKey errors without
 // a confirmation dialog. The removal itself is done by delete-document-block.
 function locateBlock(
-  propValue: any,
+  propValue: unknown,
   editorAlias: string | null | undefined,
   propertyAlias: string,
   contentKey: string,
@@ -51,7 +46,7 @@ function locateBlock(
   const draftSuffix = "Will be saved as a draft, not published.";
 
   if (isBlockListOrGridValue(propValue) && editorAlias === "Umbraco.BlockList") {
-    const layoutList: Array<{ contentKey: string }> = propValue.layout?.["Umbraco.BlockList"] ?? [];
+    const layoutList = propValue.layout?.["Umbraco.BlockList"] ?? [];
     if (!layoutList.some(e => e.contentKey === contentKey)) return notFound;
     return { ok: true, confirmMessage: `Remove block ${contentKey} from "${pageName}" (BlockList ${propertyAlias})? ${draftSuffix}` };
   }
@@ -62,7 +57,7 @@ function locateBlock(
   }
 
   if (isRteWithBlocks(propValue)) {
-    if (!(propValue.blocks.contentData ?? []).some((e: any) => e.key === contentKey)) return notFound;
+    if (!(propValue.blocks.contentData ?? []).some((e) => e.key === contentKey)) return notFound;
     return { ok: true, confirmMessage: `Remove block ${contentKey} from a Rich Text in "${pageName}" (${propertyAlias})? ${draftSuffix}` };
   }
 

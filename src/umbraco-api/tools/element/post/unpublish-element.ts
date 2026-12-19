@@ -22,7 +22,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ id }, extra) => {
     const elResult = await chainCms("get-element-by-id", { id });
     if (!elResult.ok) return elResult.errorResult;
-    const el = elResult.data as any;
+    const el = elResult.data;
     const elementName = el.variants?.[0]?.name ?? "Unknown";
 
     if (!await requestApproval(extra, `Unpublish element "${elementName}"? This will take it offline.`)) {
@@ -30,7 +30,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     }
 
     // Mirror unpublish-document: cultures: null for invariant content ([] is rejected).
-    const cultures = (el.variants ?? []).filter((v: any) => v.culture).map((v: any) => v.culture as string);
+    const cultures = (el.variants ?? []).map((v) => v.culture).filter((c): c is string => !!c);
     const result = await chainCms("unpublish-element", {
       id, data: { cultures: cultures.length > 0 ? cultures : null },
     });

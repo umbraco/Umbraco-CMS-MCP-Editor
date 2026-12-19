@@ -16,7 +16,7 @@ import { test, expect } from "@playwright/test";
 import { startWorker, stopWorker } from "./helpers/worker-setup.js";
 import {
   startInspector, connectInspector, handleOAuthFlow,
-  getToolNames, callTool, type InspectorHandle,
+  getToolNames, type InspectorHandle,
 } from "@umbraco-cms/mcp-hosted/testing";
 
 // ============================================================================

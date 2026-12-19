@@ -14,9 +14,9 @@ export {
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listMemberTypesTool from "../get/list-member-types.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 export const TEST_MEMBER_EMAIL = "test-integration@example.com";
@@ -39,7 +39,7 @@ export async function initMemberTestState(
   const result = await listMemberTypesTool.handler({}, extra);
   if (result.isError) throw new Error("Failed to list member types");
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listMemberTypesTool, result);
   const testMemberTypeId = data?.items?.[0]?.id;
 
   cachedState = { testMemberTypeId };
@@ -47,5 +47,5 @@ export async function initMemberTestState(
 }
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

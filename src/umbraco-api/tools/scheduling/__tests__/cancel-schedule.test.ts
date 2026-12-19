@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   findSchedulingParentAndType,
   createElicitation,
 } from "./setup.js";
@@ -11,13 +10,17 @@ import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
 
 async function pageHasSchedule(id: string): Promise<boolean> {
   const doc = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
   if (doc.isError) return false;
-  const variants = extractChainedResult(doc)?.variants ?? [];
+  const variants = (extractChainedResult(doc) as CmsDocument | undefined)?.variants ?? [];
   return variants.some(
-    (v: any) => v.scheduledPublishDate != null || v.scheduledUnpublishDate != null,
+    v => v.scheduledPublishDate != null || v.scheduledUnpublishDate != null,
   );
 }
 
@@ -82,7 +85,7 @@ describe("cancel-schedule", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(cancelScheduleTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("aborted");
     // Schedule should still be there since the user aborted
@@ -101,7 +104,7 @@ describe("cancel-schedule", () => {
       extra,
     );
     expect(cancelResult.isError).toBeFalsy();
-    const cancelData = getStructuredContent(cancelResult) as any;
+    const cancelData = getToolOutput(cancelScheduleTool, cancelResult);
     expect(cancelData.message).toContain("Cancelled");
     expect(cancelData.id).toBe(pageId);
 
@@ -118,7 +121,7 @@ describe("cancel-schedule", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(cancelScheduleTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("No scheduled publish");
   }, 30000);

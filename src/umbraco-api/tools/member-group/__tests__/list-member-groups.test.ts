@@ -2,9 +2,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import listMemberGroupsTool from "../get/list-member-groups.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-member-groups", () => {
   setupTestEnvironment();
@@ -14,7 +14,7 @@ describe("list-member-groups", () => {
     const result = await listMemberGroupsTool.handler({}, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listMemberGroupsTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));

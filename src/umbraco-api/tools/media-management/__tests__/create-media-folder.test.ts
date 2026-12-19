@@ -2,10 +2,10 @@ import { describe, it, expect, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   MediaManagementTestHelper,
 } from "./setup.js";
 import createMediaFolderTool from "../post/create-media-folder.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test Create Media Folder";
 
@@ -24,7 +24,7 @@ describe("create-media-folder", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createMediaFolderTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Created");
     expect(data.name).toBe(TEST_FOLDER_NAME);

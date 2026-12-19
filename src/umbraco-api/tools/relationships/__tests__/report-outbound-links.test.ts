@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initRelationshipsTestState,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { initContentTestState } from "../../content/__tests__/setup.js";
 import reportOutboundLinksTool from "../get/report-outbound-links.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-outbound-links", () => {
   setupTestEnvironment();
@@ -28,7 +28,7 @@ describe("report-outbound-links", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportOutboundLinksTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(testPageId);
     expect(data.internalPages).toBeInstanceOf(Array);
@@ -75,13 +75,13 @@ describe("report-outbound-links – published URL (regression for #233)", () => 
 
   it("returns '' for the page's own url when draft-only", async () => {
     const result = await reportOutboundLinksTool.handler({ id: draftId! }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportOutboundLinksTool, result);
     expect(data.url).toBe("");
   }, 30000);
 
   it("returns a real published URL for the page's own url once published", async () => {
     const result = await reportOutboundLinksTool.handler({ id: publishedId! }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportOutboundLinksTool, result);
     expect(typeof data.url).toBe("string");
     expect(data.url.length).toBeGreaterThan(0);
   }, 30000);

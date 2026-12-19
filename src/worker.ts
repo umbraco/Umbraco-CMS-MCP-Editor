@@ -146,7 +146,7 @@ const provider = new OAuthProvider({
   apiHandler: createSiteRoutingApiHandler(
     UmbracoMcpAgent.serve("/mcp", { binding: "MCP_AGENT" })
   ),
-  defaultHandler: createDefaultHandler(options) as any,
+  defaultHandler: createDefaultHandler(options),
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/token",
   clientRegistrationEndpoint: "/register",

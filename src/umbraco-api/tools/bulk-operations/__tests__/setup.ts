@@ -22,11 +22,14 @@ export { BulkOperationsTestHelper } from "./helpers/bulk-operations-test-helper.
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import listChildrenTool from "../../content/get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
 
 export const FAKE_UUID = "00000000-0000-0000-0000-000000000001";
 export const FAKE_TARGET_UUID = "00000000-0000-0000-0000-000000000002";
@@ -74,7 +77,7 @@ export async function initBulkOperationsTestState(
     throw new Error("Failed to list root pages: " + JSON.stringify(browseResult));
   }
 
-  const browseData = getStructuredContent(browseResult) as any;
+  const browseData = getToolOutput(listChildrenTool, browseResult);
   if (!browseData?.items?.length) {
     throw new Error("No root pages found — Umbraco instance has no content");
   }
@@ -85,26 +88,28 @@ export async function initBulkOperationsTestState(
     : undefined;
 
   // Find Blog page under the first root page
-  const children = getStructuredContent(
+  const children = getToolOutput(
+    listChildrenTool,
     await listChildrenTool.handler({ parentId: firstRootPageId }, extra),
-  ) as any;
-  const blogItem = children.items?.find((i: any) => i.name === "Blog");
+  );
+  const blogItem = children.items?.find((i) => i.name === "Blog");
   if (!blogItem) throw new Error("No Blog page found in starter kit");
 
-  const blogDoc = extractChainedResult(
+  const blogDoc: CmsDocument = extractChainedResult(
     await mcpClientManager.callTool("cms", "get-document-by-id", { id: blogItem.id }),
   );
 
   // Get article doc type from first blog child
-  const blogChildren = getStructuredContent(
+  const blogChildren = getToolOutput(
+    listChildrenTool,
     await listChildrenTool.handler({ parentId: blogItem.id }, extra),
-  ) as any;
+  );
   if (!blogChildren.items?.length) throw new Error("No articles found under Blog");
-  const articleDoc = extractChainedResult(
+  const articleDoc: CmsDocument = extractChainedResult(
     await mcpClientManager.callTool("cms", "get-document-by-id", { id: blogChildren.items[0].id }),
   );
 
-  const articleSeedValues = (articleDoc.values ?? []).map((v: any) => ({
+  const articleSeedValues = (articleDoc.values ?? []).map((v) => ({
     alias: v.alias,
     value: v.value,
     culture: v.culture ?? null,
@@ -128,5 +133,5 @@ export async function initBulkOperationsTestState(
  * Call this at the top level of a describe block.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

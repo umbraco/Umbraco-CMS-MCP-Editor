@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initMemberTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import { MemberBuilder } from "./helpers/member-builder.js";
 import { MemberTestHelper } from "./helpers/member-test-helper.js";
 import getMemberTool from "../get/get-member.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-member", () => {
   setupTestEnvironment();
@@ -37,7 +37,7 @@ describe("get-member", () => {
     const result = await getMemberTool.handler({ id: memberId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getMemberTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(memberId);
     expect(data).toHaveProperty("name");

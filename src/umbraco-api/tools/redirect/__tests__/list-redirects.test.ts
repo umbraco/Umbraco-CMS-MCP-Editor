@@ -2,9 +2,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import listRedirectsTool from "../get/list-redirects.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-redirects", () => {
   setupTestEnvironment();
@@ -14,7 +14,7 @@ describe("list-redirects", () => {
     const result = await listRedirectsTool.handler({ filter: undefined }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listRedirectsTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));

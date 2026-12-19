@@ -14,13 +14,13 @@ import { randomUUID } from "node:crypto";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   ElementBuilder,
   ElementTestHelper,
 } from "./setup.js";
 import listElementChildrenTool from "../get/list-element-children.js";
 import createElementFolderTool from "../post/create-element-folder.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 
 // Element folder names are enforced unique even across the recycle bin (a
@@ -52,7 +52,7 @@ describe("list-element-children", () => {
   beforeAll(async () => {
     const folderResult = await callTool(createElementFolderTool, { name: TEST_FOLDER_NAME }, extra);
     expect(folderResult.isError).toBeFalsy();
-    folderId = (getStructuredContent(folderResult) as any).id;
+    folderId = getToolOutput(createElementFolderTool, folderResult).id;
     expect(folderId).toBeTruthy();
 
     element = await new ElementBuilder()
@@ -75,7 +75,7 @@ describe("list-element-children", () => {
     const result = await callTool(listElementChildrenTool, { parentId: folderId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listElementChildrenTool, result);
     expect(data.total).toBe(1);
     expect(data.items).toHaveLength(1);
     expect(data.items[0]).toMatchObject({
@@ -86,12 +86,12 @@ describe("list-element-children", () => {
   }, 30000);
 
   it("should return the Library root including the created folder", async () => {
-    const result = await callTool(listElementChildrenTool, { take: 100, skip: 0 }, extra);
+    const result = await callTool(listElementChildrenTool, {}, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listElementChildrenTool, result);
     expect(Array.isArray(data.items)).toBe(true);
-    const found = data.items.find((item: any) => item.id === folderId);
+    const found = data.items.find((item) => item.id === folderId);
     expect(found).toMatchObject({ id: folderId, name: TEST_FOLDER_NAME, isFolder: true });
   }, 30000);
 });

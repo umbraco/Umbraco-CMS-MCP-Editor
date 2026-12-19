@@ -9,7 +9,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createSnapshotResult,
   createElicitation,
   expectElicitationCancel,
@@ -24,14 +23,18 @@ import addBlocklistBlockTool from "../post/add-blocklist-block.js";
 import { createBlockListFixture, type BlockListFixture } from "./helpers/block-fixture.js";
 import { ContentBuilder } from "./helpers/content-builder.js";
 import inspectBlocksTool from "../get/inspect-blocks.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockDataEntry, BlockListOrGridValue } from "../../helpers/block-builder.js";
+import type { BlockLayoutEntry as LayoutEntry } from "../../helpers/block-builder.js";
 
 const SEEDED_BLOCK_KEY = "11111111-1111-4111-8111-111111111111";
 const SEEDED_SETTINGS_KEY = "22222222-2222-4222-8222-222222222222";
 
-async function getPropValue(pageId: string, propertyAlias: string): Promise<any> {
+async function getPropValue(pageId: string, propertyAlias: string): Promise<BlockListOrGridValue | null> {
   const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: pageId });
-  const doc = extractChainedResult(docResult);
-  return (doc.values ?? []).find((v: any) => v.alias === propertyAlias)?.value ?? null;
+  const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+  return ((doc.values ?? []).find((v) => v.alias === propertyAlias)?.value as BlockListOrGridValue | undefined) ?? null;
 }
 
 const elicitation = createElicitation();
@@ -81,7 +84,7 @@ describe("delete-block — BlockList", () => {
       extra,
     );
     expect(appendResult.isError).toBeFalsy();
-    const appendedKey = (getStructuredContent(appendResult) as any).contentKey as string;
+    const appendedKey = getToolOutput(addBlocklistBlockTool, appendResult).contentKey as string;
 
     const result = await callTool(deleteBlockTool, {
       id: f.pageId,
@@ -92,15 +95,15 @@ describe("delete-block — BlockList", () => {
     }, extra);
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteBlockTool, result);
     expect(data.contentKey).toBe(SEEDED_BLOCK_KEY);
     expect(data.id).toBe(f.pageId);
     expect(createSnapshotResult(result, f.pageId)).toMatchSnapshot();
 
     const propValue = await getPropValue(f.pageId, f.propertyAlias);
-    const contentData: any[] = propValue?.contentData ?? [];
-    const layout: any[] = propValue?.layout?.["Umbraco.BlockList"] ?? [];
-    const expose: any[] = propValue?.expose ?? [];
+    const contentData: BlockDataEntry[] = propValue?.contentData ?? [];
+    const layout: LayoutEntry[] = propValue?.layout?.["Umbraco.BlockList"] ?? [];
+    const expose: NonNullable<BlockListOrGridValue["expose"]> = propValue?.expose ?? [];
 
     expect(contentData.some(e => e.key === SEEDED_BLOCK_KEY)).toBe(false);
     expect(layout.some(e => e.contentKey === SEEDED_BLOCK_KEY)).toBe(false);
@@ -124,7 +127,7 @@ describe("delete-block — BlockList", () => {
     expect(result.isError).toBeFalsy();
 
     const propValue = await getPropValue(f.pageId, f.propertyAlias);
-    const settingsData: any[] = propValue?.settingsData ?? [];
+    const settingsData: BlockDataEntry[] = propValue?.settingsData ?? [];
     expect(settingsData.some(e => e.key === SEEDED_SETTINGS_KEY)).toBe(false);
   }, 60000);
 
@@ -165,7 +168,7 @@ describe("delete-block — BlockList", () => {
     const f = fixture!;
 
     const propBefore = await getPropValue(f.pageId, f.propertyAlias);
-    const layoutBefore: any[] = propBefore?.layout?.["Umbraco.BlockList"] ?? [];
+    const layoutBefore: LayoutEntry[] = propBefore?.layout?.["Umbraco.BlockList"] ?? [];
     expect(layoutBefore.length).toBeGreaterThan(0);
     const targetKey: string = layoutBefore[0].contentKey;
 
@@ -181,7 +184,7 @@ describe("delete-block — BlockList", () => {
     );
 
     const propAfter = await getPropValue(f.pageId, f.propertyAlias);
-    const contentDataAfter: any[] = propAfter?.contentData ?? [];
+    const contentDataAfter: BlockDataEntry[] = propAfter?.contentData ?? [];
     expect(contentDataAfter.some(e => e.key === targetKey)).toBe(true);
     expect(contentDataAfter.length).toBe((propBefore?.contentData ?? []).length);
   }, 60000);
@@ -213,7 +216,7 @@ describe("delete-block — BlockList", () => {
         segment: undefined,
       }, extra);
       expect(added.isError).toBeFalsy();
-      const contentKey = (getStructuredContent(added) as any).contentKey as string;
+      const contentKey = getToolOutput(addBlocklistBlockTool, added).contentKey as string;
       expect(contentKey).toMatch(/^[0-9a-f-]{36}$/i);
 
       // Delete the block
@@ -231,10 +234,10 @@ describe("delete-block — BlockList", () => {
         { id: freshPageId, propertyAlias: f.propertyAlias },
         extra,
       );
-      const inspectData = getStructuredContent(inspectResult) as any;
-      const blockProp = (inspectData?.blockProperties ?? []).find((p: any) => p.propertyAlias === f.propertyAlias);
-      const remainingBlocks: any[] = blockProp?.blocks ?? [];
-      expect(remainingBlocks.some((b: any) => b.contentKey === contentKey)).toBe(false);
+      const inspectData = getToolOutput(inspectBlocksTool, inspectResult);
+      const blockProp = (inspectData?.blockProperties ?? []).find((p) => p.propertyAlias === f.propertyAlias);
+      const remainingBlocks = blockProp?.blocks ?? [];
+      expect(remainingBlocks.some((b) => b.contentKey === contentKey)).toBe(false);
       expect(remainingBlocks).toHaveLength(0);
     } finally {
       await ContentTestHelper.cleanupById(freshPageId);

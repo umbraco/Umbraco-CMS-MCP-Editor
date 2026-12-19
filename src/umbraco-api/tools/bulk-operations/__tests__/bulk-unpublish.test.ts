@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBulkOperationsTestState,
   createElicitation,
   expectElicitationCancel,
@@ -12,6 +11,7 @@ import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.
 import bulkUnpublishTool from "../post/bulk-unpublish.js";
 import bulkPublishTool from "../post/bulk-publish.js";
 import { expectUnpublished } from "../../../../testing/state-assertions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -77,7 +77,7 @@ describe("bulk-unpublish", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkUnpublishTool, result);
     expect(data.successCount).toBe(2);
     expect(data.failureCount).toBe(0);
     await expectUnpublished(article1.getId(), extra);

@@ -23,9 +23,9 @@ export { DictionaryTestHelper } from "./helpers/dictionary-test-helper.js";
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listDictionaryTool from "../get/list-dictionary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 export const DEFAULT_ISO_CODE = "en-US";
@@ -55,7 +55,7 @@ export async function initDictionaryTestState(
     throw new Error("Failed to list dictionary items: " + JSON.stringify(result));
   }
 
-  const data = getStructuredContent(result) as any;
+  const data = getToolOutput(listDictionaryTool, result);
   const existingItemId = data?.items?.length > 0 ? data.items[0].id : undefined;
 
   const state: DictionaryTestState = { existingItemId };
@@ -68,5 +68,5 @@ export async function initDictionaryTestState(
  * Call this at the top level of a describe block.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

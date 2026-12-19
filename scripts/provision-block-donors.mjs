@@ -100,12 +100,6 @@ async function findOrCreateDocumentType({ name, alias, properties }) {
   return created.id;
 }
 
-async function findElementTypeByAlias(alias) {
-  // No first-class find tool for element types — search by walking content type folder root.
-  // Easiest path: try create-element-type and detect duplicate-alias errors.
-  return null;
-}
-
 try {
   const init = await rpc("initialize", {
     protocolVersion: "2025-06-18",

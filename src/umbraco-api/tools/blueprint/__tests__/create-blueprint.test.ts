@@ -3,12 +3,12 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initBlueprintTestState,
   BlueprintTestHelper,
 } from "./setup.js";
 import createBlueprintTool from "../post/create-blueprint.js";
 import getBlueprintTool from "../get/get-blueprint.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_BLUEPRINT_NAME = "_Test Create Blueprint";
 
@@ -36,7 +36,7 @@ describe("create-blueprint", () => {
 
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createBlueprintTool, result);
 
     expect(typeof data.id).toBe("string");
     expect(data.id.length).toBeGreaterThan(0);

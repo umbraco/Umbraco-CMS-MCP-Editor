@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initPublishingTestState,
   createElicitation,
   expectElicitationCancel,
@@ -10,6 +9,7 @@ import {
 import unpublishPageTool from "../post/unpublish-page.js";
 import publishPageTool from "../post/publish-page.js";
 import { expectUnpublished, expectPublished } from "../../../../testing/state-assertions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -40,7 +40,7 @@ describe("unpublish-page", () => {
   it("should unpublish a page", async () => {
     const result = await unpublishPageTool.handler({ id: testPageId }, extra);
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(unpublishPageTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Unpublished");
     expect(data.id).toBe(testPageId);
@@ -53,7 +53,7 @@ describe("unpublish-page", () => {
       { id: testPageId, includeDescendants: false },
       extra,
     );
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(publishPageTool, result);
     expect(data.message).toContain("Published");
     await expectPublished(testPageId, extra);
   }, 30000);
