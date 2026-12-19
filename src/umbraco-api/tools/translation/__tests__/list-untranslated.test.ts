@@ -39,24 +39,37 @@ describe("list-untranslated", () => {
     await variantDocTypeFixture.cleanup();
   }, 60000);
 
+  /**
+   * Find our page in the tool's results, following nextCursor. Every
+   * root page that lacks the culture is listed (20 per page by default), so on
+   * a site with leftover root pages ours can be past the first page.
+   */
+  async function findUntranslated(culture: string) {
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const result = await callTool(listUntranslatedTool, { culture, cursor }, extra);
+      expect(result.isError).toBeFalsy();
+      const data = getToolOutput(listUntranslatedTool, result);
+      const hit = data.items.find((item) => item.id === untranslatedPageId);
+      if (hit) return hit;
+      // nextCursor is added by the cursor-pagination decorator, not the tool's own schema.
+      const { nextCursor } = data as { nextCursor?: string | null };
+      if (!nextCursor) return undefined;
+      cursor = nextCursor;
+    }
+    return undefined;
+  }
+
   it("should list a page that is missing the requested culture", async () => {
     expect(secondaryCulture).toBeTruthy();
 
-    const result = await callTool(listUntranslatedTool, { culture: secondaryCulture }, extra);
-
-    expect(result.isError).toBeFalsy();
-    const data = getToolOutput(listUntranslatedTool, result);
-    const ours = data.items.find((item) => item.id === untranslatedPageId);
+    const ours = await findUntranslated(secondaryCulture);
     expect(ours).toBeDefined();
     expect(ours!.availableCultures).toEqual([defaultCulture]);
     expect(ours!.availableCultures).not.toContain(secondaryCulture);
   }, 60000);
 
   it("should not list the page for a culture it already has", async () => {
-    const result = await callTool(listUntranslatedTool, { culture: defaultCulture }, extra);
-
-    expect(result.isError).toBeFalsy();
-    const data = getToolOutput(listUntranslatedTool, result);
-    expect(data.items.find((item) => item.id === untranslatedPageId)).toBeUndefined();
+    expect(await findUntranslated(defaultCulture)).toBeUndefined();
   }, 60000);
 });
