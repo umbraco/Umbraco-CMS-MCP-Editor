@@ -57,8 +57,9 @@ async function collectDocumentTypeIds(): Promise<TreeWalkResult> {
 
   async function walk(parentId: string | undefined): Promise<TreeWalkResult | undefined> {
     let cursor: string | undefined = encodeCursor({ s: 0, t: PAGE_SIZE });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let result: any;
+    let result:
+      | Awaited<ReturnType<typeof chainCms<"get-document-type-children">>>
+      | Awaited<ReturnType<typeof chainCms<"get-document-type-root">>>;
     while (true) {
       result = parentId
         ? await chainCms("get-document-type-children", { parentId, cursor })

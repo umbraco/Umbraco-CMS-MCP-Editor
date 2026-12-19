@@ -40,7 +40,12 @@ function valueKey(v: DocumentValue): string {
 
 function summariseValue(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
-  const v = value as any;
+  const v = value as {
+    contentData?: unknown;
+    settingsData?: unknown;
+    markup?: unknown;
+    blocks?: { contentData?: unknown } | null;
+  };
 
   if (Array.isArray(v.contentData) && Array.isArray(v.settingsData)) {
     return {
@@ -50,7 +55,7 @@ function summariseValue(value: unknown): unknown {
     };
   }
 
-  if (typeof v.markup === "string" && v.blocks && Array.isArray(v.blocks?.contentData)) {
+  if (typeof v.markup === "string" && v.blocks && Array.isArray(v.blocks.contentData)) {
     return {
       _blockSummary: true,
       markup: v.markup,
@@ -96,7 +101,7 @@ async function findPublishedVersionId(documentId: string): Promise<string | null
     const data = extractChainedResult(versionsResult);
     const items = data?.items ?? [];
     if (items.length === 0) return null;
-    const published = items.find((v: any) => v.isCurrentPublishedVersion === true);
+    const published = items.find((v: { id: string; isCurrentPublishedVersion?: boolean }) => v.isCurrentPublishedVersion === true);
     if (published) return published.id;
     if (items.length < pageSize) return null;
     skip += pageSize;

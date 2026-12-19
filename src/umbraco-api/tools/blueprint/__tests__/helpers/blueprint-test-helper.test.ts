@@ -3,10 +3,11 @@
  */
 
 import { describe, it, expect, beforeAll, afterEach } from "@jest/globals";
-import { setupTestEnvironment, createMockRequestHandlerExtra, getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
+import { setupTestEnvironment, createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
 import { BlueprintTestHelper } from "./blueprint-test-helper.js";
 import { BlueprintBuilder } from "./blueprint-builder.js";
 import listChildrenTool from "../../../content/get/list-children.js";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
 
 const TEST_BLUEPRINT_NAME = "_Test BlueprintHelper";
 
@@ -18,7 +19,7 @@ describe("BlueprintTestHelper", () => {
 
   beforeAll(async () => {
     const result = await listChildrenTool.handler({ parentId: undefined }, extra);
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listChildrenTool, result);
     testPageId = data.items[0].id;
   }, 60000);
 

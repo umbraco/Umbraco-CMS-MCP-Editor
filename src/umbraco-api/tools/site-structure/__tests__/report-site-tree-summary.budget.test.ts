@@ -13,14 +13,17 @@
  * the chained CMS client instead.
  */
 
-import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import { describe, it, expect, jest, afterEach } from "@jest/globals";
 import { mcpClientManager } from "../../../mcp-client.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import reportSiteTreeSummaryTool, {
   _setBudgetOverridesForTests,
   _resetBudgetOverridesForTests,
 } from "../get/report-site-tree-summary.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+// The handler never reads `extra`; an empty object stands in for it.
+const extra = {} as Parameters<typeof reportSiteTreeSummaryTool.handler>[1];
 
 function makeId(n: number): string {
   return `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
@@ -66,10 +69,10 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
       },
     );
 
-    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, {});
+    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportSiteTreeSummaryTool, result);
     expect(data.truncated).toBe(true);
     expect(data.totalPages).toBe(10);
     expect(data.tree).toHaveLength(10);
@@ -114,10 +117,10 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
       },
     );
 
-    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, {});
+    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportSiteTreeSummaryTool, result);
     expect(data.truncated).toBe(true);
     // The root item was processed (proving get-document-children's mock —
     // representing deeper recursion — was actually reached) before the
@@ -193,13 +196,13 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
       },
     );
 
-    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, {});
+    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, extra);
 
     expect(result.isError).toBeFalsy();
     // Every level was walked (5 + 25 + 125 = 155 nodes; well under the
     // default 500-node budget), so this isn't just an artifact of early
     // truncation hiding the deeper levels.
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportSiteTreeSummaryTool, result);
     expect(data.truncated).toBe(false);
     expect(data.totalPages).toBe(WIDTH + WIDTH * WIDTH + WIDTH * WIDTH * WIDTH);
     expect(childrenCalls).toBe(WIDTH + WIDTH * WIDTH);
@@ -245,10 +248,10 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
     );
 
     try {
-      const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, {});
+      const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(reportSiteTreeSummaryTool, result);
       expect(data.truncated).toBe(true);
       expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("fetchTreeLevel failed"));
     } finally {
@@ -278,10 +281,10 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
       },
     );
 
-    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, {});
+    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 5, includeUrls: true }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportSiteTreeSummaryTool, result);
     expect(data.truncated).toBe(true);
     expect(data.totalPages).toBe(100);
   });
@@ -303,11 +306,11 @@ describe("report-site-tree-summary — budget and concurrency (#306)", () => {
       },
     );
 
-    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 1, includeUrls: false }, {});
+    const result = await callTool(reportSiteTreeSummaryTool, { maxDepth: 1, includeUrls: false }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportSiteTreeSummaryTool, result);
     expect(urlCalls).toBe(0);
-    expect(data.tree.every((n: any) => n.url === "")).toBe(true);
+    expect(data.tree.every((n) => n.url === "")).toBe(true);
   });
 });

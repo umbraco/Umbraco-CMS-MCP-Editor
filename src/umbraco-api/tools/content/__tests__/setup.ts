@@ -26,11 +26,11 @@ export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { ContentTestHelper } from "./helpers/content-test-helper.js";
 import listChildrenTool from "../get/list-children.js";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 export const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -60,7 +60,7 @@ export async function initContentTestState(
     throw new Error("Failed to list root pages: " + JSON.stringify(rootResult));
   }
 
-  const rootData = getStructuredContent(rootResult) as any;
+  const rootData = getToolOutput(listChildrenTool, rootResult);
   if (!rootData?.items?.length) {
     throw new Error("No root pages found — Umbraco instance has no content");
   }
@@ -104,5 +104,5 @@ export async function initContentTestState(
  * Call this at the top level of a describe block.
  */
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

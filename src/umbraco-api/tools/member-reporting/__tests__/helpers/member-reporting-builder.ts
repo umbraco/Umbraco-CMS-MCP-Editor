@@ -11,9 +11,9 @@
  *   await builder.delete();
  */
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { mcpClientManager } from "../../../../mcp-client.js";
 import createMemberGroupTool from "../../../member-group/post/create-member-group.js";
+import { getToolOutput } from "../../../../../testing/tool-output.js";
 
 type Extra = Parameters<typeof createMemberGroupTool.handler>[1];
 
@@ -33,7 +33,7 @@ export class MemberReportingGroupBuilder {
     if (result.isError) {
       throw new Error(`Failed to create member group "${this.groupName}"`);
     }
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(createMemberGroupTool, result);
     const id = data?.id;
     if (!id) {
       throw new Error(`Member group "${this.groupName}" was created but no ID was returned`);

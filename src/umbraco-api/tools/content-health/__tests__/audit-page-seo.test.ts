@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { initContentTestState } from "../../content/__tests__/setup.js";
 import auditPageSeoTool from "../get/audit-page-seo.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Audit SEO";
 
@@ -37,7 +37,7 @@ describe("audit-page-seo", () => {
     const result = await auditPageSeoTool.handler({ id: createdId! }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(auditPageSeoTool, result);
     expect(data).toBeDefined();
     expect(data.id).toBe(createdId);
     expect(typeof data.name).toBe("string");
@@ -84,7 +84,7 @@ describe("audit-page-seo – published URL (regression for #233)", () => {
   it("returns a real published URL for a published page", async () => {
     const result = await auditPageSeoTool.handler({ id: publishedId! }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(auditPageSeoTool, result);
 
     expect(typeof data.url).toBe("string");
     expect(data.url.length).toBeGreaterThan(0);

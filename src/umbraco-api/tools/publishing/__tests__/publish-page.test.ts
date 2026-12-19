@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initPublishingTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import publishPageTool from "../post/publish-page.js";
 import { expectPublished } from "../../../../testing/state-assertions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("publish-page", () => {
   setupTestEnvironment();
@@ -26,7 +26,7 @@ describe("publish-page", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(publishPageTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Published");
     expect(data.id).toBe(testPageId);

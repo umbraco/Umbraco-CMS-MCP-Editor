@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "@jest/glob
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import {
   MediaManagementBuilder,
@@ -17,6 +16,7 @@ import {
 import { mcpClientManager } from "../../../mcp-client.js";
 import { encodeCursor, extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import reportMediaReferencesTool from "../get/report-media-references.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const NON_EXISTENT_UUID = "00000000-0000-0000-0000-000000000000";
 const TEST_IMAGE_NAME = "_Test Media Refs Pixel";
@@ -60,7 +60,7 @@ describe("report-media-references", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMediaReferencesTool, result);
     expect(data.total).toBe(0);
     expect(data.items).toEqual([]);
   }, 60000);
@@ -95,13 +95,13 @@ describe("report-media-references", () => {
 
     const result = await reportMediaReferencesTool.handler({ id: media.getId() }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMediaReferencesTool, result);
 
     expect(data.total).toBeGreaterThanOrEqual(1);
-    const match = data.items.find((item: any) => item.id === sourceId);
+    const match = data.items.find((item) => item.id === sourceId);
     expect(match).toBeDefined();
-    expect(match.kind).toBe("document");
-    expect(match.name).toBe(SOURCE_PAGE_NAME);
+    expect(match!.kind).toBe("document");
+    expect(match!.name).toBe(SOURCE_PAGE_NAME);
   }, 120000);
 
   it("returns an error for a non-existent media ID", async () => {
@@ -128,7 +128,7 @@ describe("report-media-references", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMediaReferencesTool, result);
     expect(data).toHaveProperty("total");
     expect(Array.isArray(data.items)).toBe(true);
   }, 60000);

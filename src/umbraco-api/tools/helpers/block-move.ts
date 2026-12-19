@@ -9,6 +9,7 @@
  * provides on the v18 line is inlined below.
  */
 
+import type { BlockDataEntry } from "./block-builder.js";
 import { z } from "zod";
 import type { MoveDocumentBlockInput } from "@umbraco-cms/mcp-dev/tool-types";
 import { chainCms } from "../../cms-chain.js";
@@ -50,11 +51,11 @@ export interface InspectedBlock {
 }
 
 function extractBlocks(contentData: unknown[]): InspectedBlock[] {
-  return contentData.map((block: any) => ({
+  return (contentData as (BlockDataEntry | null | undefined)[]).map((block) => ({
     contentKey: block?.key ?? "",
     contentTypeKey: block?.contentTypeKey ?? "",
     properties: Array.isArray(block?.values)
-      ? block.values.map((v: any) => ({ alias: v?.alias ?? "", value: v?.value }))
+      ? block.values.map((v) => ({ alias: v?.alias ?? "", value: v?.value }))
       : [],
   }));
 }

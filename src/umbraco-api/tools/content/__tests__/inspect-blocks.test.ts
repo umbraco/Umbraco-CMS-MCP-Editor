@@ -7,11 +7,11 @@ import {
   ContentBuilder,
   ContentTestHelper,
   extractChainedResult,
-  getStructuredContent,
 } from "./setup.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import inspectBlocksTool from "../get/inspect-blocks.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import { createBlockListFixture, type BlockListFixture } from "./helpers/block-fixture.js";
 
 describe("inspect-blocks", () => {
@@ -41,9 +41,9 @@ describe("inspect-blocks", () => {
         { id: child.id, propertyAlias: undefined },
         extra,
       );
-      const data = getStructuredContent(inspectResult) as any;
+      const data = getToolOutput(inspectBlocksTool, inspectResult);
       const prop = data?.blockProperties?.find(
-        (p: any) => p.editorAlias === "Umbraco.BlockList" && p.blocks?.length,
+        (p) => p.editorAlias === "Umbraco.BlockList" && p.blocks?.length,
       );
       if (!prop) continue;
 
@@ -51,12 +51,12 @@ describe("inspect-blocks", () => {
       // we can copy the alias of (to use in our fixture). String values are the
       // safest — block-of-blocks or media-picker values would pull in nested
       // chrome we don't want in the snapshot.
-      const blockWithStringValue = prop.blocks.find((b: any) =>
+      const blockWithStringValue = prop.blocks.find((b) =>
         Array.isArray(b.properties)
-        && b.properties.some((p: any) => typeof p.value === "string"),
+        && b.properties.some((p) => typeof p.value === "string"),
       );
       if (!blockWithStringValue) continue;
-      const stringProp = blockWithStringValue.properties.find((p: any) => typeof p.value === "string");
+      const stringProp = blockWithStringValue.properties.find((p) => typeof p.value === "string");
 
       const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: child.id });
       if (docResult.isError) continue;
@@ -66,7 +66,7 @@ describe("inspect-blocks", () => {
       donorDocTypeId = doc.documentType.id;
       propertyAlias = prop.propertyAlias;
       elementTypeId = blockWithStringValue.contentTypeKey;
-      blockPropertyAlias = stringProp.alias;
+      blockPropertyAlias = stringProp!.alias;
       break;
     }
 
@@ -126,10 +126,10 @@ describe("inspect-blocks", () => {
     const result = await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: f.propertyAlias }, extra);
     expect(result.isError).toBeFalsy();
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(inspectBlocksTool, result);
     const block = (data?.blockProperties ?? [])
-      .flatMap((bp: any) => bp.blocks ?? [])
-      .find((b: any) => b.contentKey === f.seededBlockKey);
+      .flatMap((bp) => bp.blocks ?? [])
+      .find((b) => b.contentKey === f.seededBlockKey);
     expect(block?.settingsKey).toBe(f.seededSettingsKey);
   }, 60000);
 });

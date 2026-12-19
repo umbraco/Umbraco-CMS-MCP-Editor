@@ -14,11 +14,11 @@ export {
 export { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 export { expectElicitationCancel } from "../../../../testing/elicitation-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { setupEditorElicitation } from "../../../../testing/setup-elicitation.js";
 import listLanguagesTool from "../../language/get/list-languages.js";
 import createLanguageTool from "../../language/post/create-language.js";
 import listChildrenTool from "../../content/get/list-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 interface TranslationTestState {
   multiLanguage: boolean;
@@ -37,10 +37,10 @@ export async function initTranslationTestState(
   const langResult = await listLanguagesTool.handler({}, extra);
   if (langResult.isError) throw new Error("Failed to list languages");
 
-  const langData = getStructuredContent(langResult) as any;
+  const langData = getToolOutput(listLanguagesTool, langResult);
   let languages = langData?.items ?? [];
-  const defaultLang = languages.find((l: any) => l.isDefault);
-  let secondaryLang = languages.find((l: any) => !l.isDefault);
+  const defaultLang = languages.find(l => l.isDefault);
+  let secondaryLang = languages.find(l => !l.isDefault);
 
   if (!defaultLang || !secondaryLang) {
     // Create nb-NO for multi-language tests
@@ -51,9 +51,9 @@ export async function initTranslationTestState(
     );
     if (!createResult.isError) {
       const langResult2 = await listLanguagesTool.handler({}, extra);
-      const langData2 = getStructuredContent(langResult2) as any;
+      const langData2 = getToolOutput(listLanguagesTool, langResult2);
       languages = langData2?.items ?? [];
-      secondaryLang = languages.find((l: any) => !l.isDefault);
+      secondaryLang = languages.find(l => !l.isDefault);
     }
   }
 
@@ -63,7 +63,7 @@ export async function initTranslationTestState(
   let testPageId: string | undefined;
   const pagesResult = await listChildrenTool.handler({ parentId: undefined }, extra);
   if (!pagesResult.isError) {
-    const pagesData = getStructuredContent(pagesResult) as any;
+    const pagesData = getToolOutput(listChildrenTool, pagesResult);
     if (pagesData?.items?.length > 0) testPageId = pagesData.items[0].id;
   }
 
@@ -77,5 +77,5 @@ export async function initTranslationTestState(
 }
 
 export function createElicitation() {
-  return setupEditorElicitation(jest.fn as any);
+  return setupEditorElicitation(jest.fn);
 }

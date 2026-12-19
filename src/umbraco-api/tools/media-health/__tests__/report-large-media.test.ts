@@ -13,10 +13,10 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { initMediaHealthTestState } from "./setup.js";
 import reportLargeMediaTool from "../get/report-large-media.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-large-media", () => {
   setupTestEnvironment();
@@ -35,7 +35,7 @@ describe("report-large-media", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportLargeMediaTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(typeof data.total).toBe("number");

@@ -4,7 +4,6 @@ import {
   createMockRequestHandlerExtra,
   MemberReportingTestHelper,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import {
   initMemberReportingTestState,
   cleanupMemberReportingTestState,
@@ -17,6 +16,7 @@ import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
 import listMemberTypesTool from "../../member/get/list-member-types.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("report-members-by-group", () => {
   setupTestEnvironment();
@@ -37,7 +37,7 @@ describe("report-members-by-group", () => {
     const result = await reportMembersByGroupTool.handler({ groupName: groupName! }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportMembersByGroupTool, result);
     expect(data).toBeDefined();
     expect(data.groupName).toEqual(expect.any(String));
     expect(data.items).toBeInstanceOf(Array);
@@ -53,7 +53,7 @@ describe("report-members-by-group", () => {
 
     // Resolve the member type for member creation
     const typeResult = await listMemberTypesTool.handler({}, extra);
-    const typeData = getStructuredContent(typeResult) as any;
+    const typeData = getToolOutput(listMemberTypesTool, typeResult);
     const memberTypeId: string = typeData?.items?.[0]?.id;
     expect(memberTypeId).toBeDefined();
 
@@ -77,9 +77,9 @@ describe("report-members-by-group", () => {
       const result = await callTool(reportMembersByGroupTool, { groupName }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(reportMembersByGroupTool, result);
       expect(data.items).toBeInstanceOf(Array);
-      expect(data.items.some((m: any) => m.id === createdMemberId)).toBe(true);
+      expect(data.items.some(m => m.id === createdMemberId)).toBe(true);
       expect(data.total).toBeGreaterThanOrEqual(1);
     } finally {
       await MemberTestHelper.cleanup(createdMemberId);

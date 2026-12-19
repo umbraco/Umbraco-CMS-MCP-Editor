@@ -81,7 +81,7 @@ describe("ContentHealthBuilder", () => {
       },
     };
 
-    const result = ContentHealthTestHelper.normalizeIds(input) as any;
+    const result = ContentHealthTestHelper.normalizeIds(input);
 
     expect(result.id).toBe("00000000-0000-0000-0000-000000000000");
     expect(result.nested.parentId).toBe("00000000-0000-0000-0000-000000000000");

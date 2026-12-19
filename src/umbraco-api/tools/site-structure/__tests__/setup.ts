@@ -6,8 +6,6 @@
  * `mcpClientManager.callTool("cms", ...)` and never call the Umbraco API directly.
  */
 
-import { jest } from "@jest/globals";
-
 export {
   setupTestEnvironment,
   createMockRequestHandlerExtra,

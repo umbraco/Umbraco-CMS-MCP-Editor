@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initLanguageTestState,
   LanguageTestHelper,
   LanguageBuilder,
@@ -10,6 +9,7 @@ import {
   TEST_LANGUAGE_NAME,
 } from "./setup.js";
 import updateLanguageTool from "../put/update-language.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("update-language", () => {
   setupTestEnvironment();
@@ -38,7 +38,7 @@ describe("update-language", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(updateLanguageTool, result);
     expect(data).toBeDefined();
     expect(data.isoCode).toBe(TEST_LANGUAGE_ISO);
     expect(data.message).toContain("updated");

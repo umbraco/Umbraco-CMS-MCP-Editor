@@ -5,7 +5,6 @@
 import { describe, it, expect, afterEach } from "@jest/globals";
 import { setupTestEnvironment } from "@umbraco-cms/mcp-server-sdk/testing";
 import { MediaManagementTestHelper } from "./media-management-test-helper.js";
-import { MediaManagementBuilder } from "./media-management-builder.js";
 
 const TEST_FOLDER_NAME = "_Test MediaMgmtHelper";
 

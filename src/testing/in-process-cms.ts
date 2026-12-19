@@ -10,6 +10,7 @@
 
 import { type McpClientManager } from "@umbraco-cms/mcp-server-sdk";
 import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { findPackageJSON } from "node:module";
@@ -63,6 +64,24 @@ async function resolveSetUmbracoVersion(): Promise<((version: string) => void) |
   }
 }
 
+/** The slice of a chained CMS tool this module calls. */
+interface CmsTool {
+  name: string;
+  description?: string;
+  handler: (args: Record<string, unknown>, extra: ReturnType<typeof createMockRequestHandlerExtra>) => Promise<CallToolResult>;
+}
+
+/** The members of `@umbraco-cms/mcp-dev/collections` used here (its .d.ts doesn't declare them all). */
+interface CmsCollectionsModule {
+  collections: Array<{ tools: CmsTool[] | ((user: unknown) => CmsTool[]) }>;
+  UmbracoManagementClient: { getClient: () => { getServerInformation: () => Promise<{ version: string }> } };
+  initializeUmbracoFetch?: (config: { clientId: string; clientSecret: string; baseUrl: string }) => void;
+  configureApiClient?: (factory: () => unknown) => void;
+}
+
+/** `process`, carrying the tool map cached across Jest VM contexts. */
+const processCache = process as typeof process & { __cmsToolMap?: Map<string, CmsTool> };
+
 const permissiveUser = {
   fallbackPermissions: [
     "Umb.Document.Create", "Umb.Document.Read", "Umb.Document.Update",
@@ -78,16 +97,15 @@ const permissiveUser = {
 };
 
 /** Build the CMS tool map lazily. Cached on `process` across VM contexts. */
-async function getCmsToolMap(): Promise<Map<string, any>> {
-  if ((process as any).__cmsToolMap) {
-    return (process as any).__cmsToolMap;
+async function getCmsToolMap(): Promise<Map<string, CmsTool>> {
+  if (processCache.__cmsToolMap) {
+    return processCache.__cmsToolMap;
   }
 
   // Dynamic import — only happens once (Node's ESM loader caches modules).
-  // Cast to `any` for the SDK re-exports; the hand-maintained collections.d.ts
-  // in cms-dev doesn't declare them yet.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const collectionsModule = (await import("@umbraco-cms/mcp-dev/collections")) as any;
+  // Cast for the SDK re-exports; the hand-maintained collections.d.ts in
+  // cms-dev doesn't declare them yet.
+  const collectionsModule = (await import("@umbraco-cms/mcp-dev/collections")) as unknown as CmsCollectionsModule;
   const { collections, UmbracoManagementClient } = collectionsModule;
   const sdk = await import("@umbraco-cms/mcp-server-sdk");
 
@@ -118,7 +136,7 @@ async function getCmsToolMap(): Promise<Map<string, any>> {
     }
   }
 
-  const toolMap = new Map<string, any>();
+  const toolMap = new Map<string, CmsTool>();
   for (const collection of collections) {
     const tools = typeof collection.tools === "function"
       ? collection.tools(permissiveUser)
@@ -128,7 +146,7 @@ async function getCmsToolMap(): Promise<Map<string, any>> {
     }
   }
 
-  (process as any).__cmsToolMap = toolMap;
+  processCache.__cmsToolMap = toolMap;
   return toolMap;
 }
 
@@ -157,9 +175,9 @@ export function connectInProcess(manager: McpClientManager): void {
       const extra = createMockRequestHandlerExtra();
       const result = await tool.handler(args ?? {}, extra);
       return result;
-    } catch (error: any) {
+    } catch (error) {
       return {
-        content: [{ type: "text" as const, text: error.message ?? String(error) }],
+        content: [{ type: "text" as const, text: error instanceof Error ? error.message : String(error) }],
         isError: true,
       };
     }
@@ -180,7 +198,7 @@ export function connectInProcess(manager: McpClientManager): void {
 
     const cmsToolMap = await getCmsToolMap();
     return {
-      tools: Array.from(cmsToolMap.values(), (tool: any) => ({
+      tools: Array.from(cmsToolMap.values(), (tool) => ({
         name: tool.name,
         description: tool.description,
       })),

@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { initContentTestState } from "../../content/__tests__/setup.js";
 import reportContentByTypeTool from "../get/report-content-by-type.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Report By Type";
 
@@ -38,7 +38,7 @@ describe("report-content-by-type", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(reportContentByTypeTool, result);
     expect(data).toBeDefined();
     expect(Array.isArray(data.items)).toBe(true);
     expect(data.totalPages).toBeGreaterThan(0);

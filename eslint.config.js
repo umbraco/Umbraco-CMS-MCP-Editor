@@ -16,7 +16,6 @@ export default tseslint.config(
       "**/.claude/**",
       "**/.wrangler/**",
       "docs/**",
-      "src/umbraco-api/api/generated/**",
     ],
   },
   eslint.configs.recommended,
@@ -26,8 +25,7 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
     rules: {
-      // ~900 existing uses, mostly in tests: surface them without failing lint.
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
@@ -35,7 +33,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/__tests__/**", "tests/**", "**/*.test.ts"],
+    files: ["**/__tests__/**", "tests/**", "**/*.test.ts", "src/testing/**"],
     languageOptions: {
       globals: { ...globals.jest },
     },

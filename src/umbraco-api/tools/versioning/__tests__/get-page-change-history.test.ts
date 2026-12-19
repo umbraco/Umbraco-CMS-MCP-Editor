@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initVersioningTestState,
   NON_EXISTENT_UUID,
 } from "./setup.js";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import getPageChangeHistoryTool from "../get/get-page-change-history.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-page-change-history", () => {
   setupTestEnvironment();
@@ -24,7 +24,7 @@ describe("get-page-change-history", () => {
     const result = await getPageChangeHistoryTool.handler({ id: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getPageChangeHistoryTool, result);
     expect(data).toBeDefined();
     expect(data.name).toEqual(expect.any(String));
     expect(data.entries).toBeInstanceOf(Array);
@@ -50,7 +50,7 @@ describe("get-page-change-history", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getPageChangeHistoryTool, result);
     expect(data.entries.length).toBeLessThanOrEqual(1);
   }, 30000);
 

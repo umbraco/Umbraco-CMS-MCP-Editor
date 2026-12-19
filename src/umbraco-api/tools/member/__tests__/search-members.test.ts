@@ -2,9 +2,9 @@ import { describe, it, expect } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "./setup.js";
 import searchMembersTool from "../get/search-members.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("search-members", () => {
   setupTestEnvironment();
@@ -15,7 +15,7 @@ describe("search-members", () => {
     const result = await searchMembersTool.handler({ query: "admin" }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(searchMembersTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
@@ -35,7 +35,7 @@ describe("search-members", () => {
     const result = await searchMembersTool.handler({ query: "xyznonexistent99999zzz" }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(searchMembersTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toBe(0);

@@ -4,10 +4,10 @@ import {
   createMockRequestHandlerExtra,
   initContentTestState,
 } from "./setup.js";
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import listDocumentTypesTool from "../get/list-document-types.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("list-document-types", () => {
   setupTestEnvironment();
@@ -21,7 +21,7 @@ describe("list-document-types", () => {
   it("should list available document types", async () => {
     const result = await callTool(listDocumentTypesTool,{}, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listDocumentTypesTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.total).toEqual(expect.any(Number));
@@ -35,7 +35,7 @@ describe("list-document-types", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listDocumentTypesTool, result);
 
     // Demo site (Clean starter kit) has many doc types — at least 10
     expect(data.items.length).toBeGreaterThan(10);
@@ -48,7 +48,7 @@ describe("list-document-types", () => {
 
     // At least one well-known doc type from the Clean starter kit must be in the result
     const knownAliases = data.items
-      .map((i: any) => (i.alias ?? "").toLowerCase())
+      .map((i) => (i.alias ?? "").toLowerCase())
       .filter((a: string) => a.length > 0);
     expect(knownAliases.length).toBeGreaterThan(0);
   }, 60000);
@@ -58,14 +58,14 @@ describe("list-document-types", () => {
       { cursor: encodeCursor({ s: 0, t: 100 }) },
       extra,
     );
-    const allData = getStructuredContent(all) as any;
+    const allData = getToolOutput(listDocumentTypesTool, all);
     if (allData.items.length < 5) return; // demo site too small to test
 
     const page = await callTool(listDocumentTypesTool,
       { cursor: encodeCursor({ s: 2, t: 2 }) },
       extra,
     );
-    const pageData = getStructuredContent(page) as any;
+    const pageData = getToolOutput(listDocumentTypesTool, page);
     expect(pageData.items.length).toBeLessThanOrEqual(2);
     if (pageData.items.length === 2) {
       expect(pageData.items[0].id).toBe(allData.items[2].id);

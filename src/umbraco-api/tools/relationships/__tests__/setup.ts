@@ -15,7 +15,7 @@ export {
 
 export { createEditorSnapshotResult as createSnapshotResult } from "../../../../testing/snapshot-helpers.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 import listChildrenTool from "../../content/get/list-children.js";
 import listMediaChildrenTool from "../../media/get/list-media-children.js";
 
@@ -53,7 +53,7 @@ export async function initRelationshipsTestState(
     throw new Error("Failed to list root pages: " + JSON.stringify(pageResult));
   }
 
-  const pageData = getStructuredContent(pageResult) as any;
+  const pageData = getToolOutput(listChildrenTool, pageResult);
   if (!pageData?.items?.length) {
     throw new Error("No root pages found — Umbraco instance has no content");
   }
@@ -63,7 +63,7 @@ export async function initRelationshipsTestState(
   if (mediaResult.isError) {
     throw new Error("Failed to list root media: " + JSON.stringify(mediaResult));
   }
-  const mediaData = getStructuredContent(mediaResult) as any;
+  const mediaData = getToolOutput(listMediaChildrenTool, mediaResult);
   const testMediaId: string | undefined = mediaData?.items?.[0]?.id;
   if (!testMediaId) {
     throw new Error("No root media items found — Umbraco instance has no media. Seed a media item before running relationships tests.");

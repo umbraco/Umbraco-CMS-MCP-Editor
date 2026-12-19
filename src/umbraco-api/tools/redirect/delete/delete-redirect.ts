@@ -28,7 +28,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     });
     if (!listResult.ok) return listResult.errorResult;
 
-    const match = (listResult.data.items ?? []).find((r: any) => r.id === id);
+    const match = (listResult.data.items ?? []).find((r) => r.id === id);
     if (!match) {
       return createToolResultError({
         status: 404,

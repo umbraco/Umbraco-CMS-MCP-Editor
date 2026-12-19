@@ -7,6 +7,7 @@
 
 import { mcpClientManager } from "../../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 
 export class LanguageTestHelper {
   /** Check if a language is configured by listing all and searching by ISO code */
@@ -16,9 +17,9 @@ export class LanguageTestHelper {
         cursor: btoa(JSON.stringify({ s: 0, t: 100 })),
       });
       if (result.isError) return false;
-      const data = extractChainedResult(result);
-      const items: any[] = data?.items ?? [];
-      return items.some((lang: any) => lang.isoCode === isoCode);
+      const data = extractChainedResult(result) as CmsTools["get-language"]["output"] | undefined;
+      const items = data?.items ?? [];
+      return items.some((lang) => lang.isoCode === isoCode);
     } catch {
       return false;
     }

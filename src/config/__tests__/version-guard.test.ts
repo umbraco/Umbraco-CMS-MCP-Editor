@@ -13,6 +13,7 @@ import {
   PARENT_CHECKED_MAJOR_ENV,
   type McpServerConfig,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import packageJson from "../../../package.json" with { type: "json" };
 import { UMBRACO_TARGET_MAJOR, getExpectedUmbracoMajor, withParentCheckedMajor } from "../version-guard.js";
 
@@ -31,10 +32,18 @@ const tool = withPreExecutionCheck({
   name: "probe",
   description: "probe",
   inputSchema: {},
+  slices: [],
   handler: async () => ({ content: [{ type: "text" as const, text: "ran" }] }),
-} as any);
-const callTool = () => (tool.handler as any)({}, {});
-const textOf = (result: any) => result.content?.[0]?.text as string;
+});
+type ProbeExtra = Parameters<typeof tool.handler>[1];
+// The probe handler ignores `extra`; the version check doesn't read it either.
+const callTool = () => tool.handler({}, {} as ProbeExtra);
+const textOf = (result: CallToolResult) => {
+  const first = result.content?.[0];
+  return first?.type === "text" ? first.text : undefined;
+};
+/** A chained stdio server's env, which is what withParentCheckedMajor rewrites. */
+const envOf = (server: McpServerConfig) => (server as { env?: Record<string, string> }).env;
 
 const startWithInstance = (version: string) =>
   runStartupVersionCheck({
@@ -91,7 +100,7 @@ describe("stdio startup guard", () => {
 describe("withParentCheckedMajor", () => {
   it("tells a chained server on the same instance which major was checked", () => {
     const out = withParentCheckedMajor(stdioServer({ UMBRACO_BASE_URL: `${BASE_URL}/` }), "18", BASE_URL);
-    expect((out as any).env).toEqual({ UMBRACO_BASE_URL: `${BASE_URL}/`, [PARENT_CHECKED_MAJOR_ENV]: "18" });
+    expect(envOf(out)).toEqual({ UMBRACO_BASE_URL: `${BASE_URL}/`, [PARENT_CHECKED_MAJOR_ENV]: "18" });
   });
 
   it("leaves a chained server on a different instance alone", () => {
@@ -107,6 +116,6 @@ describe("withParentCheckedMajor", () => {
   it("does not mutate the original config", () => {
     const server = stdioServer({ UMBRACO_BASE_URL: BASE_URL });
     withParentCheckedMajor(server, "18", BASE_URL);
-    expect((server as any).env).toEqual({ UMBRACO_BASE_URL: BASE_URL });
+    expect(envOf(server)).toEqual({ UMBRACO_BASE_URL: BASE_URL });
   });
 });

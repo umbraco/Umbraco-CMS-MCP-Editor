@@ -42,10 +42,10 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
         headers: { "Content-Type": "application/json" },
         data: { target },
       });
-    } catch (error: any) {
-      const detail = error?.message ?? String(error);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
       return createToolResultError({
-        status: error?.status ?? 500,
+        status: (error as { status?: number } | null)?.status ?? 500,
         title: "Restore failed",
         detail: `Could not restore "${pageName}" (${id}): ${detail}`,
       });
