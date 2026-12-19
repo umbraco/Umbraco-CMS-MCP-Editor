@@ -5,6 +5,7 @@ import { validateDocumentState, describeValidationOutcome } from "./validate-doc
 import { fetchPresetValues } from "./property-value-presets.js";
 import type { BlockContainer, BlockDataValue } from "./library-blocks.js";
 import { resolveDocumentTypeProperties } from "../content/helpers/resolve-document-type-properties.js";
+import { withFreshNestedBlockKeys } from "./block-key-regeneration.js";
 
 export type BlockValue = { alias: string; value: unknown };
 
@@ -83,7 +84,9 @@ async function toBlockProperties(
   return {
     ok: true,
     properties: [
-      ...values.map(v => toProperty(v.alias, v.value)),
+      // A nested block value copied from an existing block would otherwise keep
+      // that block's nested keys, so the copy and the original would share them.
+      ...values.map(v => toProperty(v.alias, withFreshNestedBlockKeys(v.value))),
       ...presets.map(p => toProperty(p.alias, p.value)),
     ],
   };
