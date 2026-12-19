@@ -21,6 +21,10 @@ const outputSchema = z.object({
       contentKey: z.string().describe("The block's unique key — use this with edit-block"),
       contentTypeKey: z.string().describe("The block's element type ID"),
       settingsKey: z.string().optional().describe("The key of the block's settings entry. Absent when the block has no settings."),
+      settings: z.array(z.object({
+        alias: z.string(),
+        value: z.any(),
+      })).optional().describe("The block's current settings values (appearance, visibility rules and the like). Present when the block has a settings entry. Change them with edit-block and blockType 'settings'."),
       parentContentKey: z.string().optional().describe("Block Grid only: the contentKey of the block whose area holds this block. Absent for blocks at the property root."),
       areaKey: z.string().optional().describe("Block Grid only: the key of the area (inside parentContentKey) that holds this block. Absent for blocks at the property root."),
       orphaned: z.literal(true).optional().describe("Present (true) only when the block's content exists but nothing in the layout/markup places it, so it isn't displayed. Orphaned blocks are listed after the displayed ones."),
@@ -35,7 +39,7 @@ const outputSchema = z.object({
 
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "inspect-blocks",
-  description: "Inspect the block structure of a content page. Shows each block's type, unique key, and property values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes. Blocks are listed in display order; Block Grid blocks inside an area carry parentContentKey and areaKey. Entries marked orphaned (content nothing places) or duplicate (a repeated contentKey) aren't displayed on the site.",
+  description: "Inspect the block structure of a content page. Shows each block's type, unique key, property values, and settings values. Use this to understand how content is structured inside BlockList, BlockGrid, or Rich Text properties before using edit-block to make changes. Blocks are listed in display order; Block Grid blocks inside an area carry parentContentKey and areaKey. Entries marked orphaned (content nothing places) or duplicate (a repeated contentKey) aren't displayed on the site.",
   inputSchema,
   outputSchema,
   slices: ["read"],

@@ -131,5 +131,7 @@ describe("inspect-blocks", () => {
       .flatMap((bp) => bp.blocks ?? [])
       .find((b) => b.contentKey === f.seededBlockKey);
     expect(block?.settingsKey).toBe(f.seededSettingsKey);
+    // #457: the settings values come back too, not just the key.
+    expect(block?.settings).toEqual([{ alias: f.settings!.settingsPropertyAlias, value: "_seeded settings value" }]);
   }, 60000);
 });
