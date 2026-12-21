@@ -4,6 +4,8 @@ const config: JestConfigWithTsJest = {
   displayName: "template",
   preset: "ts-jest/presets/js-with-ts-esm",
   testEnvironment: "node",
+  // Splits CI's --shard runs by recorded duration; no effect without --shard.
+  testSequencer: "<rootDir>/scripts/ci/jest-shard-sequencer.mjs",
   maxWorkers: 1,
   workerIdleMemoryLimit: '512MB', // Recycle worker to prevent OOM with ESM module loading
   extensionsToTreatAsEsm: [".ts"],
