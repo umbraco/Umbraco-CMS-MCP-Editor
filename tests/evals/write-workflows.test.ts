@@ -7,12 +7,13 @@
  * Write operations use elicitation which is auto-accepted by the eval runner.
  */
 
-import { describe, it } from "@jest/globals";
+import { describe, it, beforeAll, afterAll } from "@jest/globals";
 import {
   runScenarioTest,
   setupConsoleMock,
   getDefaultTimeoutMs,
 } from "@umbraco-cms/mcp-server-sdk/evals";
+import type { BlockListFixture } from "../../src/umbraco-api/tools/content/__tests__/helpers/block-fixture.js";
 
 const allTools = [
   // Content
@@ -139,10 +140,115 @@ const allTools = [
   "set-content-notifications",
 ];
 
+/**
+ * The "move one section above another" scenario needs a page with exactly 2
+ * known blocks, independent of whatever `add a new block` / `remove a block`
+ * leave in the homepage's contentRows — a provisioned BlockList donor (not
+ * the demo's own content) keeps it reproducible on any Umbraco install.
+ */
+const MOVE_BLOCK_FIXTURE_PAGE_NAME = "_Eval Move Block Page";
+const MOVE_BLOCK_FIRST_KEY = "a1a1a1a1-0000-4000-8000-00000000000a";
+const MOVE_BLOCK_SECOND_KEY = "b2b2b2b2-0000-4000-8000-00000000000b";
+
 describe("Write Workflows", () => {
   setupConsoleMock();
 
   const timeout = getDefaultTimeoutMs();
+
+  let moveBlockDonorFixture: BlockListFixture | null = null;
+  let moveBlockFixturePageId: string | null = null;
+
+  /**
+   * Provisioning the move-block fixture needs the CMS chain in-process:
+   * `e2e-setup.ts` deletes USE_IN_PROCESS_CMS so the eval *subprocess* uses
+   * real stdio chaining, so we re-enable it here just for these in-band
+   * fixture calls and clear it again straight after. The eval runner already
+   * snapshotted `serverEnv` by this point, so the flag cannot leak into a
+   * spawned server.
+   */
+  beforeAll(async () => {
+    process.env.USE_IN_PROCESS_CMS = "true";
+    try {
+      const { connectInProcess } = await import("../../src/testing/in-process-cms.js");
+      const { mcpClientManager } = await import("../../src/umbraco-api/mcp-client.js");
+      connectInProcess(mcpClientManager);
+
+      // Move-block fixture: `seedSettings: true` is only to force the
+      // guaranteed-idempotent provisioned donor path (not donor-discovery
+      // against existing content) — it gives a page with exactly 2 known
+      // blocks, so the scenario below no longer depends on `add a new
+      // block` / `remove a block` leaving a particular number of blocks on
+      // the homepage. Don't drop seedSettings as "unused": it isn't read for
+      // its settings value, only for which donor path it selects.
+      const { createMockRequestHandlerExtra } = await import("@umbraco-cms/mcp-server-sdk/testing");
+      const { createBlockListFixture } = await import(
+        "../../src/umbraco-api/tools/content/__tests__/helpers/block-fixture.js"
+      );
+      const { ContentBuilder } = await import(
+        "../../src/umbraco-api/tools/content/__tests__/helpers/content-builder.js"
+      );
+      const requestExtra = createMockRequestHandlerExtra();
+      moveBlockDonorFixture = await createBlockListFixture(requestExtra, "_Eval Move Block donor fixture", { seedSettings: true });
+      if (!moveBlockDonorFixture) {
+        throw new Error("createBlockListFixture returned null — could not provision the move-block eval fixture");
+      }
+      const moveBlockPage = await new ContentBuilder()
+        .withName(MOVE_BLOCK_FIXTURE_PAGE_NAME)
+        .withDocumentType(moveBlockDonorFixture.donorDocTypeId)
+        .withValue(moveBlockDonorFixture.propertyAlias, {
+          contentData: [
+            {
+              key: MOVE_BLOCK_FIRST_KEY,
+              contentTypeKey: moveBlockDonorFixture.elementTypeId,
+              values: [{ alias: moveBlockDonorFixture.blockPropertyAlias, value: "First section", culture: null, segment: null }],
+            },
+            {
+              key: MOVE_BLOCK_SECOND_KEY,
+              contentTypeKey: moveBlockDonorFixture.elementTypeId,
+              values: [{ alias: moveBlockDonorFixture.blockPropertyAlias, value: "Last section", culture: null, segment: null }],
+            },
+          ],
+          settingsData: [],
+          layout: { "Umbraco.BlockList": [{ contentKey: MOVE_BLOCK_FIRST_KEY }, { contentKey: MOVE_BLOCK_SECOND_KEY }] },
+          expose: [MOVE_BLOCK_FIRST_KEY, MOVE_BLOCK_SECOND_KEY].map((contentKey) => ({ contentKey, culture: null, segment: null })),
+        })
+        .create();
+      moveBlockFixturePageId = moveBlockPage.getId();
+    } finally {
+      delete process.env.USE_IN_PROCESS_CMS;
+    }
+  }, 180000);
+
+  afterAll(async () => {
+    process.env.USE_IN_PROCESS_CMS = "true";
+    try {
+      // Each step runs independently so one fixture's cleanup failing can't
+      // skip the other — otherwise a throw here would leave the donor's
+      // content behind, the same leftover-state problem #404 fixed for tests.
+      const cleanupSteps: Array<[string, () => Promise<void>]> = [
+        [
+          "moveBlockFixturePage",
+          async () => {
+            if (!moveBlockFixturePageId) return;
+            const { ContentTestHelper } = await import(
+              "../../src/umbraco-api/tools/content/__tests__/helpers/content-test-helper.js"
+            );
+            await ContentTestHelper.cleanupById(moveBlockFixturePageId);
+          },
+        ],
+        ["moveBlockDonorFixture", async () => { if (moveBlockDonorFixture) await moveBlockDonorFixture.cleanup(); }],
+      ];
+      for (const [label, step] of cleanupSteps) {
+        try {
+          await step();
+        } catch (error) {
+          console.log(`Error cleaning up '${label}':`, error);
+        }
+      }
+    } finally {
+      delete process.env.USE_IN_PROCESS_CMS;
+    }
+  }, 120000);
 
   it(
     "editor asks to publish a page",
@@ -263,7 +369,7 @@ describe("Write Workflows", () => {
     "editor asks to move one section above another on a page",
     runScenarioTest({
       prompt:
-        "On the homepage, move the last section in the contentRows property so it sits above the first section. Use inspect-blocks to find the sections, then use move-block to reorder them.",
+        `On the page "${MOVE_BLOCK_FIXTURE_PAGE_NAME}", move the last section in the "blocks" property so it sits above the first section. Use inspect-blocks to find the sections, then use move-block to reorder them.`,
       tools: [
         "search-content",
         "get-page",
