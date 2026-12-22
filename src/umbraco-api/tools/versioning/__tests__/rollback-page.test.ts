@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initVersioningTestState,
   createElicitation,
   expectElicitationCancel,
@@ -11,6 +10,7 @@ import {
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import listVersionsTool from "../get/list-versions.js";
 import rollbackPageTool from "../post/rollback-page.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -30,9 +30,10 @@ describe("rollback-page", () => {
 
   it("should rollback to a previous version", async () => {
     const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
-    const versionsData = getStructuredContent(versionsResult) as any;
+    const versionsData = getToolOutput(listVersionsTool, versionsResult);
 
-    if (!versionsData?.versions?.length || versionsData.versions.length < 2) {    }
+    // Rollback needs a previous version of the demo-site root page to target.
+    expect(versionsData?.versions?.length ?? 0).toBeGreaterThanOrEqual(2);
 
     const targetVersion = versionsData.versions[1];
     const result = await callTool(
@@ -41,7 +42,7 @@ describe("rollback-page", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(rollbackPageTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Rolled back");
     expect(data.id).toBe(testPageId);
@@ -83,7 +84,7 @@ describe("rollback-page", () => {
 
   it("should cancel rollback when elicitation is rejected", async () => {
     const versionsResult = await callTool(listVersionsTool, { id: testPageId }, extra);
-    const versionsData = getStructuredContent(versionsResult) as any;
+    const versionsData = getToolOutput(listVersionsTool, versionsResult);
 
     elicitation.rejectAll();
 

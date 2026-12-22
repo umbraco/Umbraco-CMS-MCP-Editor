@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterEach } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createSnapshotResult,
   initContentTestState,
   ContentBuilder,
@@ -12,25 +11,32 @@ import {
 import compareTool from "../get/compare-draft-to-published.js";
 import editPageTool from "../put/edit-page.js";
 import getDocumentTypeTool from "../get/get-document-type.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { SnapshotResult } from "../../../../testing/snapshot-helpers.js";
 
 const NEVER_PUBLISHED_NAME = "_Test Compare Never Published";
 const NO_CHANGES_NAME = "_Test Compare No Changes";
 const WITH_CHANGES_NAME = "_Test Compare With Changes";
 
-function normalizeChangeValues(result: any): any {
-  if (!result?.structuredContent?.changes) return result;
+type ChangeEntry = { alias: string; draftValue?: unknown; publishedValue?: unknown; [key: string]: unknown };
+type CompareContent = { changes?: ChangeEntry[]; summary?: unknown; [key: string]: unknown };
+type CompareSnapshot = SnapshotResult & { structuredContent?: CompareContent };
+
+function normalizeChangeValues(result: SnapshotResult): CompareSnapshot {
+  const content = result?.structuredContent as CompareContent | undefined;
+  if (!content?.changes) return result as CompareSnapshot;
   return {
     ...result,
     structuredContent: {
-      ...result.structuredContent,
-      changes: result.structuredContent.changes.map((c: any) => ({
+      ...content,
+      changes: content.changes.map((c) => ({
         ...c,
         ...(c.draftValue !== undefined ? { draftValue: "[VALUE]" } : {}),
         ...(c.publishedValue !== undefined ? { publishedValue: "[VALUE]" } : {}),
       })),
-      summary: typeof result.structuredContent.summary === "string"
-        ? result.structuredContent.summary.replace(/: .+$/, ": [ALIASES]")
-        : result.structuredContent.summary,
+      summary: typeof content.summary === "string"
+        ? content.summary.replace(/: .+$/, ": [ALIASES]")
+        : content.summary,
     },
   };
 }
@@ -67,9 +73,9 @@ describe("compare-draft-to-published", () => {
     const result = await compareTool.handler({ id: doc.getId() }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(compareTool, result);
     expect(data.publishStatus).toBe("NotPublished");
-    expect(data.changes.every((c: any) => c.changeType === "added")).toBe(true);
+    expect(data.changes.every((c) => c.changeType === "added")).toBe(true);
     expect(normalizeChangeValues(createSnapshotResult(result, doc.getId()))).toMatchSnapshot();
   }, 60000);
 
@@ -85,7 +91,7 @@ describe("compare-draft-to-published", () => {
     const result = await compareTool.handler({ id: doc.getId() }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(compareTool, result);
     expect(data.publishStatus).toBe("Published");
     expect(data.hasDraftChanges).toBe(false);
     expect(data.changes).toEqual([]);
@@ -94,7 +100,7 @@ describe("compare-draft-to-published", () => {
 
   it("snapshots a pending-changes comparison after editing a published page (happy path)", async () => {
     const docTypeResult = await getDocumentTypeTool.handler({ id: testDocumentTypeId }, extra);
-    const docTypeData = getStructuredContent(docTypeResult) as any;
+    const docTypeData = getToolOutput(getDocumentTypeTool, docTypeResult);
     const editableAlias: string | undefined = docTypeData?.properties?.[0]?.alias;
 
     const doc = await new ContentBuilder()
@@ -120,7 +126,7 @@ describe("compare-draft-to-published", () => {
     const result = await compareTool.handler({ id: doc.getId() }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(compareTool, result);
     expect(["Published", "PendingChanges"]).toContain(data.publishStatus);
     for (const change of data.changes) {
       expect(["added", "modified", "removed"]).toContain(change.changeType);
@@ -128,8 +134,8 @@ describe("compare-draft-to-published", () => {
     }
 
     const masked = normalizeChangeValues(createSnapshotResult(result, doc.getId()));
-    if (Array.isArray(masked.structuredContent.changes)) {
-      masked.structuredContent.changes.sort((a: any, b: any) => a.alias.localeCompare(b.alias));
+    if (Array.isArray(masked.structuredContent!.changes)) {
+      masked.structuredContent!.changes.sort((a, b) => a.alias.localeCompare(b.alias));
     }
     expect(masked).toMatchSnapshot();
   }, 60000);

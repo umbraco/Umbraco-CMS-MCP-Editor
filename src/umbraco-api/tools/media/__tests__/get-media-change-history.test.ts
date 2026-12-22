@@ -2,11 +2,11 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initMediaTestState,
 } from "./setup.js";
 import { encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import getMediaChangeHistoryTool from "../get/get-media-change-history.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("get-media-change-history", () => {
   setupTestEnvironment();
@@ -23,7 +23,7 @@ describe("get-media-change-history", () => {
     const result = await getMediaChangeHistoryTool.handler({ id: testMediaId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getMediaChangeHistoryTool, result);
     expect(data).toBeDefined();
     expect(data.name).toEqual(expect.any(String));
     expect(data.entries).toBeInstanceOf(Array);
@@ -49,7 +49,7 @@ describe("get-media-change-history", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(getMediaChangeHistoryTool, result);
     expect(data.entries.length).toBeLessThanOrEqual(1);
   }, 30000);
 

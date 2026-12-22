@@ -10,6 +10,7 @@ import { MediaManagementBuilder } from "../../media-management/__tests__/helpers
 import { MediaManagementTestHelper } from "../../media-management/__tests__/helpers/media-management-test-helper.js";
 
 import listMediaChildrenTool from "../get/list-media-children.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test List Media Children Folder";
 const TEST_IMAGE_NAME = "_Test List Media Children Image";
@@ -31,7 +32,7 @@ describe("list-media-children", () => {
     const result = await callTool(listMediaChildrenTool, { parentId: undefined }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(listMediaChildrenTool, result);
     expect(data).toBeDefined();
     expect(data.items).toBeInstanceOf(Array);
     expect(data.items.length).toBeGreaterThan(0);
@@ -79,7 +80,7 @@ describe("list-media-children", () => {
         .create();
       imageId = image.getId();
 
-      const result = await callTool(listMediaChildrenTool, { parentId: folder.getId(), take: 100 }, extra);
+      const result = await callTool(listMediaChildrenTool, { parentId: folder.getId() }, extra);
 
       expect(result.isError).toBeFalsy();
       const data = getStructuredContent(result) as { items: ListedMediaItem[] };
@@ -112,7 +113,7 @@ describe("list-media-children", () => {
         .create();
       secondImageId = secondImage.getId();
 
-      const result = await callTool(listMediaChildrenTool, { parentId: folder.getId(), take: 100 }, extra);
+      const result = await callTool(listMediaChildrenTool, { parentId: folder.getId() }, extra);
 
       expect(result.isError).toBeFalsy();
       const data = getStructuredContent(result) as { items: ListedMediaItem[] };

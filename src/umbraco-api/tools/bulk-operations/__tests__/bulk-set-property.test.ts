@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBulkOperationsTestState,
   createElicitation,
   expectElicitationCancel,
@@ -10,6 +9,7 @@ import {
 } from "./setup.js";
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import bulkSetPropertyTool from "../post/bulk-set-property.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -67,7 +67,7 @@ describe("bulk-set-property", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetPropertyTool, result);
     expect(data.successCount).toBe(2);
     expect(data.failureCount).toBe(0);
   }, 60000);

@@ -9,11 +9,13 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   extractChainedResult,
 } from "./setup.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockListOrGridValue } from "../../helpers/block-builder.js";
 import transferTool from "../put/transfer-block-to-library.js";
 import inspectBlocksTool from "../get/inspect-blocks.js";
 import {
@@ -26,9 +28,12 @@ import {
 } from "./helpers/library-block-fixture.js";
 import { createBlockListFixture, type BlockListFixture } from "./helpers/block-fixture.js";
 
-const baseArgs = { parentFolderId: undefined, publish: undefined, culture: undefined, segment: undefined };
+// `publish` has a schema default of true, which the MCP wire applies before the
+// handler runs; a direct handler call has to pass it (the chained CMS tool
+// defaults it to true as well).
+const baseArgs = { publish: true };
 
-async function getElement(id: string): Promise<any> {
+async function getElement(id: string): Promise<CmsTools["get-element-by-id"]["output"] | null> {
   const result = await mcpClientManager.callTool("cms", "get-element-by-id", { id });
   return result.isError ? null : extractChainedResult(result);
 }
@@ -66,7 +71,7 @@ describe("transfer-block-to-library", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(transferTool, result);
     f.trackElement(data.elementId);
     expect(data.published).toBe(true);
     expect(data.elementName).toBe("_Test Shared Promo");
@@ -74,16 +79,16 @@ describe("transfer-block-to-library", () => {
 
     // The Element holds the block's content and is published.
     const element = await getElement(data.elementId);
-    expect(element.variants[0].name).toBe("_Test Shared Promo");
-    expect(element.variants[0].state).toBe("Published");
-    expect(element.values.find((v: any) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)?.value).toBe(f.blockValue);
+    expect(element!.variants[0].name).toBe("_Test Shared Promo");
+    expect(element!.variants[0].state).toBe("Published");
+    expect(element!.values.find((v) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)?.value).toBe(f.blockValue);
 
     // The page now shows a Library block in place of the local block.
-    const inspect = getStructuredContent(await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra)) as any;
+    const inspect = getToolOutput(inspectBlocksTool, await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra));
     const prop = inspect.blockProperties[0];
     expect(prop.blocks).toHaveLength(0);
     expect(prop.libraryBlocks).toHaveLength(1);
-    expect(prop.libraryBlocks[0]).toMatchObject({
+    expect(prop.libraryBlocks![0]).toMatchObject({
       elementId: data.elementId,
       elementName: "_Test Shared Promo",
       contentTypeKey: f.elementTypeId,
@@ -102,20 +107,22 @@ describe("transfer-block-to-library", () => {
       name: "_Test Promo With Settings",
     }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(transferTool, result);
     f.trackElement(data.elementId);
 
     // The placement still points at the same, unchanged settings entry.
-    const inspect = getStructuredContent(await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra)) as any;
-    expect(inspect.blockProperties[0].libraryBlocks[0].settingsKey).toBe(f.settingsKey);
-    const doc = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
-    const value = doc.values.find((v: any) => v.alias === LIBRARY_PROPERTY_ALIAS).value;
-    const settings = value.settingsData.find((s: any) => s.key === f.settingsKey);
-    expect(settings.values.find((v: any) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS).value).toBe(f.settingsValue);
+    const inspect = getToolOutput(inspectBlocksTool, await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra));
+    expect(inspect.blockProperties[0].libraryBlocks![0].settingsKey).toBe(f.settingsKey);
+    const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(
+      await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }),
+    );
+    const value = doc.values.find((v) => v.alias === LIBRARY_PROPERTY_ALIAS)!.value as BlockListOrGridValue;
+    const settings = value.settingsData!.find((s) => s.key === f.settingsKey)!;
+    expect(settings.values!.find((v) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS)!.value).toBe(f.settingsValue);
 
     // The Element holds the content only.
     const element = await getElement(data.elementId);
-    expect(element.values.map((v: any) => v.value)).not.toContain(f.settingsValue);
+    expect(element!.values.map((v) => v.value)).not.toContain(f.settingsValue);
   }, 60000);
 
   it("leaves the Element as a draft when publish is false", async () => {
@@ -131,22 +138,22 @@ describe("transfer-block-to-library", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(transferTool, result);
     f.trackElement(data.elementId);
     expect(data.published).toBe(false);
     expect(data.message).toMatch(/^Transferred to Library as draft/);
-    expect((await getElement(data.elementId)).variants[0].state).toBe("Draft");
+    expect((await getElement(data.elementId))!.variants[0].state).toBe("Draft");
   }, 60000);
 
   it("rejects a block that is already linked to the Library", async () => {
     const f = await fixture("_Test transfer-block-to-library twice");
-    const first = getStructuredContent(await callTool(transferTool, {
+    const first = getToolOutput(transferTool, await callTool(transferTool, {
       ...baseArgs,
       id: f.pageId,
       propertyAlias: LIBRARY_PROPERTY_ALIAS,
       contentKey: f.blockKey,
       name: "_Test Once",
-    }, extra)) as any;
+    }, extra));
     f.trackElement(first.elementId);
 
     const second = await callTool(transferTool, {
@@ -177,8 +184,8 @@ describe("transfer-block-to-library", () => {
     expect(JSON.stringify(result.content)).toContain("is not allowed in the Library");
 
     // The block is untouched.
-    const inspect = getStructuredContent(await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: f.propertyAlias }, extra)) as any;
-    expect(inspect.blockProperties[0].blocks.map((b: any) => b.contentKey)).toContain(f.seededBlockKey);
+    const inspect = getToolOutput(inspectBlocksTool, await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: f.propertyAlias }, extra));
+    expect(inspect.blockProperties[0].blocks.map((b) => b.contentKey)).toContain(f.seededBlockKey);
     expect(inspect.blockProperties[0].libraryBlocks).toBeUndefined();
   }, 60000);
 
@@ -203,7 +210,7 @@ describe("transfer-block-to-library", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(transferTool, result);
       f.trackElement(data.elementId);
       expect(data.published).toBe(true);
       expect(data.message).toContain(`published in ${def}, ${second}`);
@@ -215,12 +222,12 @@ describe("transfer-block-to-library", () => {
       // Each language keeps its own content on the Element.
       const element = await getElement(data.elementId);
       for (const c of f.cultures) {
-        expect(element.values.find((v: any) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS && v.culture === c)?.value).toBe(f.values[c]);
+        expect(element!.values.find((v) => v.alias === LIBRARY_BLOCK_PROPERTY_ALIAS && v.culture === c)?.value).toBe(f.values[c]);
       }
 
       // inspect-blocks reports the state per language, not one ambiguous state.
-      const inspect = getStructuredContent(await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra)) as any;
-      const lib = inspect.blockProperties[0].libraryBlocks[0];
+      const inspect = getToolOutput(inspectBlocksTool, await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: LIBRARY_PROPERTY_ALIAS }, extra));
+      const lib = inspect.blockProperties[0].libraryBlocks![0];
       expect(lib.state).toBeUndefined();
       expect(lib.elementVariants).toEqual(expect.arrayContaining([
         expect.objectContaining({ culture: def, state: "Published" }),
@@ -242,12 +249,12 @@ describe("transfer-block-to-library", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(transferTool, result);
       f.trackElement(data.elementId);
       // "Published" means published everywhere the block is shown — here, just the default language.
       expect(data.published).toBe(true);
       expect(data.message).toContain(`published in ${def}`);
-      const byCulture = Object.fromEntries(data.elementVariants.map((v: any) => [v.culture, v.state]));
+      const byCulture = Object.fromEntries(data.elementVariants.map((v) => [v.culture, v.state]));
       expect(byCulture[def]).toBe("Published");
       // The second language's content still comes across, as a draft.
       expect(byCulture[second]).toBe("Draft");

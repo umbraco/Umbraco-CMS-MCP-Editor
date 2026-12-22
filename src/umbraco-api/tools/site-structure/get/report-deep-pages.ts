@@ -48,7 +48,6 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   slices: ["read"],
   annotations: { readOnlyHint: true },
   handler: async ({ depthThreshold, parentId, take, skip }) => {
-    const allDeepPages: DeepPage[] = [];
     const scannedRef = { count: 0 };
 
     // Walk the full tree and collect ALL pages with depth > depthThreshold
@@ -65,7 +64,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
       if (!result.ok) return;
       const data = result.data;
-      const items: any[] = data?.items ?? [];
+      const items = data?.items ?? [];
 
       // One get-document-urls request per tree level fetched — never per item.
       const urlsById = await fetchPrimaryPublishedUrlsBatch(
@@ -76,14 +75,17 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
         if (scannedRef.count >= 500) break;
         scannedRef.count++;
 
-        const name: string = item.name ?? item.variants?.[0]?.name ?? "Unknown";
+        // Tree items carry name/contentTypeName/documentType.name at runtime on
+        // some Umbraco versions; they're not in the chained output schema.
+        const extras = item as { name?: string; contentTypeName?: string; documentType?: { name?: string } };
+        const name: string = extras.name ?? item.variants?.[0]?.name ?? "Unknown";
         const currentPath: PathEntry[] = [...ancestorPath, { id: item.id, name }];
 
         allPages.push({
           id: item.id ?? "",
           name,
           url: urlsById.get(item.id) ?? "",
-          documentType: item.documentType?.name ?? item.contentTypeName ?? "",
+          documentType: extras.documentType?.name ?? extras.contentTypeName ?? "",
           depth,
           rawDepth: depth,
           path: currentPath,

@@ -14,7 +14,6 @@ import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getStructuredContent,
   initContentTestState,
   extractChainedResult,
   ContentTestHelper,
@@ -27,12 +26,29 @@ import inspectBlocksTool from "../get/inspect-blocks.js";
 import addBlocklistBlockTool from "../post/add-blocklist-block.js";
 import { createBlockListFixture, type BlockListFixture } from "./helpers/block-fixture.js";
 import { ContentBuilder } from "./helpers/content-builder.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
+import type { BlockListOrGridValue } from "../../helpers/block-builder.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+/** The "Blocks not found" problem details edit-block returns for an unknown contentKey. */
+type BlocksNotFoundProblem = {
+  title?: string;
+  note?: string;
+  availableBlocks: Array<{ key: string; contentTypeKey?: string }>;
+};
+
+/** The text of a tool result's first content block. */
+function firstText(result: CallToolResult): string {
+  const first = result.content[0];
+  if (first?.type !== "text") throw new Error("Expected the result's first content block to be text");
+  return first.text;
+}
 
 describe("edit-block", () => {
   setupTestEnvironment();
 
   const extra = createMockRequestHandlerExtra();
-  let testPageId: string;
   let settingsFixture: BlockListFixture | null = null;
   const elicitation = createElicitation();
 
@@ -41,8 +57,7 @@ describe("edit-block", () => {
   });
 
   beforeAll(async () => {
-    const state = await initContentTestState(extra);
-    testPageId = state.testPageId;
+    await initContentTestState(extra);
     settingsFixture = await createBlockListFixture(extra, "_Test edit-block settings fixture", { seedSettings: true, seedNested: true });
   }, 120000);
 
@@ -92,10 +107,10 @@ describe("edit-block", () => {
 
     // Round-trip: verify the settings entry now holds the new value
     const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId });
-    const doc = extractChainedResult(docResult);
-    const propValue = (doc.values ?? []).find((v: any) => v.alias === f.propertyAlias)?.value;
-    const settingsEntry = (propValue?.settingsData ?? []).find((s: any) => s.key === f.seededSettingsKey);
-    const updatedProp = (settingsEntry?.values ?? []).find((p: any) => p.alias === f.settings!.settingsPropertyAlias);
+    const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+    const propValue = (doc.values ?? []).find((v) => v.alias === f.propertyAlias)?.value as BlockListOrGridValue | undefined;
+    const settingsEntry = (propValue?.settingsData ?? []).find((s) => s.key === f.seededSettingsKey);
+    const updatedProp = (settingsEntry?.values ?? []).find((p) => p.alias === f.settings!.settingsPropertyAlias);
     expect(updatedProp?.value).toBe("_updated settings value");
   }, 60000);
 
@@ -125,7 +140,7 @@ describe("edit-block", () => {
         segment: undefined,
       }, extra);
       expect(added.isError).toBeFalsy();
-      const contentKey = (getStructuredContent(added) as any).contentKey as string;
+      const contentKey = getToolOutput(addBlocklistBlockTool, added).contentKey as string;
       expect(contentKey).toMatch(/^[0-9a-f-]{36}$/i);
 
       // Edit the block's content property to a new value
@@ -145,12 +160,12 @@ describe("edit-block", () => {
         { id: freshPageId, propertyAlias: f.propertyAlias },
         extra,
       );
-      const inspectData = getStructuredContent(inspectResult) as any;
+      const inspectData = getToolOutput(inspectBlocksTool, inspectResult);
       const block = (inspectData?.blockProperties ?? [])
-        .flatMap((bp: any) => bp.blocks ?? [])
-        .find((b: any) => b.contentKey === contentKey);
+        .flatMap((bp) => bp.blocks ?? [])
+        .find((b) => b.contentKey === contentKey);
       expect(block).toBeDefined();
-      const updatedProp = (block?.properties ?? []).find((p: any) => p.alias === f.blockPropertyAlias);
+      const updatedProp = (block?.properties ?? []).find((p) => p.alias === f.blockPropertyAlias);
       expect(updatedProp?.value).toBe("_v2 edited");
     } finally {
       await ContentTestHelper.cleanupById(freshPageId);
@@ -173,15 +188,15 @@ describe("edit-block", () => {
     }, extra);
 
     expect(result.isError).toBe(true);
-    const problem = JSON.parse(result.content[0].text);
+    const problem: BlocksNotFoundProblem = JSON.parse(firstText(result));
     expect(problem.title).toBe("Blocks not found");
     expect(Array.isArray(problem.availableBlocks)).toBe(true);
-    const seededEntry = problem.availableBlocks.find((b: any) => b.key === f.seededBlockKey);
+    const seededEntry = problem.availableBlocks.find((b) => b.key === f.seededBlockKey);
     expect(seededEntry).toBeDefined();
     // The enrichment is the point of this test: availableBlocks now carries the
     // block's contentTypeKey alongside its key, so the model can tell blocks of
     // different element types apart without an extra lookup.
-    expect(seededEntry.contentTypeKey).toBe(f.elementTypeId);
+    expect(seededEntry!.contentTypeKey).toBe(f.elementTypeId);
   }, 60000);
 
   it("enriches a settings entry's contentTypeKey too, not just content blocks", async () => {
@@ -201,10 +216,10 @@ describe("edit-block", () => {
     }, extra);
 
     expect(result.isError).toBe(true);
-    const problem = JSON.parse(result.content[0].text as string);
-    const settingsEntry = problem.availableBlocks.find((b: any) => b.key === f.seededSettingsKey);
+    const problem: BlocksNotFoundProblem = JSON.parse(firstText(result));
+    const settingsEntry = problem.availableBlocks.find((b) => b.key === f.seededSettingsKey);
     expect(settingsEntry).toBeDefined();
-    expect(settingsEntry.contentTypeKey).toBe(f.settings!.settingsElementTypeId);
+    expect(settingsEntry!.contentTypeKey).toBe(f.settings!.settingsElementTypeId);
     // A settings key isn't valid contentKey input for a content edit — the
     // error should say so.
     expect(problem.note).toMatch(/settings/i);
@@ -226,11 +241,11 @@ describe("edit-block", () => {
     }, extra);
 
     expect(result.isError).toBe(true);
-    const problem = JSON.parse(result.content[0].text as string);
-    const nestedEntry = problem.availableBlocks.find((b: any) => b.key === f.seededNestedBlockKey);
+    const problem: BlocksNotFoundProblem = JSON.parse(firstText(result));
+    const nestedEntry = problem.availableBlocks.find((b) => b.key === f.seededNestedBlockKey);
     expect(nestedEntry).toBeDefined();
     // The nested block reuses the same element type as the outer block.
-    expect(nestedEntry.contentTypeKey).toBe(f.elementTypeId);
+    expect(nestedEntry!.contentTypeKey).toBe(f.elementTypeId);
   }, 60000);
 
   it("surfaces a per-block property-alias failure as a real error, not a reported success", async () => {
@@ -250,7 +265,7 @@ describe("edit-block", () => {
     }, extra);
 
     expect(result.isError).toBe(true);
-    const text = result.content[0].text as string;
+    const text = firstText(result);
     expect(text).toContain("Block update failed");
   }, 60000);
 
@@ -277,7 +292,7 @@ describe("edit-block", () => {
     }, extra);
 
     expect(result.isError).toBe(true);
-    const text = result.content[0].text as string;
+    const text = firstText(result);
     expect(text).toContain("partially failed");
     expect(text).toContain("1 of 2 field(s) saved");
 
@@ -291,10 +306,10 @@ describe("edit-block", () => {
 
     // The valid alias's value was still persisted, despite the overall error.
     const docResult = await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId });
-    const doc = extractChainedResult(docResult);
-    const propValue = (doc.values ?? []).find((v: any) => v.alias === f.propertyAlias)?.value;
-    const block = (propValue?.contentData ?? []).find((b: any) => b.key === f.seededBlockKey);
-    const updatedProp = (block?.values ?? []).find((p: any) => p.alias === f.blockPropertyAlias);
+    const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(docResult);
+    const propValue = (doc.values ?? []).find((v) => v.alias === f.propertyAlias)?.value as BlockListOrGridValue | undefined;
+    const block = (propValue?.contentData ?? []).find((b) => b.key === f.seededBlockKey);
+    const updatedProp = (block?.values ?? []).find((p) => p.alias === f.blockPropertyAlias);
     expect(updatedProp?.value).toBe(validValue);
   }, 60000);
 });

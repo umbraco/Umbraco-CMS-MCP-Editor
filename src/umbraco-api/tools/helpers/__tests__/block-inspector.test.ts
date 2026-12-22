@@ -534,8 +534,10 @@ describe("enrichBlockNotFoundError", () => {
       { key: "chain-21", type: "content", path: "mainContent" },
     ]);
     const result = enrichBlockNotFoundError(errorResult, chainValues, { propertyAlias: "mainContent" });
-    const problem = JSON.parse(result.content[0].text as string);
-    const byKey = Object.fromEntries(problem.availableBlocks.map((b: any) => [b.key, b.contentTypeKey]));
+    const problem = JSON.parse(result.content[0].text as string) as {
+      availableBlocks: Array<{ key: string; contentTypeKey: string | null }>;
+    };
+    const byKey = Object.fromEntries(problem.availableBlocks.map((b) => [b.key, b.contentTypeKey]));
     expect(byKey["chain-20"]).toBe("type-20");
     expect(byKey["chain-21"]).toBeNull();
   });

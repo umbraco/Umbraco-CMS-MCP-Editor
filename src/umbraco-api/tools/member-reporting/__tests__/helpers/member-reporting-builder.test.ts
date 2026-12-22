@@ -16,7 +16,7 @@ import { MemberReportingTestHelper } from "./member-reporting-test-helper.js";
 
 const TEST_GROUP_NAME = "_Test MR Builder Group";
 
-const elicitation = setupEditorElicitation(jest.fn as any);
+const elicitation = setupEditorElicitation(jest.fn);
 
 describe("MemberReportingGroupBuilder", () => {
   setupTestEnvironment();
@@ -58,7 +58,7 @@ describe("MemberReportingGroupBuilder", () => {
       .withGroupName(`${TEST_GROUP_NAME} Delete`)
       .create(extra);
 
-    const id = builder.getId();
+    builder.getId();
     await builder.delete();
 
     // After delete, getId should throw because createdId is cleared

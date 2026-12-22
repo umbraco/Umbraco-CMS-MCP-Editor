@@ -36,12 +36,12 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     const withEmptyFields = pages
       .map((page) => {
         const emptyFields = (page.values ?? [])
-          .filter((v: any) => {
+          .filter((v) => {
             if (v.value === null || v.value === undefined) return true;
             if (typeof v.value === "string" && v.value.trim() === "") return true;
             return false;
           })
-          .map((v: any) => ({ alias: v.alias }));
+          .map((v) => ({ alias: v.alias }));
 
         return { page, emptyFields };
       })

@@ -2,7 +2,6 @@ import { describe, it, expect, afterAll, afterEach, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   createElicitation,
   expectElicitationCancel,
   MediaManagementBuilder,
@@ -10,6 +9,7 @@ import {
 } from "./setup.js";
 import deleteMediaTool from "../delete/delete-media.js";
 import { expectInRecycleBin } from "../../../../testing/state-assertions.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_FOLDER_NAME = "_Test Delete Media";
 const elicitation = createElicitation();
@@ -38,7 +38,7 @@ describe("delete-media", () => {
 
     const result = await deleteMediaTool.handler({ id: folder.getId() }, extra);
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteMediaTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("recycle bin");
     expect(data.id).toBe(folder.getId());

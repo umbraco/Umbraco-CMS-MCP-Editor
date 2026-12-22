@@ -2,11 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
-  createSnapshotResult,
   initBulkOperationsTestState,
   createElicitation,
-  expectElicitationCancel,
   FAKE_CONTENT_TYPE_KEY,
 } from "./setup.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
@@ -15,6 +12,10 @@ import inspectBlocksTool from "../../content/get/inspect-blocks.js";
 import { createBlockListFixture, type BlockListFixture } from "../../content/__tests__/helpers/block-fixture.js";
 import { ContentBuilder, ContentTestHelper, initContentTestState } from "../../content/__tests__/setup.js";
 import { SKIPPED_SENTINEL } from "../../helpers/bulk-handler.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+/** The record bulk-set-block-property puts in a result's `error` when some block fields saved and some failed. */
+type PartialFailureError = { message: string; savedFields: string[]; failedFields: string[] };
 
 const elicitation = createElicitation();
 
@@ -58,7 +59,7 @@ describe("bulk-set-block-property", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data.message).toContain("10");
   }, 10000);
 
@@ -68,9 +69,11 @@ describe("bulk-set-block-property", () => {
       { id: firstRootPageId, propertyAlias: undefined },
       extra,
     );
-    const inspectData = getStructuredContent(inspectResult) as any;
+    const inspectData = getToolOutput(inspectBlocksTool, inspectResult);
 
-    if (!inspectData?.blockProperties?.length || !inspectData.blockProperties[0]?.blocks?.length) {    }
+    // The test needs a block (with at least one property) on the first root page.
+    expect(inspectData?.blockProperties?.length ?? 0).toBeGreaterThan(0);
+    expect(inspectData.blockProperties[0]?.blocks?.length ?? 0).toBeGreaterThan(0);
 
     const firstBlockProp = inspectData.blockProperties[0];
     const firstBlock = firstBlockProp.blocks[0];
@@ -91,7 +94,7 @@ describe("bulk-set-block-property", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data).toBeDefined();
     expect(data.results).toBeInstanceOf(Array);
     expect(data.results.length).toBe(1);
@@ -115,7 +118,7 @@ describe("bulk-set-block-property", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data).toBeDefined();
     expect(data.results).toBeInstanceOf(Array);
     expect(data.results[0].success).toBe(true);
@@ -138,7 +141,7 @@ describe("bulk-set-block-property", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data?.message?.includes("Cancelled") || result.isError).toBe(true);
   }, 30000);
 
@@ -159,7 +162,7 @@ describe("bulk-set-block-property", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data.results).toHaveLength(1);
     expect(data.results[0].success).toBe(false);
     expect(data.results[0].blocksUpdated).toBe(0);
@@ -192,12 +195,14 @@ describe("bulk-set-block-property", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data.results).toHaveLength(1);
     expect(data.results[0].success).toBe(false);
-    expect(data.results[0].error.message).toContain("partially failed");
-    expect(data.results[0].error.savedFields).toEqual([f.blockPropertyAlias]);
-    expect(data.results[0].error.failedFields).toEqual(["_notARealPropertyAliasOnThisElementType"]);
+    // The outputSchema types `error` as string | record; a partial failure is a record of this shape.
+    const partialError = data.results[0].error as PartialFailureError;
+    expect(partialError.message).toContain("partially failed");
+    expect(partialError.savedFields).toEqual([f.blockPropertyAlias]);
+    expect(partialError.failedFields).toEqual(["_notARealPropertyAliasOnThisElementType"]);
     // The one matched block did get the valid alias saved — it should count
     // toward blocksUpdated, not report 0 just because the row overall failed.
     expect(data.results[0].blocksUpdated).toBe(1);
@@ -213,11 +218,11 @@ describe("bulk-set-block-property", () => {
       { id: f.pageId, propertyAlias: f.propertyAlias },
       extra,
     );
-    const inspectData = getStructuredContent(inspectResult) as any;
+    const inspectData = getToolOutput(inspectBlocksTool, inspectResult);
     const block = (inspectData?.blockProperties ?? [])
-      .flatMap((bp: any) => bp.blocks ?? [])
-      .find((b: any) => b.contentKey === f.seededBlockKey);
-    const updatedProp = (block?.properties ?? []).find((p: any) => p.alias === f.blockPropertyAlias);
+      .flatMap((bp) => bp.blocks ?? [])
+      .find((b) => b.contentKey === f.seededBlockKey);
+    const updatedProp = (block?.properties ?? []).find((p) => p.alias === f.blockPropertyAlias);
     expect(updatedProp?.value).toBe(validValue);
   }, 60000);
 
@@ -277,23 +282,25 @@ describe("bulk-set-block-property", () => {
       }, extra);
 
       expect(result.isError).toBeFalsy();
-      const data = getStructuredContent(result) as any;
+      const data = getToolOutput(bulkSetBlockPropertyTool, result);
       expect(data.results).toHaveLength(1);
       expect(data.results[0].success).toBe(false);
-      expect(data.results[0].error.message).toContain("partially failed");
-      expect(data.results[0].error.savedFields).toEqual([f.blockPropertyAlias]);
-      expect(data.results[0].error.failedFields).toEqual(["_notARealPropertyAliasOnThisElementType"]);
+      // The outputSchema types `error` as string | record; a partial failure is a record of this shape.
+      const partialError = data.results[0].error as PartialFailureError;
+      expect(partialError.message).toContain("partially failed");
+      expect(partialError.savedFields).toEqual([f.blockPropertyAlias]);
+      expect(partialError.failedFields).toEqual(["_notARealPropertyAliasOnThisElementType"]);
       // Both matched blocks got the valid alias saved, even though the
       // invalid alias failed on both — blocksUpdated should reflect both.
       expect(data.results[0].blocksUpdated).toBe(2);
       expect(data.totalBlocksUpdated).toBe(2);
 
       const inspectResult = await inspectBlocksTool.handler({ id: pageId, propertyAlias: f.propertyAlias }, extra);
-      const inspectData = getStructuredContent(inspectResult) as any;
-      const blocks = (inspectData?.blockProperties ?? []).flatMap((bp: any) => bp.blocks ?? []);
+      const inspectData = getToolOutput(inspectBlocksTool, inspectResult);
+      const blocks = (inspectData?.blockProperties ?? []).flatMap((bp) => bp.blocks ?? []);
       for (const key of [f.seededBlockKey, SECOND_BLOCK_KEY]) {
-        const block = blocks.find((b: any) => b.contentKey === key);
-        const updatedProp = (block?.properties ?? []).find((p: any) => p.alias === f.blockPropertyAlias);
+        const block = blocks.find((b) => b.contentKey === key);
+        const updatedProp = (block?.properties ?? []).find((p) => p.alias === f.blockPropertyAlias);
         expect(updatedProp?.value).toBe(validValue);
       }
     } finally {
@@ -315,7 +322,7 @@ describe("bulk-set-block-property", () => {
     }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkSetBlockPropertyTool, result);
     expect(data.results).toHaveLength(2);
 
     // First page: the real per-block failure (same as the single-ID case above).

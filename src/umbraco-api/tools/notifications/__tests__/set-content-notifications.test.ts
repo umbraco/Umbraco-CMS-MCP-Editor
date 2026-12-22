@@ -16,12 +16,12 @@ import { describe, it, expect, beforeAll } from "@jest/globals";
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
 import listChildrenTool from "../../content/get/list-children.js";
 import getContentNotificationsTool from "../get/get-content-notifications.js";
 import setContentNotificationsTool from "../put/set-content-notifications.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 describe("set-content-notifications", () => {
   setupTestEnvironment();
@@ -38,7 +38,7 @@ describe("set-content-notifications", () => {
         { parentId: undefined },
         extra,
       );
-      const browseData = getStructuredContent(browseResult) as any;
+      const browseData = getToolOutput(listChildrenTool, browseResult);
       if (!browseResult.isError && browseData?.items?.length > 0) {
         testPageId = browseData.items[0].id;
       }
@@ -47,10 +47,10 @@ describe("set-content-notifications", () => {
         const readResult = await getContentNotificationsTool.handler({ id: testPageId }, extra);
         if (!readResult.isError) {
           cmsAvailable = true;
-          const readData = getStructuredContent(readResult) as any;
+          const readData = getToolOutput(getContentNotificationsTool, readResult);
           originalSubscribedActionIds = [...(readData.subscribedActionIds ?? [])];
           allActionIds = (readData.subscriptions ?? [])
-            .map((s: any) => s.actionId)
+            .map(s => s.actionId)
             .filter((x: string) => x);
         }
       }
@@ -67,14 +67,14 @@ describe("set-content-notifications", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(setContentNotificationsTool, result);
     expect(data.id).toBe(testPageId);
     expect(data.subscribedActionIds).toEqual(allActionIds);
 
     // Verify via round-trip
     const verifyResult = await getContentNotificationsTool.handler({ id: testPageId }, extra);
-    const verifyData = getStructuredContent(verifyResult) as any;
-    expect(verifyData.subscriptions.every((s: any) => s.subscribed)).toBe(true);
+    const verifyData = getToolOutput(getContentNotificationsTool, verifyResult);
+    expect(verifyData.subscriptions.every(s => s.subscribed)).toBe(true);
 
     // Restore
     await setContentNotificationsTool.handler(
@@ -91,12 +91,12 @@ describe("set-content-notifications", () => {
       extra,
     );
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(setContentNotificationsTool, result);
     expect(data.subscribedActionIds).toEqual([]);
 
     const verifyResult = await getContentNotificationsTool.handler({ id: testPageId }, extra);
-    const verifyData = getStructuredContent(verifyResult) as any;
-    expect(verifyData.subscriptions.every((s: any) => !s.subscribed)).toBe(true);
+    const verifyData = getToolOutput(getContentNotificationsTool, verifyResult);
+    expect(verifyData.subscriptions.every(s => !s.subscribed)).toBe(true);
 
     // Restore
     await setContentNotificationsTool.handler(

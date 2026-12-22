@@ -22,7 +22,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ id }, extra) => {
     const elResult = await chainCms("get-element-by-id", { id });
     if (!elResult.ok) return elResult.errorResult;
-    const elementName = (elResult.data as any).variants?.[0]?.name ?? "Unknown";
+    const elementName = elResult.data.variants?.[0]?.name ?? "Unknown";
 
     if (!await requestApproval(extra, `WARNING: Move element "${elementName}" to the recycle bin? This will remove it from the Library.`)) {
       return createToolResult({ message: "Delete cancelled", id, name: elementName });

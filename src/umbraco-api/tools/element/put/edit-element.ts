@@ -29,7 +29,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   handler: async ({ id, values }) => {
     const elResult = await chainCms("get-element-by-id", { id });
     if (!elResult.ok) return elResult.errorResult;
-    const elementName = (elResult.data as any).variants?.[0]?.name ?? "Unknown";
+    const elementName = elResult.data.variants?.[0]?.name ?? "Unknown";
     const fieldNames = values.map((v) => v.alias);
 
     const properties = values.map(v => ({

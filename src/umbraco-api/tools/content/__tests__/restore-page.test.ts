@@ -13,7 +13,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initContentTestState,
   createElicitation,
   expectElicitationCancel,
@@ -24,6 +23,7 @@ import deletePageTool from "../delete/delete-page.js";
 import restorePageTool from "../put/restore-page.js";
 import { expectNotInRecycleBin } from "../../../../testing/state-assertions.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const TEST_PAGE_NAME = "_Test Restore Page";
 
@@ -74,7 +74,7 @@ describe("restore-page", () => {
     const result = await restorePageTool.handler({ id: doc.getId(), parentId: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(restorePageTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Restored");
     expect(data.id).toBe(doc.getId());
@@ -109,7 +109,7 @@ describe("restore-page", () => {
     const result = await callTool(restorePageTool, { id: doc.getId(), parentId: testPageId }, extra);
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(restorePageTool, result);
     expect(data.message).toContain("Restored");
     expect(data.id).toBe(doc.getId());
     await expectNotInRecycleBin(doc.getId(), "content", extra);

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   initBulkOperationsTestState,
   createElicitation,
   expectElicitationCancel,
@@ -12,6 +11,7 @@ import {
 import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.js";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import bulkMoveTool from "../post/bulk-move.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
 
 const elicitation = createElicitation();
 
@@ -78,7 +78,7 @@ describe("bulk-move", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkMoveTool, result);
     expect(data.successCount).toBe(2);
     expect(data.failureCount).toBe(0);
   }, 60000);
@@ -91,7 +91,7 @@ describe("bulk-move", () => {
       extra,
     );
 
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkMoveTool, result);
     expect(data?.message?.toLowerCase().includes("cancelled") || result.isError).toBe(true);
   }, 30000);
 
@@ -124,20 +124,20 @@ describe("bulk-move", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(bulkMoveTool, result);
 
-    const failed = data.results?.find((r: any) => r.success === false);
+    const failed = data.results?.find((r) => r.success === false);
     expect(failed).toBeDefined();
 
-    // Before the fix: failed.error was a string of escaped JSON.
+    // Before the fix: failed!.error was a string of escaped JSON.
     // After the fix: it should be a parsed object with structured error fields.
-    expect(failed.error).toBeDefined();
-    expect(typeof failed.error).toBe("object");
-    expect(failed.error).not.toBeNull();
+    expect(failed!.error).toBeDefined();
+    expect(typeof failed!.error).toBe("object");
+    expect(failed!.error).not.toBeNull();
 
     // The problem-details object should have these fields accessible (proving
     // double-unwrap actually reached the inner structuredContent)
-    const errorObj = failed.error as Record<string, any>;
+    const errorObj = failed!.error as Record<string, unknown>;
     expect(errorObj.title).toBeDefined();      // e.g., "The targeted content parent could not be found"
     expect(typeof errorObj.title).toBe("string");
     // RFC 7807 problem-details: status and operationStatus confirm full structured unwrap

@@ -1,6 +1,9 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, createToolResultError, ToolDefinition } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
+
+type MediaValue = CmsTools["update-media"]["input"]["data"]["values"][number];
 
 const inputSchema = {
   id: z.guid().describe("The ID of the media item to edit"),
@@ -36,7 +39,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
     if (!mediaResult.ok) return mediaResult.errorResult;
     const currentName: string = mediaResult.data.variants?.[0]?.name ?? "Unknown";
 
-    const mergedValues = new Map<string, any>();
+    const mergedValues = new Map<string, MediaValue>();
     for (const v of mediaResult.data.values) {
       mergedValues.set(`${v.alias}|${v.culture ?? ""}|${v.segment ?? ""}`, v);
     }

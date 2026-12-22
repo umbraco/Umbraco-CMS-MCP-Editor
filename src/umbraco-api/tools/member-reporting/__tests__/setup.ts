@@ -9,7 +9,6 @@ export { createEditorSnapshotResult as createSnapshotResult } from "../../../../
 export { MemberReportingTestHelper } from "./helpers/member-reporting-test-helper.js";
 export { MemberReportingGroupBuilder } from "./helpers/member-reporting-builder.js";
 
-import { getStructuredContent } from "@umbraco-cms/mcp-server-sdk/testing";
 import reportMemberCountTool from "../get/report-member-count.js";
 import { MemberGroupBuilder } from "../../member-group/__tests__/helpers/member-group-builder.js";
 import { MemberGroupTestHelper } from "../../member-group/__tests__/helpers/member-group-test-helper.js";

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/glo
 import {
   setupTestEnvironment,
   createMockRequestHandlerExtra,
-  getStructuredContent,
   getResultText,
   createElicitation,
   expectElicitationCancel,
@@ -14,19 +13,23 @@ import { ContentBuilder } from "../../content/__tests__/helpers/content-builder.
 import { ContentTestHelper } from "../../content/__tests__/helpers/content-test-helper.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 import { extractChainedResult } from "@umbraco-cms/mcp-server-sdk";
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { callTool } from "../../../../testing/call-tool-with-validation.js";
+import { getToolOutput } from "../../../../testing/tool-output.js";
+
+type CmsDocument = CmsTools["get-document-by-id"]["output"];
 
 /** Check if a document is fully published (all variants published). */
-function isPublished(doc: any): boolean {
+function isPublished(doc: CmsDocument | undefined): boolean {
   const variants = doc?.variants ?? [];
-  return variants.length > 0 && variants.every((v: any) => v.state === "Published");
+  return variants.length > 0 && variants.every(v => v.state === "Published");
 }
 
 /** Publish the document if it's currently draft. */
 async function ensurePublished(id: string): Promise<void> {
   const doc = await mcpClientManager.callTool("cms", "get-document-by-id", { id });
   if (doc.isError) return;
-  const data = extractChainedResult(doc);
+  const data = extractChainedResult(doc) as CmsDocument | undefined;
   if (isPublished(data)) return;
 
   await mcpClientManager.callTool("cms", "publish-document", {
@@ -114,8 +117,8 @@ describe("delete-redirect", () => {
     await new Promise(r => setTimeout(r, 2000));
 
     const listResult = await listRedirectsTool.handler({ filter: uniqueToken }, extra);
-    const items = (getStructuredContent(listResult) as any)?.items ?? [];
-    const match = items.find((r: any) => r.originalUrl?.toLowerCase().includes(uniqueToken));
+    const items = (getToolOutput(listRedirectsTool, listResult))?.items ?? [];
+    const match = items.find(r => r.originalUrl?.toLowerCase().includes(uniqueToken));
     if (!match) {
       throw new Error(
         `Expected an auto-generated redirect matching token "${uniqueToken}" after rename; ` +
@@ -155,7 +158,7 @@ describe("delete-redirect", () => {
 
     const result = await deleteRedirectTool.handler({ id: targetRedirectId }, extra);
     expect(result.isError).toBeFalsy();
-    const data = getStructuredContent(result) as any;
+    const data = getToolOutput(deleteRedirectTool, result);
     expect(data).toBeDefined();
     expect(data.message).toContain("Deleted");
     expect(data.id).toBe(targetRedirectId);
@@ -165,8 +168,8 @@ describe("delete-redirect", () => {
 
     // Verify it's gone — list by the same filter should not return it
     const listResult = await listRedirectsTool.handler({ filter: uniqueToken }, extra);
-    const items = (getStructuredContent(listResult) as any)?.items ?? [];
-    expect(items.find((r: any) => r.id === targetRedirectId)).toBeUndefined();
+    const items = (getToolOutput(listRedirectsTool, listResult))?.items ?? [];
+    expect(items.find(r => r.id === targetRedirectId)).toBeUndefined();
 
     // Clear so afterAll doesn't try to delete again
     targetRedirectId = null;
@@ -176,7 +179,7 @@ describe("delete-redirect", () => {
     const result = await callTool(
       deleteRedirectTool,
       { id: NON_EXISTENT_UUID },
-      {},
+      extra,
     );
     expect(result.isError).toBe(true);
     // beta.43 of @umbraco-cms/mcp-server-sdk stopped setting structuredContent

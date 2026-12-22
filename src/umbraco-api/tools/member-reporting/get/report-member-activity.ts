@@ -1,3 +1,4 @@
+import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import { z } from "zod";
 import { withStandardDecorators, createToolResult, ToolDefinition, encodeCursor } from "@umbraco-cms/mcp-server-sdk";
 import { chainCms } from "../../../cms-chain.js";
@@ -26,6 +27,8 @@ const outputSchema = z.object({
 const PAGE_SIZE = 100;
 const MEMBER_CAP = 500;
 
+type FindMemberOutput = CmsTools["find-member"]["output"];
+
 const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   name: "report-member-activity",
   description: "Find members who haven't logged in within a given number of days. Default threshold is 90 days. Members who have never logged in are always included. Analyses up to 500 members. Useful for identifying inactive accounts.",
@@ -35,14 +38,14 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
   annotations: { readOnlyHint: true },
   handler: async ({ inactiveDays, take, skip }) => {
     // Fetch all members via paginated calls (capped at 500)
-    const allMembers: any[] = [];
+    const allMembers: FindMemberOutput["items"] = [];
     let cursor: string | undefined = encodeCursor({ s: 0, t: PAGE_SIZE });
 
     while (allMembers.length < MEMBER_CAP) {
-      const result = await chainCms("find-member", { cursor: cursor as string | undefined, orderBy: "username" });
+      const result = await chainCms("find-member", { cursor, orderBy: "username" });
       if (!result.ok) return result.errorResult;
-      const data: any = result.data;
-      const items: any[] = data.items ?? [];
+      const data: FindMemberOutput = result.data;
+      const items = data.items ?? [];
       allMembers.push(...items);
       const nextCursor: string | null | undefined = data.nextCursor;
       if (!nextCursor || items.length === 0) break;
@@ -51,7 +54,7 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
 
     const now = Date.now();
 
-    const withActivity = allMembers.map((member: any) => {
+    const withActivity = allMembers.map((member) => {
       const lastLoginDate: string | null = member.lastLoginDate ?? null;
       let daysSinceLogin: number | null = null;
       if (lastLoginDate) {

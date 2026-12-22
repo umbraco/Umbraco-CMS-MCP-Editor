@@ -125,7 +125,7 @@ export function getUmbracoBaseUrl(): string | null {
   }
 
   const envPath = resolve(process.cwd(), ".env");
-  let mtimeMs: number | null = null;
+  let mtimeMs: number;
   try {
     mtimeMs = statSync(envPath).mtimeMs;
   } catch {

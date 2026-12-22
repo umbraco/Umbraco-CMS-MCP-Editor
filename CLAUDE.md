@@ -104,7 +104,8 @@ If you removed a worktree outside the hook (plain `git worktree remove`) and lef
 ```bash
 npm run build          # Build with tsup
 npm run compile        # Type-check only
-npm run generate       # Generate API client from OpenAPI spec (Orval)
+npm run lint           # ESLint (flat config in eslint.config.js)
+npm run lint:fix       # ESLint with auto-fix
 npm run inspect        # Run MCP inspector
 npm run test           # All integration tests
 npm run test:one       # Single test file (requires --testPathPattern)
@@ -117,7 +118,9 @@ npm run test:e2e       # Playwright E2E tests for hosted worker
 
 **Important:** Do NOT use `npm test --` to run a single file — it has a hardcoded `--testPathPattern=__tests__` that matches everything, so both patterns apply and all 126 suites run. Always use `npm run test:one` for single-file iteration.
 
-**Always use npm scripts** (`npm run compile`, `npm test`, `npm run build`) — never run `node`, `npx tsc`, or `jest` directly.
+**Linting:** `npm run lint` runs in the PR checks (`test.yml`, after compile) and must report **0 errors**. `@typescript-eslint/no-explicit-any` is an **error** everywhere, tests included, and there are no `eslint-disable` escapes for it — keep it that way. Type chained results with `CmsTools["<tool>"]["output"]` and use `unknown` plus type guards for free-form values. In tests, read a tool result with `getToolOutput(tool, result)` (`src/testing/tool-output.ts`, typed from the tool's outputSchema) rather than `getStructuredContent(result) as …`; `callTool`'s args are typed from the tool's handler, so a deliberately invalid input needs `// @ts-expect-error <reason>`. Prefix an intentionally unused variable or argument with `_`. Generated code, `demo-site*`, `docs/` and `.claude/` (including worktrees) are ignored in `eslint.config.js`.
+
+**Always use npm scripts** (`npm run compile`, `npm run lint`, `npm test`, `npm run build`) — never run `node`, `npx tsc`, or `jest` directly.
 
 ## Running Umbraco for tests
 
@@ -137,9 +140,6 @@ Run Umbraco in the background, wait for `.demo-site-port` to exist and the base 
 ```
 src/
 ├── umbraco-api/
-│   ├── api/
-│   │   ├── client.ts          # API client configuration
-│   │   └── generated/         # Orval-generated client and Zod schemas
 │   ├── tools/
 │   │   └── {collection-name}/
 │   │       ├── index.ts       # ToolCollectionExport

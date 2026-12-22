@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import type { GetDocumentByIdOutput } from "@umbraco-cms/mcp-dev/tool-types";
 import { validateDocumentState, describeValidationOutcome } from "../validate-document.js";
 import { mcpClientManager } from "../../../mcp-client.js";
 
@@ -42,6 +43,11 @@ const FAKE_DOC = {
   isTrashed: false,
 };
 
+// A hand-built fixture: it has the fields validateDocumentState reads, not every
+// field of the chained get-document-by-id output (and a variant `segment` that
+// output doesn't declare), so it's asserted rather than annotated.
+const FAKE_DOC_INPUT = FAKE_DOC as unknown as GetDocumentByIdOutput;
+
 describe("validateDocumentState", () => {
   let spy: ReturnType<typeof jest.spyOn>;
 
@@ -61,7 +67,7 @@ describe("validateDocumentState", () => {
       throw new Error(`unexpected tool call: ${toolName}`);
     });
 
-    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
     expect(result.valid).toBe(true);
     expect(result.available).toBeUndefined();
@@ -76,7 +82,7 @@ describe("validateDocumentState", () => {
       throw new Error(`unexpected tool call: ${toolName}`);
     });
 
-    await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+    await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
     expect(spy).not.toHaveBeenCalledWith(expect.anything(), "get-item-document", expect.anything());
   });
@@ -91,7 +97,7 @@ describe("validateDocumentState", () => {
       throw new Error(`unexpected tool call: ${toolName}`);
     });
 
-    await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+    await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
     expect(capturedArgs).toEqual({
       id: FAKE_DOC.id,
@@ -131,7 +137,7 @@ describe("validateDocumentState", () => {
       throw new Error(`unexpected tool call: ${toolName}`);
     });
 
-    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
     expect(result.valid).toBe(false);
     // The parser maps $.values[0] back to "pageTitle" (index 0 in the values array)
@@ -172,7 +178,7 @@ describe("validateDocumentState", () => {
       throw new Error(`unexpected tool call: ${toolName}`);
     });
 
-    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+    const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
     expect(result.valid).toBe(false);
     expect(result.errors).toHaveLength(1);
@@ -202,7 +208,7 @@ describe("validateDocumentState", () => {
         throw new Error(`unexpected tool call: ${toolName}`);
       });
 
-      const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC as any);
+      const result = await validateDocumentState(FAKE_DOC.id, FAKE_DOC_INPUT);
 
       // Not reported as a failed validation — the save is NOT flagged as broken.
       expect(result.valid).toBe(true);

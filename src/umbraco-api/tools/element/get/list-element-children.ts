@@ -32,8 +32,8 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       ? await chainCms("get-element-children", { parentId, cursor })
       : await chainCms("get-element-root", { cursor });
     if (!result.ok) return result.errorResult;
-    const data = result.data as any;
-    const items: any[] = data.items ?? [];
+    const data = result.data;
+    const items = data.items ?? [];
     return createToolResult({
       items: items.map((item) => ({
         id: item.id,

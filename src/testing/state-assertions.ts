@@ -81,7 +81,7 @@ async function isInRecycleBin(
   // an opaque cursor instead of take/skip. Encode one that returns up to 100
   // entries — enough to find any single id a test just trashed.
   const cursor = encodeCursor({ s: 0, t: 100 });
-  const result = await listRecycleBinTool.handler({ type, cursor } as any, extra);
+  const result = await listRecycleBinTool.handler({ type, cursor } as Parameters<typeof listRecycleBinTool.handler>[0], extra);
   const data = getStructuredContent(result) as { items: Array<{ id: string }> } | undefined;
   return !!data?.items?.some((item) => item.id === id);
 }

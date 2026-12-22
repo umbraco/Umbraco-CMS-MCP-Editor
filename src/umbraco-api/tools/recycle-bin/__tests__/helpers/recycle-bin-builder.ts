@@ -1,7 +1,7 @@
 /**
  * Recycle Bin Builder — fluent API for creating trashed test fixtures.
  *
- * Creates a media folder (optionally with a nested child) via the chained
+ * Creates a media folder (optionally with nested children) via the chained
  * create-media-folder tool, then moves it to the recycle bin via the
  * chained move-media-to-recycle-bin tool. Media is used rather than content
  * because media folders have no doc-type restrictions and are cheap to
@@ -14,18 +14,21 @@ import { RecycleBinTestHelper } from "./recycle-bin-test-helper.js";
 
 export class RecycleBinBuilder {
   private name: string | null = null;
-  private childName: string | null = null;
+  private childNames: string[] = [];
   private createdId: string | null = null;
-  private createdChildId: string | null = null;
+  private createdChildIds: string[] = [];
 
   withName(name: string): RecycleBinBuilder {
     this.name = name;
     return this;
   }
 
-  /** Attach a nested child folder before trashing, so the fixture cascades. */
+  /**
+   * Attach a nested child folder before trashing, so the fixture cascades.
+   * Call it more than once to give the folder several children.
+   */
   withNestedChild(childName: string): RecycleBinBuilder {
-    this.childName = childName;
+    this.childNames.push(childName);
     return this;
   }
 
@@ -43,7 +46,7 @@ export class RecycleBinBuilder {
     return created.id;
   }
 
-  /** Create the folder (plus child, if any) then move the parent to the recycle bin. */
+  /** Create the folder (plus children, if any) then move the parent to the recycle bin. */
   async create(): Promise<RecycleBinBuilder> {
     if (!this.name) {
       throw new Error("RecycleBinBuilder must have a name. Call withName() first.");
@@ -51,8 +54,8 @@ export class RecycleBinBuilder {
 
     this.createdId = await this.createMediaFolder(this.name);
 
-    if (this.childName) {
-      this.createdChildId = await this.createMediaFolder(this.childName, this.createdId);
+    for (const childName of this.childNames) {
+      this.createdChildIds.push(await this.createMediaFolder(childName, this.createdId));
     }
 
     await RecycleBinTestHelper.trashMedia(this.createdId);
@@ -66,7 +69,12 @@ export class RecycleBinBuilder {
     return this.createdId;
   }
 
+  /** The first child's id, or null when no child was attached. */
   getChildId(): string | null {
-    return this.createdChildId;
+    return this.createdChildIds[0] ?? null;
+  }
+
+  getChildIds(): string[] {
+    return [...this.createdChildIds];
   }
 }
