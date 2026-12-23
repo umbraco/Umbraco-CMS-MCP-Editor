@@ -11,6 +11,17 @@
  * The loaded module is the same static code for every session, so caching it
  * at module level shares no per-session state.
  */
+
+/**
+ * `configureBase64MaxKb` is exported at runtime from mcp-dev's collections
+ * entry point (see its dist/collections.js) but isn't yet in its hand-written
+ * collections.d.ts (umbraco/Umbraco-CMS-MCP-Dev#794 shipped the function
+ * ahead of the type). Augment the module's type until that catches up.
+ */
+declare module "@umbraco-cms/mcp-dev/collections" {
+  export function configureBase64MaxKb(raw: string | number | undefined): void;
+}
+
 type CmsCollectionsModule = typeof import("@umbraco-cms/mcp-dev/collections");
 
 /** The exports the editor reads; all must be arrays for the module to count as loaded. */

@@ -82,3 +82,79 @@ describe("upload-media (real subprocess transport)", () => {
     }
   }, 60000);
 });
+
+// #475: UMBRACO_BASE64_MAX_KB must reach the chained mcp-dev subprocess so it
+// can raise create-media's base64 limit above the 10 KiB default. The SDK's
+// process.env merge (and now the explicit listing in config/mcp-servers.ts)
+// is what forwards it — this proves that passthrough actually works end to
+// end against the real subprocess, not just that the env object is built
+// correctly.
+describe("upload-media base64 max KB (#475)", () => {
+  setupTestEnvironment();
+
+  const NAME_TOO_LARGE = "_Test Upload Media Base64 Too Large";
+  const NAME_RAISED_LIMIT = "_Test Upload Media Base64 Raised Limit";
+
+  // 11,000 bytes decoded (~10.74 KiB): over the 10 KiB default, under a 15 KiB raised limit.
+  const OVERSIZE_BASE64 = Buffer.alloc(11000, 0x41).toString("base64");
+
+  afterEach(async () => {
+    await MediaManagementTestHelper.cleanupByName(NAME_TOO_LARGE);
+    await MediaManagementTestHelper.cleanupByName(NAME_RAISED_LIMIT);
+  }, 30000);
+
+  async function uploadOversizeViaSubprocess(name: string, base64MaxKbEnv: string) {
+    const cms = mcpServers.find((s) => s.name === "cms");
+    if (!cms || !("command" in cms)) {
+      throw new Error("cms subprocess chained server config must be present in mcpServers");
+    }
+
+    const transport = new StdioClientTransport({
+      command: cms.command,
+      args: cms.args ?? [],
+      // Override any ambient UMBRACO_BASE64_MAX_KB so both cases are deterministic
+      // regardless of what's already in the test runner's environment.
+      env: { ...process.env, ...(cms.env ?? {}), UMBRACO_BASE64_MAX_KB: base64MaxKbEnv } as Record<string, string>,
+    });
+    const client = new Client({ name: "upload-media-base64-max-kb-smoke", version: "1.0.0" });
+    await client.connect(transport);
+
+    try {
+      return (await client.callTool({
+        name: "create-media",
+        arguments: {
+          sourceType: "base64",
+          name,
+          mediaTypeName: "File",
+          fileAsBase64: OVERSIZE_BASE64,
+        },
+      })) as {
+        isError?: boolean;
+        content?: Array<{ type?: string; text?: string }>;
+        structuredContent?: { id?: string; name?: string };
+      };
+    } finally {
+      await client.close();
+    }
+  }
+
+  it("rejects an over-10-KiB base64 upload with UMBRACO_BASE64_MAX_KB unset", async () => {
+    const result = await uploadOversizeViaSubprocess(NAME_TOO_LARGE, "");
+    const text = result.content?.find((c) => c.type === "text")?.text ?? "";
+
+    expect(result.isError).toBeTruthy();
+    expect(text).toContain("base64 upload rejected");
+  }, 60000);
+
+  it("accepts the same upload once UMBRACO_BASE64_MAX_KB raises the limit", async () => {
+    const result = await uploadOversizeViaSubprocess(NAME_RAISED_LIMIT, "15");
+    const text = result.content?.find((c) => c.type === "text")?.text ?? "";
+
+    if (result.isError) {
+      throw new Error(`create-media failed via subprocess: ${text}`);
+    }
+    const data = result.structuredContent ?? (text ? (JSON.parse(text) as { id?: string; name?: string }) : {});
+    expect(data.id).toBeTruthy();
+    expect(data.name).toBe(NAME_RAISED_LIMIT);
+  }, 60000);
+});
