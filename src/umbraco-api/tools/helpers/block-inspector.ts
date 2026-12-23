@@ -508,7 +508,7 @@ export function enrichBlockNotFoundError(
 /**
  * mcp-dev 19.0.1 reworded this error's detail to tell the caller to retry with
  * `target.parentContentKey`/`target.areaKey` (it added cross-container moves at
- * its own level, umbraco/Umbraco-CMS-MCP-Dev#794). Neither move-block nor
+ * its own level, umbraco/Umbraco-CMS-MCP-Dev#795). Neither move-block nor
  * move-element-block exposes those as inputs, so that advice is a dead end for
  * whatever calls them — override it with wording that matches what these two
  * tools actually support (#475).

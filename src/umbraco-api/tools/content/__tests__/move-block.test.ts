@@ -362,7 +362,7 @@ describe("move-block", () => {
       expect(problem.title).toBe("Target in a different container");
       // mcp-dev 19.0.1 reworded this detail to tell the caller to retry with
       // target.parentContentKey/areaKey (it added cross-container moves at its
-      // own level, umbraco/Umbraco-CMS-MCP-Dev#794) — advice move-block can't
+      // own level, umbraco/Umbraco-CMS-MCP-Dev#795) — advice move-block can't
       // act on, since it has no such inputs. enrichBlockNotFoundError
       // overrides this one error's detail rather than passing it through
       // verbatim, so the advice matches what this tool actually supports (#475).
