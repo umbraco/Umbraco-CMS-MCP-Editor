@@ -13,6 +13,18 @@
 import { isLoopbackUrl, type McpServerConfig } from "@umbraco-cms/mcp-server-sdk";
 
 /**
+ * Subdirectory (under the OS temp dir) that `upload-media`'s verified-base64
+ * route (#271) is allowed to write to and that the chained CMS tool's own
+ * `filePath` source is allowed to read from. The chained tool refuses any
+ * `filePath` outside `UMBRACO_ALLOWED_MEDIA_PATHS` by default (a deliberate
+ * local-file-disclosure guard), so the subprocess spawned below gets exactly
+ * this one path allowlisted — nothing caller-controlled ever becomes part of
+ * it; `upload-media.ts` only ever writes a random-UUID-named temp file inside
+ * it. Exported so `upload-media.ts` computes the identical path.
+ */
+export const VERIFIED_UPLOAD_SCRATCH_DIR_NAME = "umbraco-mcp-editor-verified-uploads";
+
+/**
  * Only disable TLS verification for a loopback Umbraco (the demo site's
  * self-signed dev cert). The chained SDK refuses to start when it's disabled
  * for a remote base URL, so setting it unconditionally broke every chained
@@ -69,6 +81,7 @@ async function buildServers(): Promise<McpServerConfig[]> {
   const { findPackageJSON } = await import("node:module");
   const fs = await import("node:fs");
   const path = await import("node:path");
+  const os = await import("node:os");
   const pkgPath = findPackageJSON("@umbraco-cms/mcp-dev", import.meta.url);
   if (!pkgPath) throw new Error("Could not locate @umbraco-cms/mcp-dev package.json");
   const cmsDevPkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as {
@@ -82,6 +95,15 @@ async function buildServers(): Promise<McpServerConfig[]> {
   if (!binEntry) throw new Error("@umbraco-cms/mcp-dev has no bin entry");
   const binAbs = path.resolve(path.dirname(pkgPath), binEntry);
   const baseUrl = process.env.UMBRACO_BASE_URL || "http://localhost:44391";
+
+  // Append (not replace) — respect any directories the user has already
+  // allowlisted for their own direct use of the chained CMS tool.
+  const existingAllowedMediaPaths = (process.env.UMBRACO_ALLOWED_MEDIA_PATHS ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const verifiedUploadScratchDir = path.join(os.tmpdir(), VERIFIED_UPLOAD_SCRATCH_DIR_NAME);
+  const allowedMediaPaths = [...new Set([...existingAllowedMediaPaths, verifiedUploadScratchDir])];
 
   return [{
     name: "cms",
@@ -103,6 +125,7 @@ async function buildServers(): Promise<McpServerConfig[]> {
       UMBRACO_INCLUDE_SLICES: "",
       UMBRACO_EXCLUDE_SLICES: "",
       UMBRACO_TOOL_MODES: "",
+      UMBRACO_ALLOWED_MEDIA_PATHS: allowedMediaPaths.join(","),
     },
     proxyTools: false,
   }];
