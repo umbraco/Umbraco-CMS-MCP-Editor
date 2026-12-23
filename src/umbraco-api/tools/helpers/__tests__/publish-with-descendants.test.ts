@@ -52,6 +52,11 @@ describe("parsePublishWithDescendantsStatus", () => {
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("treats an empty array as complete, but warns — it is not a documented shape", () => {
+    expect(parsePublishWithDescendantsStatus([])).toEqual({ complete: true });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("parses the in-progress payload", () => {
     expect(
       parsePublishWithDescendantsStatus({ status: "in-progress", taskId: TASK_ID, message: "still going" }),

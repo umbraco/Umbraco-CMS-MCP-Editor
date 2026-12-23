@@ -46,10 +46,11 @@ const FOLLOWUP_POLL_INTERVAL_MS = 2000;
  * (tracked upstream in umbraco/Umbraco-CMS-MCP-Dev#793), so the chained
  * tool's output type is still `unknown` and this stays duck-typed rather
  * than schema-validated. `""` is the older shape, kept for backward compat
- * with Dev MCP versions predating #793; `{}` is what a newer Dev MCP sends
- * once it stops echoing text content. Warn on anything else, so a future
- * upstream change that renames/restructures the in-progress marker shows up
- * in logs instead of silently reading as "done".
+ * with Dev MCP versions predating #793; `{}` is what the currently installed
+ * `@umbraco-cms/mcp-dev` sends instead. Warn on anything else — including a
+ * bare array, which isn't a documented shape either — so a future upstream
+ * change that renames/restructures the in-progress marker shows up in logs
+ * instead of silently reading as "done".
  */
 export function parsePublishWithDescendantsStatus(
   data: unknown,
@@ -62,7 +63,8 @@ export function parsePublishWithDescendantsStatus(
   ) {
     return { complete: false, taskId: (data as { taskId: string }).taskId };
   }
-  const isEmptyObject = data !== null && typeof data === "object" && Object.keys(data).length === 0;
+  const isEmptyObject =
+    data !== null && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length === 0;
   if (data !== "" && !isEmptyObject) {
     console.warn(
       `publish-document-with-descendants returned an unrecognized success payload (neither "", "{}", nor an in-progress marker) — treating as complete: ${JSON.stringify(data)}`,
