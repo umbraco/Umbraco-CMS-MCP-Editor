@@ -98,9 +98,20 @@ describe("upload-media base64 max KB (#475)", () => {
   // 11,000 bytes decoded (~10.74 KiB): over the 10 KiB default, under a 15 KiB raised limit.
   const OVERSIZE_BASE64 = Buffer.alloc(11000, 0x41).toString("base64");
 
+  // Set by the "raised limit" test once it has the created item's id — the
+  // rejected-upload test never creates anything, so there's nothing to clean
+  // up by id there.
+  let raisedLimitMediaId: string | undefined;
+
   afterEach(async () => {
+    // The rejected-upload case never creates media; this is defensive only.
     await MediaManagementTestHelper.cleanupByName(NAME_TOO_LARGE);
-    await MediaManagementTestHelper.cleanupByName(NAME_RAISED_LIMIT);
+    if (raisedLimitMediaId) {
+      await MediaManagementTestHelper.cleanup(raisedLimitMediaId);
+      raisedLimitMediaId = undefined;
+    } else {
+      await MediaManagementTestHelper.cleanupByName(NAME_RAISED_LIMIT);
+    }
   }, 30000);
 
   async function uploadOversizeViaSubprocess(name: string, base64MaxKbEnv: string) {
@@ -156,5 +167,6 @@ describe("upload-media base64 max KB (#475)", () => {
     const data = result.structuredContent ?? (text ? (JSON.parse(text) as { id?: string; name?: string }) : {});
     expect(data.id).toBeTruthy();
     expect(data.name).toBe(NAME_RAISED_LIMIT);
+    raisedLimitMediaId = data.id;
   }, 60000);
 });

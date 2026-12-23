@@ -31,13 +31,39 @@ export function parseBase64MaxKib(raw: string | number | undefined): number | un
   return Number.isSafeInteger(kib) && kib > 0 ? kib : undefined;
 }
 
-let base64MaxKib =
-  parseBase64MaxKib(typeof process !== "undefined" ? process.env?.UMBRACO_BASE64_MAX_KB : undefined) ??
-  DEFAULT_BASE64_MAX_KIB;
+/**
+ * Warns (once per distinct bad value, mirroring mcp-dev's own `configureBase64MaxKb`
+ * dedup) when a *supplied* `UMBRACO_BASE64_MAX_KB` fails to parse — unset/blank is not
+ * a warning, it's the documented way to accept the default. Without this, an operator's
+ * typo (e.g. "5mb" instead of "5120") silently keeps the description quoting 10 KiB with
+ * no trace anywhere in this repo's own logs.
+ */
+let lastWarnedBase64MaxKib: string | undefined;
+function resolveBase64MaxKib(raw: string | number | undefined): number {
+  if (raw === undefined || (typeof raw === "string" && raw.trim() === "")) {
+    return DEFAULT_BASE64_MAX_KIB;
+  }
+  const kib = parseBase64MaxKib(raw);
+  if (kib === undefined) {
+    const shown = typeof raw === "string" ? JSON.stringify(raw) : String(raw);
+    if (shown !== lastWarnedBase64MaxKib) {
+      lastWarnedBase64MaxKib = shown;
+      console.warn(
+        `Ignoring UMBRACO_BASE64_MAX_KB=${shown}: expected a whole number of KiB above zero. Using the default of ${DEFAULT_BASE64_MAX_KIB} KiB.`,
+      );
+    }
+    return DEFAULT_BASE64_MAX_KIB;
+  }
+  return kib;
+}
+
+let base64MaxKib = resolveBase64MaxKib(
+  typeof process !== "undefined" ? process.env?.UMBRACO_BASE64_MAX_KB : undefined,
+);
 
 /** Called from worker.ts's init(), before createPerRequestServer builds that session's tools. */
 export function configureUploadMediaBase64MaxKib(raw: string | number | undefined): void {
-  base64MaxKib = parseBase64MaxKib(raw) ?? DEFAULT_BASE64_MAX_KIB;
+  base64MaxKib = resolveBase64MaxKib(raw);
 }
 
 export function getUploadMediaBase64MaxKib(): number {
