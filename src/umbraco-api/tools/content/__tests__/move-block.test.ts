@@ -360,7 +360,10 @@ describe("move-block", () => {
       expect(result.isError).toBe(true);
       const problem = problemOf(result);
       expect(problem.title).toBe("Target in a different container");
-      expect(problem.detail).toContain("not supported");
+      // mcp-dev 19.0.1 reworded this detail to name both containers and the
+      // fields needed to move across them, rather than just saying "not
+      // supported" (#475's dependency bump picked up the new wording).
+      expect(problem.detail).toContain("give the target's parentContentKey and areaKey");
       // The blocks the root block *can* be moved next to.
       expect(problem.availableBlocks.map((b) => b.key)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY]);
     }, 60000);
