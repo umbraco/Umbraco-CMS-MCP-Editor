@@ -503,6 +503,7 @@ export function enrichBlockNotFoundError(
 
   return createToolResultError({
     ...problem,
+    ...(problem.title === CROSS_CONTAINER_ERROR_TITLE ? { detail: CROSS_CONTAINER_ERROR_DETAIL } : {}),
     availableBlocks: enrichedBlocks,
     ...(truncated
       ? { availableBlocksNote: `Showing ${MAX_ENRICHED_BLOCKS} of ${availableBlocks.length} available blocks — use inspect-blocks for the full list.` }
@@ -510,6 +511,18 @@ export function enrichBlockNotFoundError(
     ...(note ? { note } : {}),
   });
 }
+
+/**
+ * mcp-dev 19.0.1 reworded this error's detail to tell the caller to retry with
+ * `target.parentContentKey`/`target.areaKey` (it added cross-container moves at
+ * its own level, umbraco/Umbraco-CMS-MCP-Dev#795). Neither move-block nor
+ * move-element-block exposes those as inputs, so that advice is a dead end for
+ * whatever calls them — override it with wording that matches what these two
+ * tools actually support (#475).
+ */
+const CROSS_CONTAINER_ERROR_TITLE = "Target in a different container";
+const CROSS_CONTAINER_ERROR_DETAIL =
+  "The target block is in a different container (the property root, or a different Block Grid area). This tool only moves a block within its own container — use inspect-blocks to find a target in the same one.";
 
 function bareKeyList(value: unknown): string[] | undefined {
   return Array.isArray(value) && value.every((k) => typeof k === "string") ? value : undefined;
