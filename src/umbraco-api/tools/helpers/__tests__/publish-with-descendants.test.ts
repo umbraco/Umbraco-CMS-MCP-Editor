@@ -42,8 +42,18 @@ describe("parsePublishWithDescendantsStatus", () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
+  it("treats the empty-object success payload as complete, without warning", () => {
+    expect(parsePublishWithDescendantsStatus({})).toEqual({ complete: true });
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it("treats an unrelated object as complete, but warns about the unrecognized shape", () => {
     expect(parsePublishWithDescendantsStatus({ foo: "bar" })).toEqual({ complete: true });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats an empty array as complete, but warns — it is not a documented shape", () => {
+    expect(parsePublishWithDescendantsStatus([])).toEqual({ complete: true });
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -79,6 +89,19 @@ describe("publishWithDescendants", () => {
     spy.mockImplementation(async (_server: string, toolName: string) => {
       if (toolName === "publish-document-with-descendants") {
         return { isError: false, content: [{ type: "text", text: '""' }] };
+      }
+      throw new Error(`unexpected tool call: ${toolName}`);
+    });
+
+    const result = await publishWithDescendants(DOC_ID, PUBLISH_DATA);
+
+    expect(result).toEqual({ ok: true, complete: true });
+  });
+
+  it("returns complete immediately when the initial call returns the empty-object payload", async () => {
+    spy.mockImplementation(async (_server: string, toolName: string) => {
+      if (toolName === "publish-document-with-descendants") {
+        return { isError: false, content: [{ type: "text", text: "{}" }] };
       }
       throw new Error(`unexpected tool call: ${toolName}`);
     });
