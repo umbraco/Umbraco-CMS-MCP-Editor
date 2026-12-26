@@ -47,12 +47,14 @@ describe("search-content", () => {
 
   it("should find the created page by name", async () => {
     // The index can lag (deferred rebuild on a fresh database) — poll until the new page is searchable.
+    // 25s, not waitFor's 15s default: in CI shard 1 this runs straight after empty-recycle-bin and
+    // indexing has taken 11s on v17/dev and >15s on a PR, so the default left no headroom.
     const match = await waitFor(async () => {
       const result = await callTool(searchContentTool, { query: TEST_SEARCH_QUERY }, extra);
       expect(result.isError).toBeFalsy();
       const data = getStructuredContent(result) as { items: Array<{ id: string; name: string }> };
       return data.items.find((i) => i.id === doc.getId());
-    });
+    }, { timeoutMs: 25000 });
     expect(match).toBeDefined();
     expect(match!.name).toBe(TEST_PAGE_NAME);
   }, 30000);
