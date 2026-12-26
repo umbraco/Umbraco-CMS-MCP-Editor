@@ -1,5 +1,6 @@
 import { ToolCollectionExport } from "@umbraco-cms/mcp-server-sdk";
-import uploadMediaTool from "./post/upload-media.js";
+import { createUploadMediaTool } from "./post/upload-media.js";
+import { getUploadMediaBase64MaxKib } from "./post/base64-max-kb.js";
 import createMediaFolderTool from "./post/create-media-folder.js";
 import moveMediaTool from "./put/move-media.js";
 import deleteMediaTool from "./delete/delete-media.js";
@@ -14,7 +15,10 @@ const collection: ToolCollectionExport = {
     displayName: "Media Management",
     description: "Upload, organise, delete, and restore media items",
   },
-  tools: () => [uploadMediaTool, createMediaFolderTool, moveMediaTool, deleteMediaTool, restoreMediaTool, bulkMoveMediaTool, editMediaTool, sortMediaChildrenTool],
+  // Rebuilt fresh on every call (not a cached singleton) so a hosted session
+  // picks up this session's configured UMBRACO_BASE64_MAX_KB — see
+  // post/base64-max-kb.ts.
+  tools: () => [createUploadMediaTool(getUploadMediaBase64MaxKib()), createMediaFolderTool, moveMediaTool, deleteMediaTool, restoreMediaTool, bulkMoveMediaTool, editMediaTool, sortMediaChildrenTool],
 };
 
 export default collection;

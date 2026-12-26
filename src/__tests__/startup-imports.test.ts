@@ -40,11 +40,18 @@ describe("worker startup: mcp-dev is not imported at module scope", () => {
     expect(second).toBe(first);
     expect(getLoadedCmsCollections()).toBe(first);
     expect(first.collections.length).toBeGreaterThan(0);
+    // Locks in the real module's shape for configureBase64MaxKb (#475): it
+    // ships ahead of its own .d.ts (see the declare module in
+    // cms-collections-loader.ts), so nothing else here calls the real
+    // export — this is the one place that would catch a future mcp-dev
+    // release dropping or renaming it.
+    expect(typeof first.configureBase64MaxKb).toBe("function");
   });
 });
 
 const fakeCollections = (extra: Record<string, unknown> = {}) => ({
-  collections: [], allModes: [], allModeNames: [], allSliceNames: [], ...extra,
+  collections: [], allModes: [], allModeNames: [], allSliceNames: [],
+  configureBase64MaxKb: () => {}, ...extra,
 });
 
 describe("cms collections loader", () => {
@@ -72,6 +79,15 @@ describe("cms collections loader", () => {
     // What a bundled re-import returns after the module threw part-way through.
     const loader = createCmsCollectionsLoader(async () => fakeCollections({ allModes: undefined, allSliceNames: undefined }));
     await expect(loader.load()).rejects.toThrow("missing: allModes, allSliceNames");
+    expect(() => loader.get()).toThrow("not loaded");
+  });
+
+  it("rejects a module missing configureBase64MaxKb instead of storing it", async () => {
+    // What a future mcp-dev release would look like if it dropped or renamed
+    // the export (#475) — must fail loudly here, not with an unguarded
+    // TypeError the first time worker.ts's init() calls it.
+    const loader = createCmsCollectionsLoader(async () => fakeCollections({ configureBase64MaxKb: undefined }));
+    await expect(loader.load()).rejects.toThrow("missing: configureBase64MaxKb");
     expect(() => loader.get()).toThrow("not loaded");
   });
 });

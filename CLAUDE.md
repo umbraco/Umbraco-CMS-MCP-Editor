@@ -232,6 +232,7 @@ entries, and the tree-walk audit — its own change.
 | `UMBRACO_DRY_RUN` | `--umbraco-dry-run` | Preview mutations instead of executing them (read-only tools unaffected) |
 | `DISABLE_MCP_CHAINING` | `--disable-mcp-chaining` | Disable MCP server chaining |
 | `UMBRACO_EXPECTED_MAJOR` | `--umbraco-expected-major` (stdio only) | Umbraco major to check the connected instance against. Defaults to this package's major; a blank value falls back to it |
+| `UMBRACO_BASE64_MAX_KB` | — | Ceiling on decoded base64 media uploads, in KiB (default 10 KiB). Stdio forwards it to the chained `@umbraco-cms/mcp-dev` subprocess env (it enforces the limit and bakes the number into its own tool description); hosted calls mcp-dev's `configureBase64MaxKb` itself in `UmbracoMcpAgent.init()` (see `config/worker-base64-max-kb.ts`), since the in-process load skips mcp-dev's own Worker init. `upload-media`'s own description is wired separately (`media-management/post/base64-max-kb.ts`) so it quotes the same limit. No Editor CLI flag — mcp-dev's own `--umbraco-base64-max-kb` isn't reachable through the Editor's CLI, and forwarding a new Editor flag into this env var would need to run before `config/mcp-servers.ts`'s module-level subprocess spawn, which isn't wired up (#475) |
 
 Custom fields defined in `config/server-config.ts`.
 

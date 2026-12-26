@@ -155,6 +155,8 @@ UMBRACO_CLOUD_ROUTING_ENABLED = "true"  # multi-tenant: /at/{alias}/ + per-reque
 
 Each Cloud project served by a multi-tenant Worker must register an OpenIddict client with id `umbraco-cms-editor-mcp-hosted` (the per-MCP-type identity baked into `worker.ts`).
 
+`UMBRACO_BASE64_MAX_KB` (see `.env.example` / `wrangler.toml [vars]`) raises the ceiling on decoded base64 media uploads from the 10 KiB default — set it as a stdio env var or a Worker var; `upload-media`'s description and the chained `create-media` enforcement both pick up the configured number.
+
 ## Publishing
 
 1. Update `package.json` with your package name and details

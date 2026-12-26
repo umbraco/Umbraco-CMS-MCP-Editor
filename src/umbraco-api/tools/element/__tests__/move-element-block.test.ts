@@ -46,6 +46,7 @@ type StoredRteValue = { markup: string };
 /** A move-element-block error result's ProblemDetails body. */
 interface MoveProblem {
   title?: string;
+  detail?: string;
   availableBlocks: Array<{ key: string; contentTypeKey: string }>;
 }
 
@@ -266,7 +267,7 @@ describe("move-element-block", () => {
       expect(gridProperty.blocks.map((b) => b.contentKey)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY, GRID_B, GRID_A]);
     }, 60000);
 
-    it("passes through the CMS error when moving a grid block next to one in another area", async () => {
+    it("overrides the CMS error's detail when moving a grid block next to one in another area", async () => {
       const result = await moveIn(gridFixture.gridPropertyAlias!, {
         contentKey: GRID_ROOT_KEY,
         position: "after",
@@ -275,6 +276,12 @@ describe("move-element-block", () => {
       expect(result.isError).toBe(true);
       const problem = JSON.parse(getResultText(result)) as MoveProblem;
       expect(problem.title).toBe("Target in a different container");
+      // mcp-dev 19.0.1's own detail tells the caller to retry with
+      // target.parentContentKey/areaKey — move-element-block has no such
+      // inputs either, so enrichBlockNotFoundError overrides this one error's
+      // detail the same way it does for move-block (#475).
+      expect(problem.detail).not.toContain("parentContentKey");
+      expect(problem.detail).toContain("This tool only moves a block within its own container");
       expect(problem.availableBlocks).toEqual([
         { key: GRID_ROOT_KEY, contentTypeKey: gridFixture.blockElementTypeId },
         { key: GRID_PARENT_KEY, contentTypeKey: gridFixture.blockElementTypeId },

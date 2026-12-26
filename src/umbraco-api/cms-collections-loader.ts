@@ -11,10 +11,34 @@
  * The loaded module is the same static code for every session, so caching it
  * at module level shares no per-session state.
  */
+
+/**
+ * `configureBase64MaxKb` is exported at runtime from mcp-dev's collections
+ * entry point (see its dist/collections.js) but isn't yet in its hand-written
+ * collections.d.ts (umbraco/Umbraco-CMS-MCP-Dev#794 shipped the function
+ * ahead of the type). Augment the module's type until that catches up —
+ * remove this block once @umbraco-cms/mcp-dev's own collections.d.ts
+ * declares configureBase64MaxKb (check the signature still matches before
+ * removing: TS module augmentation merges rather than conflicts, so a
+ * stale/diverged copy here would not fail the build on its own).
+ */
+declare module "@umbraco-cms/mcp-dev/collections" {
+  export function configureBase64MaxKb(raw: string | number | undefined): void;
+}
+
 type CmsCollectionsModule = typeof import("@umbraco-cms/mcp-dev/collections");
 
 /** The exports the editor reads; all must be arrays for the module to count as loaded. */
 const REQUIRED_ARRAY_EXPORTS = ["collections", "allModes", "allModeNames", "allSliceNames"] as const;
+
+/**
+ * Exports read as callables rather than arrays. Checked separately so a future
+ * mcp-dev release that drops or renames one (configureBase64MaxKb shipped ahead
+ * of its own .d.ts — see the declare module above) fails loudly here, with this
+ * loader's own "loaded incompletely" error, instead of an unguarded TypeError
+ * the first time worker.ts's init() calls it.
+ */
+const REQUIRED_FUNCTION_EXPORTS = ["configureBase64MaxKb"] as const;
 
 /** @internal Exported for tests; use loadCmsCollections / getLoadedCmsCollections. */
 export function createCmsCollectionsLoader<T>(importModule: () => Promise<T>) {
@@ -32,9 +56,11 @@ export function createCmsCollectionsLoader<T>(importModule: () => Promise<T>) {
     load(): Promise<T> {
       if (loaded) return Promise.resolve(loaded);
       loading ??= importModule().then((mod) => {
-        const missing = REQUIRED_ARRAY_EXPORTS.filter(
-          (name) => !Array.isArray((mod as Record<string, unknown>)[name]),
-        );
+        const record = mod as Record<string, unknown>;
+        const missing = [
+          ...REQUIRED_ARRAY_EXPORTS.filter((name) => !Array.isArray(record[name])),
+          ...REQUIRED_FUNCTION_EXPORTS.filter((name) => typeof record[name] !== "function"),
+        ];
         if (missing.length > 0) {
           throw new Error(`@umbraco-cms/mcp-dev collections loaded incompletely (missing: ${missing.join(", ")}).`);
         }

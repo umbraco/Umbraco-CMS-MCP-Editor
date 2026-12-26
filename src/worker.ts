@@ -35,13 +35,16 @@ import { collections, allModes, allModeNames, allSliceNames } from "./collection
 import { SERVER_INSTRUCTIONS } from "./server-instructions.js";
 import { registerCmsChainedServer } from "./umbraco-api/cms-chained-server.js";
 import { applyWorkerDryRun } from "./config/worker-dry-run.js";
+import { applyWorkerBase64MaxKb } from "./config/worker-base64-max-kb.js";
+import { configureUploadMediaBase64MaxKib } from "./umbraco-api/tools/media-management/post/base64-max-kb.js";
 import { UMBRACO_TARGET_MAJOR } from "./config/version-guard.js";
 import packageJson from "../package.json" with { type: "json" };
 
 // @umbraco-cms/mcp-hosted's HostedMcpEnv doesn't read UMBRACO_DRY_RUN (unlike
 // UMBRACO_READONLY, which it does read) — see applyWorkerDryRun for why this
-// is a local addition rather than an upstream one.
-type EditorMcpEnv = HostedMcpEnv & { UMBRACO_DRY_RUN?: string };
+// is a local addition rather than an upstream one. UMBRACO_BASE64_MAX_KB is
+// the same kind of addition — see applyWorkerBase64MaxKb.
+type EditorMcpEnv = HostedMcpEnv & { UMBRACO_DRY_RUN?: string; UMBRACO_BASE64_MAX_KB?: string };
 
 // mcp-dev is loaded on first request, not at startup (see cms-collections-loader.ts)
 import { getLoadedCmsCollections, loadCmsCollections, needsCmsCollections } from "./umbraco-api/cms-collections-loader.js";
@@ -122,6 +125,12 @@ export class UmbracoMcpAgent extends McpAgent<EditorMcpEnv, unknown, AuthProps> 
       console.warn("[mcp-hosted] could not read MCP session id for telemetry:", error);
       sessionId = undefined;
     }
+    // Must run before createPerRequestServer: that's what builds this
+    // session's tool list (collection tools() factories run fresh per
+    // session), and upload-media's description reads the configured limit at
+    // that point — see media-management/post/base64-max-kb.ts.
+    configureUploadMediaBase64MaxKib(this.env.UMBRACO_BASE64_MAX_KB);
+
     this.server = await createPerRequestServer(
       serverOptions,
       this.env,
@@ -134,6 +143,9 @@ export class UmbracoMcpAgent extends McpAgent<EditorMcpEnv, unknown, AuthProps> 
     // per-request store that createPerRequestServer sets up (Umbraco-MCP-Base#384).
 
     await registerCmsChainedServer();
+    // mcp-dev's own base64 upload-size enforcement on the chained create-media
+    // call — see applyWorkerBase64MaxKb.
+    applyWorkerBase64MaxKb(this.env, getLoadedCmsCollections().configureBase64MaxKb);
   }
 }
 

@@ -16,6 +16,7 @@ import { callTool } from "../../../../testing/call-tool-with-validation.js";
 import { initContentTestState } from "./setup.js";
 import { createPresetFixture, SLIDER_PRESET, type PresetFixture } from "./helpers/preset-fixture.js";
 import { getToolOutput } from "../../../../testing/tool-output.js";
+import inspectBlocksTool from "../get/inspect-blocks.js";
 import type { CmsTools } from "@umbraco-cms/mcp-dev/tool-types";
 import type { BlockListOrGridValue } from "../../helpers/block-builder.js";
 
@@ -33,16 +34,19 @@ describe("add-blocklist-block", () => {
   const extra = createMockRequestHandlerExtra();
   let fixture: BlockListFixture | null = null;
   let settingsFixture: BlockListFixture | null = null;
+  let nestedFixture: BlockListFixture | null = null;
   const adHocPages: string[] = [];
 
   beforeAll(async () => {
     fixture = await createBlockListFixture(extra, "_Test add-blocklist-block fixture");
     settingsFixture = await createBlockListFixture(extra, "_Test add-blocklist-block settings fixture", { seedSettings: true });
+    nestedFixture = await createBlockListFixture(extra, "_Test add-blocklist-block nested fixture", { seedNested: true });
   }, 120000);
 
   afterAll(async () => {
     if (fixture) await fixture.cleanup();
     if (settingsFixture) await settingsFixture.cleanup();
+    if (nestedFixture) await nestedFixture.cleanup();
     while (adHocPages.length > 0) {
       const id = adHocPages.pop()!;
       await ContentTestHelper.cleanupById(id);
@@ -355,6 +359,52 @@ describe("add-blocklist-block", () => {
     } finally {
       await ContentTestHelper.cleanupById(freshPageId);
     }
+  }, 60000);
+
+  it("gives a copied block's nested blocks fresh keys (#457)", async () => {
+    expect(nestedFixture).not.toBeNull();
+    const f = nestedFixture!;
+
+    // Copy the seeded block the way an agent would: read it with inspect-blocks
+    // and pass its property values, nested BlockList included, back unchanged.
+    const inspected = getToolOutput(inspectBlocksTool, await callTool(inspectBlocksTool, { id: f.pageId, propertyAlias: f.propertyAlias }, extra));
+    const original = inspected.blockProperties[0].blocks.find((b) => b.contentKey === f.seededBlockKey);
+    expect(original).toBeDefined();
+
+    const result = await callTool(addBlocklistBlockTool,
+      {
+        id: f.pageId,
+        propertyAlias: f.propertyAlias,
+        contentTypeKey: original!.contentTypeKey,
+        values: original!.properties,
+        position: undefined,
+        settingsTypeKey: undefined,
+        settingsValues: undefined,
+        culture: undefined,
+        segment: undefined,
+      },
+      extra,
+    );
+    expect(result.isError).toBeFalsy();
+    const copyKey = getToolOutput(addBlocklistBlockTool, result).contentKey;
+
+    const doc: CmsTools["get-document-by-id"]["output"] = extractChainedResult(await mcpClientManager.callTool("cms", "get-document-by-id", { id: f.pageId }));
+    const value = (doc.values ?? []).find((v) => v.alias === f.propertyAlias)?.value as BlockListOrGridValue | undefined;
+    const nestedOf = (contentKey: string) => {
+      const entry = (value?.contentData ?? []).find((c) => c.key === contentKey);
+      return entry?.values?.find((v) => v.alias === "nestedBlocks")?.value as BlockListOrGridValue | undefined;
+    };
+
+    const originalNested = nestedOf(f.seededBlockKey);
+    const copyNested = nestedOf(copyKey);
+    expect(originalNested?.contentData[0].key).toBe(f.seededNestedBlockKey);
+    expect(copyNested?.contentData).toHaveLength(1);
+    const copyNestedKey = copyNested!.contentData[0].key;
+    expect(copyNestedKey).not.toBe(f.seededNestedBlockKey);
+    // The copy's nested layout and expose point at its own new key, and its content came across.
+    expect(copyNested?.layout?.["Umbraco.BlockList"]?.[0].contentKey).toBe(copyNestedKey);
+    expect(copyNested?.expose?.[0].contentKey).toBe(copyNestedKey);
+    expect(copyNested?.contentData[0].values?.find((v) => v.alias === f.blockPropertyAlias)?.value).toBe("_seeded nested block value");
   }, 60000);
 
   it("adds a block with values omitted (#440)", async () => {
