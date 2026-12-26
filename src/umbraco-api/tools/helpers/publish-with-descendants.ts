@@ -38,14 +38,19 @@ const FOLLOWUP_MAX_ATTEMPTS = 30;
 const FOLLOWUP_POLL_INTERVAL_MS = 2000;
 
 /**
- * Parse `publish-document-with-descendants`'s success payload: `""` once the
- * publish completed inline or within its own poll window, or
+ * Parse `publish-document-with-descendants`'s success payload: `""` or `{}`
+ * once the publish completed inline or within its own poll window, or
  * `{ status: "in-progress", taskId, message }` if it gave up waiting first.
  *
- * The chained tool's output type is `unknown` (no outputSchema upstream), so
- * this is duck-typed rather than schema-validated — warn if a payload is
- * neither shape, so a future upstream change that renames/restructures the
- * in-progress marker shows up in logs instead of silently reading as "done".
+ * `@umbraco-cms/mcp-dev` doesn't ship a typed outputSchema for this tool yet
+ * (tracked upstream in umbraco/Umbraco-CMS-MCP-Dev#793), so the chained
+ * tool's output type is still `unknown` and this stays duck-typed rather
+ * than schema-validated. `""` is the older shape, kept for backward compat
+ * with Dev MCP versions predating #793; `{}` is what the currently installed
+ * `@umbraco-cms/mcp-dev` sends instead. Warn on anything else — including a
+ * bare array, which isn't a documented shape either — so a future upstream
+ * change that renames/restructures the in-progress marker shows up in logs
+ * instead of silently reading as "done".
  */
 export function parsePublishWithDescendantsStatus(
   data: unknown,
@@ -58,9 +63,11 @@ export function parsePublishWithDescendantsStatus(
   ) {
     return { complete: false, taskId: (data as { taskId: string }).taskId };
   }
-  if (data !== "") {
+  const isEmptyObject =
+    data !== null && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length === 0;
+  if (data !== "" && !isEmptyObject) {
     console.warn(
-      `publish-document-with-descendants returned an unrecognized success payload (neither "" nor an in-progress marker) — treating as complete: ${JSON.stringify(data)}`,
+      `publish-document-with-descendants returned an unrecognized success payload (neither "", "{}", nor an in-progress marker) — treating as complete: ${JSON.stringify(data)}`,
     );
   }
   return { complete: true };
