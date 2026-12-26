@@ -25,6 +25,7 @@ import {
 const CONTENT_KEY = "aaaaaaaa-1111-4111-8111-111111111111";
 const SETTINGS_KEY = "bbbbbbbb-2222-4222-8222-222222222222";
 const ELEMENT_TYPE_KEY = "cccccccc-3333-4333-8333-333333333333";
+const OTHER_KEY = "dddddddd-4444-4444-8444-444444444444";
 
 function blockEntry(key = CONTENT_KEY) {
   return {
@@ -162,6 +163,42 @@ describe("collectBlockProperties", () => {
     expect(result[0].editorAlias).toBe("Umbraco.RichText");
     expect(result[0].blocks[0].contentKey).toBe(CONTENT_KEY);
     expect(result[0].blocks[0].settingsKey).toBe(SETTINGS_KEY);
+  });
+
+  it("returns the paired settings entry's values as settings (#457)", () => {
+    const value = {
+      ...blockListValue({ contentKey: CONTENT_KEY, settingsKey: SETTINGS_KEY }),
+      settingsData: [
+        { key: SETTINGS_KEY, contentTypeKey: ELEMENT_TYPE_KEY, values: [{ alias: "hide", value: true }, { alias: "theme", value: "dark" }] },
+      ],
+    };
+    const [property] = collectBlockProperties([{ alias: "mainContent", editorAlias: "Umbraco.BlockList", value }]);
+    expect(property.blocks[0].settingsKey).toBe(SETTINGS_KEY);
+    expect(property.blocks[0].settings).toEqual([{ alias: "hide", value: true }, { alias: "theme", value: "dark" }]);
+  });
+
+  it("returns settings for a BlockGrid block inside an area", () => {
+    const value = {
+      contentData: [blockEntry(), blockEntry(OTHER_KEY)],
+      settingsData: [{ key: SETTINGS_KEY, contentTypeKey: ELEMENT_TYPE_KEY, values: [{ alias: "hide", value: false }] }],
+      layout: {
+        "Umbraco.BlockGrid": [
+          { contentKey: CONTENT_KEY, areas: [{ key: "area-1", items: [{ contentKey: OTHER_KEY, settingsKey: SETTINGS_KEY }] }] },
+        ],
+      },
+    };
+    const [property] = collectBlockProperties([{ alias: "grid", editorAlias: "Umbraco.BlockGrid", value }]);
+    const nested = property.blocks.find((b) => b.contentKey === OTHER_KEY);
+    expect(nested?.settings).toEqual([{ alias: "hide", value: false }]);
+    expect(property.blocks.find((b) => b.contentKey === CONTENT_KEY)).not.toHaveProperty("settings");
+  });
+
+  it("keeps settingsKey but omits settings when the settings entry is missing", () => {
+    const [property] = collectBlockProperties([
+      { alias: "mainContent", editorAlias: "Umbraco.BlockList", value: blockListValue({ contentKey: CONTENT_KEY, settingsKey: SETTINGS_KEY }) },
+    ]);
+    expect(property.blocks[0].settingsKey).toBe(SETTINGS_KEY);
+    expect(property.blocks[0]).not.toHaveProperty("settings");
   });
 
   it("narrows to a single property when propertyAlias is supplied", () => {

@@ -16,6 +16,12 @@ exports[`inspect-element-blocks should match the snapshot for the fixture elemen
                 "value": "_seeded element block value",
               },
             ],
+            "settings": [
+              {
+                "alias": "title",
+                "value": "_seeded element block settings",
+              },
+            ],
             "settingsKey": "44444444-4444-4444-8444-444444444444",
           },
           {
