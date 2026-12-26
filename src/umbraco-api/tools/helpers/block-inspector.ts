@@ -35,6 +35,9 @@ export interface InspectedBlock {
   contentTypeKey: string;
   /** Present only when the block's layout entry wires up a settings entry. */
   settingsKey?: string;
+  /** The values of the block's settings entry. Present only alongside `settingsKey`
+   * when that entry exists in `settingsData`. */
+  settings?: InspectedBlockProperty[];
   /** BlockGrid only: the block whose area holds this block. Absent at the property root. */
   parentContentKey?: string;
   /** BlockGrid only: the area (within `parentContentKey`) that holds this block. Absent at the property root. */
@@ -77,6 +80,10 @@ export function blockPropertiesSchema(editTool: string) {
       contentKey: z.string().describe(`The block's unique key — use this with ${editTool}`),
       contentTypeKey: z.string().describe("The block's element type ID"),
       settingsKey: z.string().optional().describe("The key of the block's settings entry. Absent when the block has no settings."),
+      settings: z.array(z.object({
+        alias: z.string(),
+        value: z.any(),
+      })).optional().describe(`The block's current settings values (appearance, visibility rules and the like). Present when the block has a settings entry. Change them with ${editTool} and blockType 'settings'.`),
       parentContentKey: z.string().optional().describe("Block Grid only: the contentKey of the block whose area holds this block. Absent for blocks at the property root."),
       areaKey: z.string().optional().describe("Block Grid only: the key of the area (inside parentContentKey) that holds this block. Absent for blocks at the property root."),
       orphaned: z.literal(true).optional().describe("Present (true) only when the block's content exists but nothing in the layout/markup places it, so it isn't displayed. Orphaned blocks are listed after the displayed ones."),
@@ -175,7 +182,7 @@ export function collectBlockProperties(
       return {
         propertyAlias: v.alias,
         editorAlias: isRte ? "Umbraco.RichText" : (v.editorAlias ?? undefined),
-        blocks: withSettingsKeys(inDisplayOrder(extractBlocks(container.contentData!), displayOrder), container),
+        blocks: withSettings(inDisplayOrder(extractBlocks(container.contentData!), displayOrder), container),
       };
     });
 }
@@ -440,14 +447,27 @@ function collectBlockEntryTypes(container: BlockDataContainer, into: Map<string,
   }
 }
 
-/** Attach each block's paired settings key, where the layout wires one up. */
-function withSettingsKeys(blocks: InspectedBlock[], container: unknown): InspectedBlock[] {
+/**
+ * Attach each block's paired settings key, where the layout wires one up, and
+ * the values of that settings entry. Settings live in a separate `settingsData`
+ * entry under their own key, so without them an agent can write a block's
+ * settings (edit-block, blockType 'settings') but never read them back (#457).
+ */
+function withSettings(blocks: InspectedBlock[], container: unknown): InspectedBlock[] {
+  const settingsData = (container as { settingsData?: unknown } | null)?.settingsData;
+  const settingsByKey = new Map(
+    extractBlocks(Array.isArray(settingsData) ? settingsData : [])
+      .filter((entry) => entry.contentKey)
+      .map((entry) => [entry.contentKey, entry.properties]),
+  );
   return blocks.map((block) => {
     // A duplicate copy shares the real block's key, so the layout's settings
     // pairing belongs to the displayed entry, not to it.
     if (block.duplicate) return block;
     const settingsKey = findSettingsKey(container, block.contentKey);
-    return settingsKey ? { ...block, settingsKey } : block;
+    if (!settingsKey) return block;
+    const settings = settingsByKey.get(settingsKey);
+    return settings ? { ...block, settingsKey, settings } : { ...block, settingsKey };
   });
 }
 
