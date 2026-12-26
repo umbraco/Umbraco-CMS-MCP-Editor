@@ -38,6 +38,46 @@ function blockListValue(layoutEntry: Record<string, unknown> = { contentKey: CON
 }
 
 
+const OTHER_KEY = "dddddddd-4444-4444-8444-444444444444";
+
+describe("block settings values (#457)", () => {
+  it("returns the paired settings entry's values as settings", () => {
+    const value = {
+      ...blockListValue({ contentKey: CONTENT_KEY, settingsKey: SETTINGS_KEY }),
+      settingsData: [
+        { key: SETTINGS_KEY, contentTypeKey: ELEMENT_TYPE_KEY, values: [{ alias: "hide", value: true }, { alias: "theme", value: "dark" }] },
+      ],
+    };
+    const [property] = collectBlockProperties([{ alias: "mainContent", editorAlias: "Umbraco.BlockList", value }]);
+    expect(property.blocks[0].settingsKey).toBe(SETTINGS_KEY);
+    expect(property.blocks[0].settings).toEqual([{ alias: "hide", value: true }, { alias: "theme", value: "dark" }]);
+  });
+
+  it("returns settings for a BlockGrid block inside an area", () => {
+    const value = {
+      contentData: [blockEntry(), blockEntry(OTHER_KEY)],
+      settingsData: [{ key: SETTINGS_KEY, contentTypeKey: ELEMENT_TYPE_KEY, values: [{ alias: "hide", value: false }] }],
+      layout: {
+        "Umbraco.BlockGrid": [
+          { contentKey: CONTENT_KEY, areas: [{ key: "area-1", items: [{ contentKey: OTHER_KEY, settingsKey: SETTINGS_KEY }] }] },
+        ],
+      },
+    };
+    const [property] = collectBlockProperties([{ alias: "grid", editorAlias: "Umbraco.BlockGrid", value }]);
+    const nested = property.blocks.find((b) => b.contentKey === OTHER_KEY);
+    expect(nested?.settings).toEqual([{ alias: "hide", value: false }]);
+    expect(property.blocks.find((b) => b.contentKey === CONTENT_KEY)).not.toHaveProperty("settings");
+  });
+
+  it("keeps settingsKey but omits settings when the settings entry is missing", () => {
+    const [property] = collectBlockProperties([
+      { alias: "mainContent", editorAlias: "Umbraco.BlockList", value: blockListValue({ contentKey: CONTENT_KEY, settingsKey: SETTINGS_KEY }) },
+    ]);
+    expect(property.blocks[0].settingsKey).toBe(SETTINGS_KEY);
+    expect(property.blocks[0]).not.toHaveProperty("settings");
+  });
+});
+
 describe("display order (#407)", () => {
   const KEY_A = "a1a1a1a1-0000-4000-8000-00000000000a";
   const KEY_B = "b2b2b2b2-0000-4000-8000-00000000000b";
