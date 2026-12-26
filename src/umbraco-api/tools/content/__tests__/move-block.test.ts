@@ -349,7 +349,7 @@ describe("move-block", () => {
       ]);
     }, 60000);
 
-    it("passes through the CMS error when moving a block next to one in another area", async () => {
+    it("overrides the CMS error's detail when moving a block next to one in another area", async () => {
       const result = await move(extra, {
         id: gridPageId,
         propertyAlias: gridFixture!.propertyAlias,
@@ -360,7 +360,14 @@ describe("move-block", () => {
       expect(result.isError).toBe(true);
       const problem = problemOf(result);
       expect(problem.title).toBe("Target in a different container");
-      expect(problem.detail).toContain("not supported");
+      // mcp-dev 18.3.3 reworded this detail to tell the caller to retry with
+      // target.parentContentKey/areaKey (it added cross-container moves at its
+      // own level, umbraco/Umbraco-CMS-MCP-Dev#795) — advice move-block can't
+      // act on, since it has no such inputs. enrichBlockNotFoundError
+      // overrides this one error's detail rather than passing it through
+      // verbatim, so the advice matches what this tool actually supports (#475).
+      expect(problem.detail).not.toContain("parentContentKey");
+      expect(problem.detail).toContain("This tool only moves a block within its own container");
       // The blocks the root block *can* be moved next to.
       expect(problem.availableBlocks.map((b) => b.key)).toEqual([GRID_ROOT_KEY, GRID_PARENT_KEY]);
     }, 60000);
