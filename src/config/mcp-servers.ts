@@ -92,6 +92,12 @@ async function buildServers(): Promise<McpServerConfig[]> {
       UMBRACO_BASE_URL: baseUrl,
       UMBRACO_CLIENT_ID: process.env.UMBRACO_CLIENT_ID || "",
       UMBRACO_CLIENT_SECRET: process.env.UMBRACO_CLIENT_SECRET || "",
+      // The SDK's process.env merge already forwards this to the subprocess
+      // (that's how UMBRACO_BASE64_MAX_KB raises mcp-dev's create-media base64
+      // limit today, with no code change needed) — listed explicitly here so
+      // that passthrough doesn't rely only on reading the merge behaviour's
+      // doc comment below.
+      UMBRACO_BASE64_MAX_KB: process.env.UMBRACO_BASE64_MAX_KB || "",
       // Clear tool filters so our editor tool names (search-content etc.) don't
       // leak to the dev MCP which uses different names (search-document etc.).
       // The SDK always merges process.env into chained server env, so we must
