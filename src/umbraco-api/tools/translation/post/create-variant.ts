@@ -62,6 +62,8 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       data: {
         variants: [...existingVariants, newVariant],
         values: [...existingValues, ...newCultureValues],
+        // PUT replaces the document: without this the page loses its template and 404s.
+        template: doc.template ?? null,
       },
     });
     if (!updateResult.ok) return updateResult.errorResult;

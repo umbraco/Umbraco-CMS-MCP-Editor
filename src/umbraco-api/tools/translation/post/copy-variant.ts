@@ -83,6 +83,8 @@ const tool: ToolDefinition<typeof inputSchema, typeof outputSchema> = {
       data: {
         variants: updatedVariants,
         values: mergedValues,
+        // PUT replaces the document: without this the page loses its template and 404s.
+        template: doc.template ?? null,
       },
     });
     if (!updateResult.ok) return updateResult.errorResult;
